@@ -1,4 +1,4 @@
-[Uploading README (1).md…]()
+[Uploading README (2).md…]()
 # Natula-ec
 
 Programa da loja **Natula-ec**: montra para clientes, caixa para funcionários e área de administração.
@@ -26,10 +26,17 @@ O programa está publicado em:
 - Morada: Rotunda do Camama, por trás do Arreiou que está junto do viaduto, Luanda
 - Horário: terça a domingo, 9h–18h
 
-## Limitações desta versão
+## Base de dados (Firebase)
 
-- Os dados ficam guardados no navegador de cada aparelho; ainda não são partilhados entre computadores e telemóveis.
-- Todo o código é público neste repositório. Antes de usar o caixa e a administração a sério, a próxima versão deve ter um servidor com login protegido e base de dados online.
+O programa usa o Firestore e o Authentication do Firebase quando `FIREBASE_CONFIG` está preenchido no `index.html`.
+
+1. **Authentication** › Sign-in method › ativar **Email/Password**. Em Users, criar duas contas: uma de administrador e uma da loja para os aparelhos do caixa.
+2. Em Authentication › Settings › User actions, desligar **Enable create (sign-up)**.
+3. **Firestore Database** › criar a base de dados › separador **Rules** › colar o conteúdo de `firestore.rules` (com os emails das duas contas) › Publish.
+4. No `index.html`, colar o `firebaseConfig` em `FIREBASE_CONFIG` e o email do administrador em `ADMIN_EMAILS`.
+5. Abrir `#admin`, entrar com a conta de administrador e, em Loja, carregar em **Enviar dados deste aparelho para o Firebase**.
+
+Sem o Firebase configurado, o programa funciona em modo local: os dados ficam só no navegador de cada aparelho.
 
 ## Atualizar
 
