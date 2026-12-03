@@ -1,4 +1,4 @@
-[Uploading README (3).md…]()
+[README (3).md](https://github.com/user-attachments/files/35822186/README.3.md)
 # Natula-ec
 
 Programa da loja **Natula-ec**: montra para clientes, caixa para funcionários e área de administração.
