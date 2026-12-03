@@ -1,4 +1,4 @@
-[Uploading README (2).md…]()
+[Uploading README (3).md…]()
 # Natula-ec
 
 Programa da loja **Natula-ec**: montra para clientes, caixa para funcionários e área de administração.
@@ -16,9 +16,24 @@ O programa está publicado em:
 
 ## O que faz
 
-- **Boutique:** abertura com o N-ec e a folha a voar, produtos com preços por categoria (Vestuário, Fios, Brincos, Bijuteria, Relógios, Perfumes) e página de contacto.
-- **Caixa:** entrada com o primeiro e o último nome; senha criada no primeiro acesso; abertura e fecho de caixa; vendas que retiram o produto do stock; exclusões e anulações sempre com justificação; ponto de entrada e saída.
-- **Administração:** caixas abertas e fechadas, vendas por funcionário, anulações e produtos excluídos, stock por grupo, armazém (entradas e saídas), recursos humanos com ficha completa, restaurar password, anular colaborador, mensagens dos clientes e dados da loja.
+- **Boutique (clientes):**
+  - abertura com o N-ec dourado e uma folha a voar sobre as letras;
+  - produtos com preços por categoria (Vestuário, Fios, Brincos, Bijuteria, Relógios, Perfumes), com emojis em 3D;
+  - **carrinho**: o cliente junta produtos com o cesto "Adicionar ao carrinho", vê o total, muda quantidades ou exclui;
+  - **pagar pelo WhatsApp**: o pedido, com a lista e o total, segue para o WhatsApp da loja e fica também registado em Mensagens;
+  - página de contacto com formulário.
+- **Caixa (funcionários):** entrada com o primeiro e o último nome; senha criada no primeiro acesso; abertura e fecho de caixa; vendas que retiram o produto do stock; exclusões e anulações sempre com justificação; ponto de entrada e saída.
+- **Administração:**
+  - caixas abertas e fechadas, vendas por funcionário, anulações e produtos excluídos;
+  - stock por grupo e armazém (entradas e saídas);
+  - recursos humanos com ficha completa, restaurar password e anular colaborador;
+  - mensagens e pedidos dos clientes;
+  - dados da loja, incluindo o número de WhatsApp que recebe os pedidos;
+  - **O meu perfil**, onde o administrador muda a própria senha.
+
+Um pedido feito pelo carrinho não baixa o stock: a venda é registada no Caixa quando o pagamento for confirmado.
+
+Os emojis 3D são os [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) da Microsoft (licença MIT).
 
 ## Contacto da loja
 
@@ -40,4 +55,4 @@ Sem o Firebase configurado, o programa funciona em modo local: os dados ficam s�
 
 ## Atualizar
 
-Para publicar uma nova versão, substitua o ficheiro `index.html` (Add file › Upload files) e confirme com **Commit changes**. O site atualiza em 1 a 2 minutos.
+Para publicar uma nova versão, carregue os ficheiros novos (`index.html`, `README.md`, `firestore.rules`) em Add file › Upload files e confirme com **Commit changes**. Os ficheiros com o mesmo nome são substituídos. O site atualiza em 1 a 2 minutos.
