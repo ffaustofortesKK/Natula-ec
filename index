@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natula-ec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: elegante, de boutique, mas prático no balcão.
+   IDEA: uma moeda dourada com N-ec; a loja é uma montra de vitrine escura.
+   PICTURE: o N-ec dourado a girar no ecrã de abertura; depois, a própria montra de produtos.
+   COLOUR and TYPE: ameixa profunda, dourado, marfim; Playfair Display + Outfit.
+   LAYOUT: barra superior com Menu, montra em grelha; área de staff com separadores. */
+:root{color-scheme:light dark;
+--bg:light-dark(#faf6ef,#160d14);--card:light-dark(#fff,#221520);--ink:light-dark(#22141f,#f4ece0);
+--mute:light-dark(#6f5f68,#b9a8b2);--line:light-dark(#e8ddd0,#3a2836);--plum:#3b1631;--gold:#c9962b;--gold2:#f3d27a;--red:#c0392b;--ok:#2e7d4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Playfair Display",Georgia,serif;line-height:1.1;margin:0 0 .4em;text-wrap:balance}
+h2{font-size:clamp(26px,4vw,38px)}h3{font-size:20px}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pri{background:var(--gold);border-color:var(--gold);color:#22141f;font-weight:600}
+.dang{color:var(--red)}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.hid{display:none!important}
+/* splash */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;align-content:center;gap:28px;
+background:#fff;color:#5c3317;text-align:center;padding:20px}
+.coin{width:min(62vw,300px);aspect-ratio:1;perspective:900px}
+.coin div{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;animation:spin 3.6s linear infinite;transform-style:preserve-3d;
+background:radial-gradient(circle at 35% 30%,#fff3c4 0%,#f3d27a 25%,#c9962b 60%,#7a5410 100%);
+box-shadow:0 0 0 8px #a87920 inset,0 0 0 14px #f3d27a inset,0 24px 60px rgba(122,84,16,.28)}
+.coin span{white-space:nowrap;font:800 clamp(56px,17vw,92px)/1 "Playfair Display",serif;color:#7a5410;text-shadow:1px 1px 0 #fff3c4,-2px -2px 0 #5e3f08;position:relative}
+.coin span::after{display:none;content:"";position:absolute;left:50%;top:-8%;bottom:-8%;width:9%;transform:translateX(-50%);background:#7a5410;border-radius:4px;z-index:-1}
+@keyframes spin{to{transform:rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){.coin div{animation:none}}
+.emb{position:relative;width:min(84vw,380px);aspect-ratio:2/1;display:grid;place-items:center;perspective:900px}
+.mono{font:800 calc(min(84vw,380px)*.27)/1 "Playfair Display",serif;white-space:nowrap;background:linear-gradient(160deg,#f3d27a 0%,#c9962b 40%,#7a4a22 75%,#5c3317 100%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:spin 6s linear infinite;filter:drop-shadow(0 3px 2px rgba(92,51,23,.25))}
+.leaf{position:absolute;width:19%;height:auto;left:-20%;top:10%;opacity:0;animation:fly 9s ease-in-out infinite;filter:drop-shadow(0 6px 5px rgba(40,70,20,.25));pointer-events:none}
+@keyframes fly{
+0%{left:-20%;top:-5%;opacity:0;transform:rotate(-50deg)}
+8%{opacity:1}
+22%{left:14%;top:6%;transform:rotate(20deg)}
+32%{left:17%;top:22%;transform:rotate(-12deg)}
+40%{left:19%;top:20%;transform:rotate(6deg)}
+55%{left:46%;top:-6%;transform:rotate(45deg)}
+68%{left:54%;top:18%;transform:rotate(-15deg)}
+76%{left:56%;top:22%;transform:rotate(8deg)}
+90%{left:100%;top:-2%;opacity:1;transform:rotate(60deg)}
+100%{left:120%;top:-10%;opacity:0;transform:rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.mono{animation:none}.leaf{animation:none;opacity:1;left:16%;top:18%}}
+#splash .brand{font:600 clamp(28px,6vw,44px)/1 "Playfair Display",serif;letter-spacing:.02em;color:#6b3a1e}
+#splash button{min-width:220px;min-height:54px;font-size:19px;border-radius:30px}
+/* top bar */
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px);background:var(--plum);color:#f4ece0}
+.logo{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:800 26px/1 "Playfair Display",serif;color:#5e3f08;background:radial-gradient(circle at 35% 30%,#fff3c4,#c9962b 70%)}
+header b{font:600 22px "Playfair Display",serif;flex:1}
+header button{background:transparent;color:#f4ece0;border-color:#7a4a6c}
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px) 60px}
+/* drawer */
+#drawer{position:fixed;inset:0;z-index:40;background:rgba(10,4,9,.55)}
+#drawer nav{position:absolute;top:0;bottom:0;left:0;width:min(320px,86vw);background:var(--card);padding:22px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+#drawer nav button{text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#drawer nav small{color:var(--mute);margin-top:14px}
+/* shop */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.chips button{flex:none;border-radius:22px}.chips .on{background:var(--plum);color:#f4ece0;border-color:var(--plum)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
+.prod{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.pic{aspect-ratio:4/3;display:grid;place-items:center}
+.pic svg{width:46%;height:auto}
+.prod .b{padding:12px 14px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.cat{font-size:13px;color:var(--mute)}
+.price{font-weight:600;font-size:18px;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:12px;background:light-dark(#eef7f1,#1d3326);color:var(--ok);width:max-content}
+.tag.no{background:light-dark(#fbeceb,#3a1b19);color:var(--red)}.tag.low{background:light-dark(#fdf3df,#3a2d12);color:#a8730e}
+/* panels */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,26px);margin-bottom:18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs .on{background:var(--plum);color:#f4ece0;border-color:var(--plum)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 160px}.row>button{flex:0 0 auto}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi b{display:block;font-size:24px}
+.kpi span{font-size:13px;color:var(--mute)}
+.cart li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.cart ul{list-style:none;padding:0;margin:0}
+.qty{display:flex;gap:4px;align-items:center}.qty button{min-width:44px;padding:0}
+.total{font-size:26px;font-weight:600;display:flex;justify-content:space-between;margin:14px 0}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--plum);color:#f4ece0;padding:12px 20px;border-radius:12px;z-index:60;max-width:90vw}
+#modal{position:fixed;inset:0;z-index:55;background:rgba(10,4,9,.55);display:grid;place-items:center;padding:16px}
+#modal>div{background:var(--card);border-radius:16px;padding:22px;width:min(460px,100%);max-height:90vh;overflow:auto}
+.contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:700px){.contact{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+textarea{min-height:90px}
+#modal>div.wide{width:min(860px,100%)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:0 16px}.fgrid .full{grid-column:1/-1}
+.req{color:var(--red)}
+.who h2{color:var(--ink)}
+.badge{display:inline-block;font-size:13px;padding:2px 10px;border-radius:12px;background:light-dark(#efe7f0,#33202f);color:var(--ink)}
+.sess{display:flex;gap:18px;flex-wrap:wrap;align-items:center;background:var(--plum);color:#f4ece0;border-radius:14px;padding:14px 18px;margin-bottom:16px}
+.sess b{font-size:20px}.sess span{font-size:13px;opacity:.8;display:block}
+.sess button{margin-left:auto;background:var(--gold);color:#22141f;border-color:var(--gold);font-weight:600}
+.void td{color:var(--mute);text-decoration:line-through}.void td:last-child,.void td.keep{text-decoration:none}
+.red{color:var(--red)}.grn{color:var(--ok)}
+</style>
+<section id="splash" class="hid">
+  <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
+<svg class="leaf" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8cc45f"/><stop offset=".55" stop-color="#4f9440"/><stop offset="1" stop-color="#2d6a2f"/></linearGradient></defs>
+<path d="M50 6 C78 22 86 58 52 92 C18 64 20 26 50 6Z" fill="url(#lg)"/>
+<path d="M50 10 C51 40 52 66 52 96" fill="none" stroke="#e6f2cf" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M51 34 L66 26 M51 50 L70 40 M52 66 L68 58 M51 42 L36 32 M51 58 L33 48 M52 74 L38 68" stroke="#d6ebb8" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".85"/>
+<path d="M52 92 q2 5 -2 8" stroke="#6b3a1e" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+  <div class="brand">Natula-ec</div>
+  <button class="pri" id="btnStart">Iniciar</button>
+</section>
+
+<header>
+  <div class="logo" aria-hidden="true">N</div><b id="hTitle">Natula-ec</b>
+  <button id="btnMenu" aria-label="Abrir menu">☰ Menu</button>
+</header>
+
+<div id="drawer" class="hid"><nav id="nav"></nav></div>
+
+<main>
+  <section id="v-loja" class="hid">
+    <h2>A nossa montra</h2>
+    <div class="chips" id="chips"></div>
+    <input id="q" placeholder="Procurar produto…" style="margin-bottom:16px">
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="v-contacto" class="hid">
+    <h2>Contacto</h2>
+    <div class="contact">
+      <div class="panel">
+        <h3>Fale connosco</h3>
+        <p>Telefone / WhatsApp: <b id="cTel"></b><br>Email: <b id="cMail"></b><br>Morada: <span id="cMor"></span><br>Horário: terça a domingo, 9h–18h</p>
+        
+      </div>
+      <form class="panel" id="fContacto">
+        <h3>Envie uma mensagem</h3>
+        <label for="mNome">Nome</label><input id="mNome" required>
+        <label for="mTel">Telefone</label><input id="mTel" required>
+        <label for="mMsg">Mensagem ou encomenda</label><textarea id="mMsg" rows="4" required></textarea>
+        <p><button class="pri">Enviar mensagem</button></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="v-caixa" class="hid"></section>
+  <section id="v-admin" class="hid"></section>
+</main>
+
+<div id="modal" class="hid"><div id="modalBox"></div></div>
+<div id="toast" class="hid"></div>
+
+<script>
+{
+const CATS=["Vestuário","Fios","Brincos","Bijuteria","Relógios","Perfumes"];
+const COL={"Vestuário":"#7b2d5c","Fios":"#b8860b","Brincos":"#a0526d","Bijuteria":"#5b4a8b","Relógios":"#2f4f5f","Perfumes":"#8a4f2a"};
+const ICON={
+"Vestuário":'<path d="M35 15l15 8 15-8 20 14-9 16-9-5v45H33V40l-9 5-9-16z"/>',
+"Fios":'<path d="M20 20q30 60 60 0" fill="none" stroke-width="5"/><circle cx="50" cy="62" r="11"/>',
+"Brincos":'<circle cx="32" cy="18" r="5"/><path d="M32 23v14"/><path d="M32 37l12 26H20z"/><circle cx="68" cy="18" r="5"/><path d="M68 23v14"/><circle cx="68" cy="52" r="13"/>',
+"Bijuteria":'<circle cx="50" cy="55" r="26" fill="none" stroke-width="7"/><path d="M38 22h24l-12 14z"/>',
+"Relógios":'<rect x="38" y="6" width="24" height="88" rx="6"/><circle cx="50" cy="50" r="22" fill="#fff" fill-opacity=".9"/><path d="M50 36v15l9 6" stroke="#222" stroke-width="4" fill="none"/>',
+"Perfumes":'<rect x="42" y="12" width="16" height="12" rx="2"/><rect x="24" y="28" width="52" height="60" rx="12"/>'};
+const icon=c=>`<svg viewBox="0 0 100 100" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round">${ICON[c]||ICON["Bijuteria"]}</svg>`;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kz=n=>Number(n||0).toLocaleString("pt-PT")+" Kz";
+const hm=t=>t?new Date(t).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"}):"—";
+const dia=t=>new Date(t).toLocaleDateString("pt-PT");
+const dt=t=>t?dia(t)+" "+hm(t):"—";
+const isToday=t=>t&&dia(t)===dia(Date.now());
+const $=id=>document.getElementById(id);
+
+/* ---------- dados (partilhados pelas três partes) ---------- */
+const KEY="sandraLoja2";
+const SEED={
+ loja:{tel:"+244 950 897 817",mail:"loja@natula-ec.ao",morada:"Rotunda do Camama, por trás do Arreiou que está junto do viaduto, Luanda",adminPass:"sanda2404"},
+ prods:[
+  {id:1,nome:"Vestido floral midi",cat:"Vestuário",preco:18500,stock:12,min:3},
+  {id:2,nome:"Blusa de seda",cat:"Vestuário",preco:12000,stock:8,min:3},
+  {id:3,nome:"Calça de alfaiataria",cat:"Vestuário",preco:15000,stock:2,min:3},
+  {id:4,nome:"Fio dourado veneziano",cat:"Fios",preco:9500,stock:15,min:4},
+  {id:5,nome:"Fio com pingente coração",cat:"Fios",preco:7800,stock:9,min:4},
+  {id:6,nome:"Brincos argola grandes",cat:"Brincos",preco:4500,stock:25,min:5},
+  {id:7,nome:"Brincos de pérola",cat:"Brincos",preco:6200,stock:0,min:5},
+  {id:8,nome:"Pulseira de berloques",cat:"Bijuteria",preco:5500,stock:14,min:4},
+  {id:9,nome:"Anel ajustável",cat:"Bijuteria",preco:3000,stock:30,min:6},
+  {id:10,nome:"Relógio clássico dourado",cat:"Relógios",preco:32000,stock:6,min:2},
+  {id:11,nome:"Relógio desportivo",cat:"Relógios",preco:24000,stock:4,min:2},
+  {id:12,nome:"Perfume floral 100 ml",cat:"Perfumes",preco:28000,stock:7,min:2},
+  {id:13,nome:"Perfume amadeirado 50 ml",cat:"Perfumes",preco:21000,stock:5,min:2}],
+ funcs:[{mec:"1001",nome:"Ana Maria Domingos",genero:"Feminino",tel:"+244 923 111 111",cargo:"Caixa",admissao:"2025-03-01",contrato:"Efetivo",turno:"Manhã",senha:"",ativo:true,obs:"Ficha de exemplo"},
+  {mec:"1002",nome:"Paulo José Neto",genero:"Masculino",tel:"+244 923 222 222",cargo:"Vendedor(a)",admissao:"2025-06-15",contrato:"A prazo",turno:"Tarde",senha:"",ativo:true,obs:"Ficha de exemplo"}],
+ movs:[],vendas:[],ponto:[],msgs:[],caixas:[],anul:[],excl:[],nextId:14,nextVenda:1,nextCaixa:1
+};
+let D;
+const load=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!d||!d.prods)d=JSON.parse(JSON.stringify(SEED));
+ for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl"])d[k]=d[k]||[];if(d.loja.adminPass==="admin123")d.loja.adminPass="sanda2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
+D=load();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+window.addEventListener("storage",e=>{if(e.key===KEY){D=load();route()}});
+
+/* ---------- utilidades UI ---------- */
+let tT;function toast(m){const t=$("toast");t.textContent=m;t.classList.remove("hid");clearTimeout(tT);tT=setTimeout(()=>t.classList.add("hid"),2800)}
+function modal(html,wide){$("modalBox").className=wide?"wide":"";$("modalBox").innerHTML=html;$("modal").classList.remove("hid");const f=$("modalBox").querySelector("input,textarea");if(f)f.focus()}
+function closeModal(){$("modal").classList.add("hid")}
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal"||e.target.closest("[data-close]"))closeModal()});
+function confirmBox(msg,fn){modal(`<h3>Confirmar</h3><p>${esc(msg)}</p><div class="row"><button data-close>Cancelar</button><button class="pri" id="okC">Confirmar</button></div>`);$("okC").onclick=()=>{closeModal();fn()}}
+function motivoBox(title,info,fn,extra=""){
+ modal(`<h3>${esc(title)}</h3><div>${info}</div><form id="fMot">${extra}<label for="motT">Motivo / justificação (obrigatório)</label>
+ <textarea id="motT" required minlength="5" placeholder="Ex.: cliente desistiu, erro de registo, produto com defeito…"></textarea>
+ <p class="row"><button type="button" data-close>Cancelar</button><button class="pri">Confirmar</button></p></form>`);
+ $("fMot").onsubmit=e=>{e.preventDefault();const m=$("motT").value.trim();if(m.length<5)return toast("Escreva um motivo mais claro.");closeModal();fn(m)}}
+const stockTag=p=>p.stock<=0?'<span class="tag no">Esgotado</span>':p.stock<=p.min?`<span class="tag low">Últimas ${p.stock} unid.</span>`:'<span class="tag">Disponível</span>';
+const tbl=(cls,heads,rows,empty)=>rows.length?`<div class="scroll"><table class="${cls}"><thead><tr>${heads.map(h=>h.startsWith("#")?`<th class="n">${h.slice(1)}</th>`:`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="note">${empty}</p>`;
+
+/* ---------- rotas: #  (boutique)  ·  #caixa  ·  #admin ---------- */
+let MODE="";
+function route(){
+ MODE=["caixa","admin"].includes(location.hash.slice(1))?location.hash.slice(1):"";
+ document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":"Natula-ec";
+ $("hTitle").textContent=document.title;
+ $("btnMenu").classList.toggle("hid",MODE!=="");
+ ["loja","contacto","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
+ if(MODE===""){renderNav();renderShop();renderContact();if(!$("v-contacto").dataset.on)$("v-loja").classList.remove("hid");else $("v-contacto").classList.remove("hid")}
+ else{$("splash").classList.add("hid");$("v-"+MODE).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin()}
+}
+window.addEventListener("hashchange",route);
+
+/* ================= BOUTIQUE (clientes) ================= */
+let cat="Todos";
+function show(v){$("v-contacto").dataset.on=v==="contacto"?"1":"";$("v-loja").classList.toggle("hid",v!=="loja");$("v-contacto").classList.toggle("hid",v!=="contacto");$("drawer").classList.add("hid");window.scrollTo(0,0)}
+$("btnStart").onclick=()=>{$("splash").classList.add("hid");show("loja")};
+$("btnMenu").onclick=()=>$("drawer").classList.remove("hid");
+$("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hid")};
+function renderNav(){
+ $("nav").innerHTML=`<h3>Menu</h3><small>Categorias</small>
+ <button data-c="Todos">Todos os produtos</button>${CATS.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}
+ <small>Loja</small><button data-v="contacto">Contacto</button>`;
+}
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
+function renderShop(){
+ $("chips").innerHTML=["Todos",...CATS].map(c=>`<button data-c="${esc(c)}" class="${c===cat?"on":""}">${esc(c)}</button>`).join("");
+ const q=$("q").value.trim().toLowerCase();
+ const list=D.prods.filter(p=>(cat==="Todos"||p.cat===cat)&&p.nome.toLowerCase().includes(q));
+ $("grid").innerHTML=list.length?list.map(p=>`<article class="prod"><div class="pic" style="background:${COL[p.cat]||"#555"}">${icon(p.cat)}</div>
+ <div class="b"><span class="cat">${esc(p.cat)}</span><b>${esc(p.nome)}</b><span class="price">${kz(p.preco)}</span>${stockTag(p)}</div></article>`).join("")
+ :'<p class="note">Nenhum produto encontrado nesta categoria.</p>';
+}
+$("chips").onclick=e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;renderShop()}};
+$("q").oninput=renderShop;
+function renderContact(){$("cTel").textContent=D.loja.tel;$("cMail").textContent=D.loja.mail;$("cMor").textContent=D.loja.morada}
+$("fContacto").onsubmit=e=>{e.preventDefault();D.msgs.unshift({ts:Date.now(),nome:$("mNome").value,tel:$("mTel").value,msg:$("mMsg").value});save();e.target.reset();toast("Mensagem enviada à loja. Obrigado!")};
+
+/* ================= CAIXA (funcionários) ================= */
+const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim().replace(/\s+/g," ");
+const uname=f=>{const w=String(f.nome||"").trim().split(/\s+/);return w.length>1?w[0]+" "+w[w.length-1]:w[0]};
+const byName=n=>D.funcs.find(f=>norm(uname(f))===norm(n));
+function auth(nome,senha,ok){
+ const f=byName(nome);
+ if(!f)return toast("Colaborador não encontrado. Escreva o primeiro e o último nome.");
+ if(!f.ativo)return toast("Este colaborador foi anulado. Fale com o administrador.");
+ if(!f.senha){modal(`<h3>Primeiro acesso · ${esc(f.nome)}</h3><p class="note">Crie a sua senha pessoal. Não a partilhe com ninguém.</p>
+  <form id="fNova"><label for="nv1">Nova senha (mínimo 4 caracteres)</label><input id="nv1" type="password" autocomplete="new-password" required>
+  <label for="nv2">Repetir a senha</label><input id="nv2" type="password" autocomplete="new-password" required>
+  <p class="row"><button type="button" data-close>Cancelar</button><button class="pri">Guardar e entrar</button></p></form>`);
+  $("fNova").onsubmit=e=>{e.preventDefault();const a=$("nv1").value;if(a.length<4)return toast("A senha precisa de pelo menos 4 caracteres.");
+   if(a!==$("nv2").value)return toast("As senhas não coincidem.");f.senha=a;f.senhaTs=Date.now();save();closeModal();toast("Senha criada com sucesso.");ok(f)};return}
+ if(f.senha!==senha)return toast("Senha incorreta. Se esqueceu, peça ao administrador para restaurar a password.");
+ ok(f)}
+const nameFields=(id)=>`<label for="${id}M">Primeiro e último nome</label><input id="${id}M" autocomplete="username" placeholder="Ex.: Ana Domingos" required>
+ <label for="${id}S">Senha</label><input id="${id}S" type="password" autocomplete="current-password" placeholder="No primeiro acesso, deixe vazio">`;
+const openSess=mec=>D.caixas.find(c=>c.mec===mec&&!c.fecho);
+function stats(s){
+ const vs=D.vendas.filter(v=>v.caixa===s.id),ok=vs.filter(v=>!v.anulada);
+ const total=ok.reduce((a,v)=>a+v.total,0),din=ok.filter(v=>v.pag==="Dinheiro").reduce((a,v)=>a+v.total,0);
+ return{vs,ok,n:ok.length,total,din,esperado:(s.fundo||0)+din,nAnul:D.anul.filter(a=>a.caixa===s.id).length,vendAnul:vs.length-ok.length}
+}
+let cxU=null,cart=[],cq="",cxTab="caixa";
+function renderCaixa(){
+ const el=$("v-caixa");
+ const tabs=`<div class="tabs" id="cxTabs"><button data-t="caixa" class="${cxTab==="caixa"?"on":""}">Caixa</button><button data-t="ponto" class="${cxTab==="ponto"?"on":""}">Ponto (entrada / saída)</button></div>`;
+ if(cxTab==="ponto"){el.innerHTML=`<h2>Ponto dos funcionários</h2>${tabs}`+pontoHTML();bindTabs();bindPonto();return}
+ if(!cxU){
+  el.innerHTML=`<h2>Caixa</h2>${tabs}<form class="panel" id="fCx" style="max-width:420px"><h3>Entrar no caixa</h3>
+  ${nameFields("cx")}<p><button class="pri">Entrar</button></p>
+  <p class="note">No primeiro acesso o sistema pede para criar a sua senha. Esqueceu a senha? Peça ao administrador para a restaurar.</p></form>`;bindTabs();
+  $("fCx").onsubmit=e=>{e.preventDefault();auth($("cxM").value,$("cxS").value,f=>{cxU=f;cart=[];renderCaixa()})};return}
+ const s=openSess(cxU.mec);
+ if(!s){
+  el.innerHTML=`<h2>Caixa</h2>${tabs}<div class="who"><span>Funcionário: <b>${esc(cxU.nome)}</b> (nº ${esc(cxU.mec)})</span><button id="cxOut">Sair</button></div>
+  <form class="panel" id="fAb" style="max-width:420px"><h3>Abrir caixa</h3><p class="note">A hora de abertura fica registada para o administrador.</p>
+  <label for="abF">Fundo de caixa inicial (Kz)</label><input id="abF" type="number" min="0" value="0">
+  <p><button class="pri">Abrir caixa agora</button></p></form>`;bindTabs();
+  $("cxOut").onclick=()=>{cxU=null;renderCaixa()};
+  $("fAb").onsubmit=e=>{e.preventDefault();D.caixas.unshift({id:D.nextCaixa++,mec:cxU.mec,nome:cxU.nome,abertura:Date.now(),fundo:+$("abF").value||0,fecho:null});save();toast("Caixa aberta às "+hm(Date.now()));renderCaixa()};return}
+ const st=stats(s);
+ const list=D.prods.filter(p=>p.nome.toLowerCase().includes(cq.toLowerCase()));
+ const tot=cart.reduce((a,i)=>a+i.qtd*i.preco,0);
+ el.innerHTML=`<h2>Caixa</h2>${tabs}
+ <div class="sess"><div><span>Caixa nº ${s.id} · ${esc(s.nome)}</span><b>Aberta às ${hm(s.abertura)}</b></div>
+ <div><span>Vendas</span><b>${st.n}</b></div><div><span>Total vendido</span><b>${kz(st.total)}</b></div><div><span>Anulações</span><b>${st.nAnul}</b></div>
+ <button id="cxFecho">Fechar caixa</button></div>
+ <div class="who"><span>Pode sair sem fechar; a caixa continua aberta em seu nome.</span><button id="cxOut">Sair</button></div>
+ <div class="two"><div class="panel"><h3>Produtos</h3><input id="cxQ" placeholder="Procurar…" value="${esc(cq)}">
+ <div class="scroll"><table><thead><tr><th>Produto</th><th class="n">Preço</th><th class="n">Stock</th><th></th></tr></thead><tbody id="cxList">
+ ${list.map(p=>`<tr><td>${esc(p.nome)}<br><span class="cat">${esc(p.cat)}</span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td>
+ <td class="n"><button data-add="${p.id}" ${p.stock<=0?"disabled":""}>+ Adicionar</button></td></tr>`).join("")}</tbody></table></div></div>
+ <div class="panel cart" id="cxCart"><h3>Venda em curso</h3>${cart.length?`<ul>${cart.map(i=>`<li><span>${esc(i.nome)}<br><span class="cat">${i.qtd} × ${kz(i.preco)}</span></span>
+ <span class="qty"><button data-p="${i.id}" aria-label="Mais um">+</button><button class="dang" data-x="${i.id}">Excluir</button></span></li>`).join("")}</ul>`:'<p class="note">Adicione produtos à venda.</p>'}
+ <div class="total"><span>Total</span><span>${kz(tot)}</span></div>
+ <label for="cxPag">Pagamento</label><select id="cxPag"><option>Dinheiro</option><option>Multicaixa (TPA)</option><option>Transferência</option></select>
+ <p class="row"><button class="dang" id="cxClr" ${cart.length?"":"disabled"}>Anular venda em curso</button><button class="pri" id="cxOk" ${cart.length?"":"disabled"}>Finalizar venda</button></p>
+ <p class="note">Excluir ou anular pede sempre uma justificação, que fica registada.</p></div></div>
+ <div class="panel"><h3>Vendas desta caixa</h3>${tbl("stack",["Nº","Hora","Itens","Pagamento","#Total","Estado"],
+  st.vs.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${hm(v.ts)}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${esc(v.pag)}</td><td class="n">${kz(v.total)}</td>
+  <td>${v.anulada?'<span class="tag no">Anulada</span>':`<button class="dang" data-av="${v.n}">Anular venda</button>`}</td></tr>`),"Ainda não há vendas nesta caixa.")}</div>`;
+ bindTabs();
+ $("cxOut").onclick=()=>{cxU=null;cart=[];renderCaixa()};
+ const qi=$("cxQ");qi.oninput=()=>{cq=qi.value;renderCaixa();const n=$("cxQ");n.focus();n.setSelectionRange(cq.length,cq.length)};
+ $("cxList").onclick=e=>{const b=e.target.closest("[data-add]");if(!b)return;const p=D.prods.find(x=>x.id==b.dataset.add);addCart(p)};
+ $("cxCart").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.p)addCart(D.prods.find(x=>x.id==b.dataset.p));
+  if(b.dataset.x)excluirItem(s,cart.find(x=>x.id==b.dataset.x))};
+ $("cxClr").onclick=()=>motivoBox("Anular venda em curso",`<p>${cart.map(i=>esc(i.qtd+"× "+i.nome)).join("<br>")}</p><p><b>${kz(tot)}</b></p>`,m=>{
+  D.anul.unshift({ts:Date.now(),tipo:"Venda em curso anulada",prod:cart.map(i=>i.qtd+"× "+i.nome).join(", "),qtd:cart.reduce((a,i)=>a+i.qtd,0),valor:tot,func:cxU.nome,mec:cxU.mec,caixa:s.id,motivo:m});
+  cart=[];save();toast("Venda anulada e registada.");renderCaixa()});
+ $("cxOk").onclick=()=>finalizar(s,tot);
+ el.onclick=e=>{const b=e.target.closest("[data-av]");if(b)anularVenda(s,D.vendas.find(v=>v.n==b.dataset.av))};
+ $("cxFecho").onclick=()=>fecharCaixa(s);
+}
+function bindTabs(){$("cxTabs").onclick=e=>{const b=e.target.closest("button");if(b){cxTab=b.dataset.t;renderCaixa()}}}
+function addCart(p){if(!p)return;const it=cart.find(x=>x.id===p.id);if((it?it.qtd:0)>=p.stock)return toast("Sem mais stock deste produto.");
+ it?it.qtd++:cart.push({id:p.id,nome:p.nome,preco:p.preco,qtd:1});renderCaixa()}
+function excluirItem(s,i){
+ motivoBox("Excluir produto da venda",`<p><b>${esc(i.nome)}</b> · ${i.qtd} na venda · ${kz(i.preco)} cada</p>`,m=>{
+  const q=Math.min(i.qtd,Math.max(1,Math.floor(+$("exQ").value)||1));
+  D.anul.unshift({ts:Date.now(),tipo:"Produto excluído da venda",prod:i.nome,qtd:q,valor:q*i.preco,func:cxU.nome,mec:cxU.mec,caixa:s.id,motivo:m});
+  i.qtd-=q;if(i.qtd<=0)cart=cart.filter(x=>x!==i);save();toast("Exclusão registada.");renderCaixa()},
+  `<label for="exQ">Quantidade a excluir</label><input id="exQ" type="number" min="1" max="${i.qtd}" value="${i.qtd}">`);
+}
+function finalizar(s,tot){
+ for(const i of cart){const p=D.prods.find(x=>x.id===i.id);if(!p||p.stock<i.qtd)return toast("Stock insuficiente: "+i.nome)}
+ const n=D.nextVenda++,pag=$("cxPag").value,ts=Date.now();
+ cart.forEach(i=>{const p=D.prods.find(x=>x.id===i.id);p.stock-=i.qtd;
+  D.movs.unshift({ts,tipo:"Saída",prod:p.nome,qtd:i.qtd,motivo:"Venda nº "+n,por:cxU.nome})});
+ const v={n,ts,caixa:s.id,func:cxU.nome,mec:cxU.mec,itens:cart.map(i=>({...i})),total:tot,pag,anulada:false};
+ D.vendas.unshift(v);save();cart=[];renderCaixa();
+ modal(`<h3>Recibo nº ${n}</h3><p class="note">${dt(ts)} · ${esc(v.func)} · ${esc(pag)} · Caixa nº ${s.id}</p><table>${v.itens.map(i=>`<tr><td>${i.qtd}× ${esc(i.nome)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}
+ <tr><th>Total</th><th class="n">${kz(v.total)}</th></tr></table><p class="note">Stock atualizado automaticamente.</p><p><button class="pri" data-close>Nova venda</button></p>`);
+}
+function anularVenda(s,v){
+ if(!v||v.anulada)return;
+ motivoBox(`Anular venda nº ${v.n}`,`<p>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join("<br>")}</p><p><b>${kz(v.total)}</b> · os produtos voltam ao stock.</p>`,m=>{
+  const ts=Date.now();v.anulada=true;v.anulTs=ts;v.motivo=m;
+  v.itens.forEach(i=>{const p=D.prods.find(x=>x.id===i.id);if(p)p.stock+=i.qtd;D.movs.unshift({ts,tipo:"Entrada",prod:i.nome,qtd:i.qtd,motivo:"Anulação da venda nº "+v.n,por:cxU.nome})});
+  D.anul.unshift({ts,tipo:"Venda finalizada anulada",prod:v.itens.map(i=>i.qtd+"× "+i.nome).join(", ")+" (venda nº "+v.n+")",qtd:v.itens.reduce((a,i)=>a+i.qtd,0),valor:v.total,func:cxU.nome,mec:cxU.mec,caixa:s.id,motivo:m});
+  save();toast("Venda anulada; stock reposto.");renderCaixa()});
+}
+function fecharCaixa(s){
+ if(cart.length)return toast("Finalize ou anule a venda em curso antes de fechar.");
+ const st=stats(s);
+ modal(`<h3>Fechar caixa nº ${s.id}</h3><table>
+ <tr><td>Aberta às</td><td class="n">${hm(s.abertura)}</td></tr><tr><td>Fundo inicial</td><td class="n">${kz(s.fundo)}</td></tr>
+ <tr><td>Vendas feitas</td><td class="n">${st.n}</td></tr><tr><td>Total vendido</td><td class="n"><b>${kz(st.total)}</b></td></tr>
+ <tr><td>Em dinheiro</td><td class="n">${kz(st.din)}</td></tr><tr><td>Anulações / exclusões</td><td class="n">${st.nAnul}</td></tr>
+ <tr><th>Dinheiro esperado na gaveta</th><th class="n">${kz(st.esperado)}</th></tr></table>
+ <form id="fFe"><label for="feC">Dinheiro contado na gaveta (Kz)</label><input id="feC" type="number" min="0" value="${st.esperado}" required>
+ <p class="row"><button type="button" data-close>Cancelar</button><button class="pri">Fechar caixa agora</button></p></form>`);
+ $("fFe").onsubmit=e=>{e.preventDefault();const c=+$("feC").value||0;
+  Object.assign(s,{fecho:Date.now(),nVendas:st.n,total:st.total,din:st.din,esperado:st.esperado,contado:c,dif:c-st.esperado,nAnul:st.nAnul});
+  save();closeModal();const nome=cxU.nome;cxU=null;renderCaixa();
+  modal(`<h3>Caixa fechada</h3><p>${esc(nome)} · caixa nº ${s.id}<br>Aberta às ${hm(s.abertura)}, fechada às ${hm(s.fecho)}.</p>
+  <p>Total vendido: <b>${kz(s.total)}</b> em ${s.nVendas} vendas.<br>Diferença na gaveta: <b class="${s.dif<0?"red":s.dif>0?"grn":""}">${kz(s.dif)}</b></p><p><button class="pri" data-close>OK</button></p>`)};
+}
+
+/* ---------- ponto ---------- */
+const pontoRows=rows=>rows.map(r=>`<tr><td>${dia(r.ts)}</td><td>${hm(r.ts)}</td><td>${esc(r.mec)}</td><td>${esc(r.nome)}</td><td>${r.tipo==="Entrada"?'<span class="tag">Entrada</span>':'<span class="tag no">Saída</span>'}</td></tr>`);
+function pontoHTML(){return `<div class="two"><form class="panel" id="fPt"><h3>Registar entrada ou saída</h3>
+ ${nameFields("pt")}
+ <p><button class="pri">Registar</button></p><p class="note">O sistema alterna entre entrada e saída e regista a hora.</p></form>
+ <div class="panel"><h3>Registos de hoje</h3>${tbl("stack",["Data","Hora","Nº","Nome","Tipo"],pontoRows(D.ponto.filter(r=>isToday(r.ts))),"Sem registos hoje.")}</div></div>`}
+function bindPonto(){$("fPt").onsubmit=e=>{e.preventDefault();auth($("ptM").value,$("ptS").value,f=>{
+ const last=D.ponto.find(r=>r.mec===f.mec&&isToday(r.ts));const tipo=last&&last.tipo==="Entrada"?"Saída":"Entrada";
+ D.ponto.unshift({ts:Date.now(),mec:f.mec,nome:f.nome,tipo});save();toast(`${tipo} registada: ${f.nome}`);renderCaixa()})}}
+
+/* ================= ADMINISTRAÇÃO ================= */
+let adm=false,admTab="caixas";
+function renderAdmin(){
+ const el=$("v-admin");
+ if(!adm){el.innerHTML=`<h2>Administração</h2><form class="panel" id="fAd" style="max-width:420px"><h3>Administrador principal</h3>
+  <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
+</form>`;
+  $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
+ const T={caixas:"Caixas e funcionários",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",armazem:"Armazém",rh:"Recursos humanos",msgs:"Mensagens",loja:"Loja"};
+ el.innerHTML=`<div class="who"><h2 style="margin:0">Administração</h2><button id="adOut">Sair</button></div>
+ <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}</button>`).join("")}</div><div id="adBody"></div>`;
+ $("adOut").onclick=()=>{adm=false;renderAdmin()};
+ $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
+ const body=$("adBody");body.onclick=null;
+ ({caixas:aCaixas,vendas:aVendas,anul:aAnul,stock:aStock,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja})[admTab](body);
+}
+
+function aCaixas(el){
+ const hojeV=D.vendas.filter(v=>isToday(v.ts)&&!v.anulada);
+ const abertas=D.caixas.filter(c=>!c.fecho);
+ const porF={};D.funcs.forEach(f=>porF[f.mec]={nome:f.nome,n:0,total:0,anul:0,ab:null,fe:null});
+ hojeV.forEach(v=>{const o=porF[v.mec]||(porF[v.mec]={nome:v.func,n:0,total:0,anul:0});o.n++;o.total+=v.total});
+ D.anul.filter(a=>isToday(a.ts)).forEach(a=>{if(porF[a.mec])porF[a.mec].anul++});
+ D.caixas.filter(c=>isToday(c.abertura)).forEach(c=>{const o=porF[c.mec];if(o){o.ab=o.ab?Math.min(o.ab,c.abertura):c.abertura;if(c.fecho)o.fe=Math.max(o.fe||0,c.fecho)}});
+ el.innerHTML=`<div class="kpis"><div class="kpi"><b>${kz(hojeV.reduce((a,v)=>a+v.total,0))}</b><span>vendido hoje</span></div>
+ <div class="kpi"><b>${hojeV.length}</b><span>vendas hoje</span></div><div class="kpi"><b>${abertas.length}</b><span>caixas abertas agora</span></div>
+ <div class="kpi"><b class="${D.anul.filter(a=>isToday(a.ts)).length?"red":""}">${D.anul.filter(a=>isToday(a.ts)).length}</b><span>anulações hoje</span></div></div>
+ <div class="panel"><h3>Hoje, por funcionário</h3>${tbl("stack",["Funcionário","Abriu caixa","Fechou caixa","#Nº vendas","#Total vendido","#Anulações"],
+  Object.values(porF).filter(o=>o.n||o.ab||o.anul).map(o=>`<tr><td>${esc(o.nome)}</td><td>${hm(o.ab)}</td><td>${o.ab&&!o.fe?'<span class="tag low">Ainda aberta</span>':hm(o.fe)}</td><td class="n">${o.n}</td><td class="n">${kz(o.total)}</td><td class="n">${o.anul}</td></tr>`),"Nenhum funcionário trabalhou no caixa hoje.")}</div>
+ <div class="panel"><h3>Histórico de caixas</h3>${tbl("stack",["Nº","Funcionário","Abertura","Fecho","#Vendas","#Total vendido","#Fundo","#Contado","#Diferença","#Anulações"],
+  D.caixas.map(c=>{const st=c.fecho?c:stats(c);return `<tr><td>${c.id}</td><td>${esc(c.nome)} <span class="cat">(${esc(c.mec)})</span></td><td>${dt(c.abertura)}</td>
+  <td>${c.fecho?dt(c.fecho):'<span class="tag low">Aberta</span>'}</td><td class="n">${c.fecho?c.nVendas:st.n}</td><td class="n">${kz(st.total)}</td><td class="n">${kz(c.fundo)}</td>
+  <td class="n">${c.fecho?kz(c.contado):"—"}</td><td class="n ${c.dif<0?"red":c.dif>0?"grn":""}">${c.fecho?kz(c.dif):"—"}</td><td class="n">${st.nAnul}</td></tr>`}),"Ainda nenhuma caixa foi aberta.")}</div>`;
+}
+function aVendas(el){
+ el.innerHTML=`<div class="panel"><h3>Todas as vendas</h3>${tbl("stack",["Nº","Data","Funcionário","Caixa","Itens","Pagamento","#Total","Estado"],
+  D.vendas.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${dt(v.ts)}</td><td>${esc(v.func)}</td><td>${v.caixa}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${esc(v.pag)}</td><td class="n">${kz(v.total)}</td>
+  <td>${v.anulada?`<span class="tag no">Anulada ${hm(v.anulTs)}</span><br><span class="cat">${esc(v.motivo)}</span>`:'<span class="tag">Válida</span>'}</td></tr>`),"Ainda não há vendas.")}</div>`;
+}
+function aAnul(el){
+ el.innerHTML=`<div class="panel"><h3>Excluídos e anulados no caixa</h3><p class="note">Cada exclusão de produto ou anulação de venda, com quem fez, quando e a justificação.</p>
+ ${tbl("stack",["Data","Tipo","Produto(s)","#Qtd","#Valor","Funcionário","Caixa","Motivo"],
+  D.anul.map(a=>`<tr><td>${dt(a.ts)}</td><td><span class="badge">${esc(a.tipo)}</span></td><td>${esc(a.prod)}</td><td class="n">${a.qtd}</td><td class="n">${kz(a.valor)}</td><td>${esc(a.func)} <span class="cat">(${esc(a.mec)})</span></td><td>${a.caixa}</td><td>${esc(a.motivo)}</td></tr>`),"Sem anulações nem exclusões registadas.")}</div>
+ <div class="panel"><h3>Produtos apagados do catálogo</h3>${tbl("stack",["Apagado em","Produto","Grupo","#Preço","#Stock na altura","Motivo",""],
+  D.excl.map((p,i)=>`<tr><td>${dt(p.exclTs)}</td><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td>${esc(p.motivo)}</td><td class="n"><button data-r="${i}">Repor</button></td></tr>`),"Nenhum produto foi apagado.")}</div>`;
+ el.onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const p=D.excl.splice(+b.dataset.r,1)[0];delete p.exclTs;delete p.motivo;D.prods.push(p);save();toast("Produto reposto no catálogo.");renderAdmin()};
+}
+function aStock(el){
+ const low=D.prods.filter(p=>p.stock<=p.min);
+ const val=D.prods.reduce((s,p)=>s+p.stock*p.preco,0),un=D.prods.reduce((s,p)=>s+p.stock,0);
+ el.innerHTML=`<div class="kpis"><div class="kpi"><b>${D.prods.length}</b><span>produtos</span></div><div class="kpi"><b>${un}</b><span>unidades em stock</span></div>
+ <div class="kpi"><b>${kz(val)}</b><span>valor do stock</span></div><div class="kpi"><b class="${low.length?"red":""}">${low.length}</b><span>com stock baixo</span></div></div>
+ <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Produtos por grupo</h3><button class="pri" id="pNew">+ Novo produto</button></div>
+ ${CATS.map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<h3 style="margin-top:18px;color:${COL[c]}">${esc(c)} <span class="note">(${ps.length})</span></h3>
+ ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr><td>${esc(p.nome)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
+ <td class="n"><button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}`}).join("")}</div>`;
+ $("pNew").onclick=()=>prodForm();
+ el.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.e)prodForm(D.prods.find(p=>p.id==b.dataset.e));
+  if(b.dataset.d){const p=D.prods.find(x=>x.id==b.dataset.d);motivoBox("Apagar produto",`<p><b>${esc(p.nome)}</b> sai do catálogo e fica em Anulações e exclusões, onde pode ser reposto.</p>`,m=>{
+   D.prods=D.prods.filter(x=>x!==p);D.excl.unshift({...p,exclTs:Date.now(),motivo:m});save();renderAdmin();toast("Produto apagado e registado.")})}};
+}
+function prodForm(p){
+ const n=!p;p=p||{nome:"",cat:CATS[0],preco:"",stock:0,min:3};
+ modal(`<h3>${n?"Novo produto":"Editar produto"}</h3><form id="fP"><label for="pN">Nome</label><input id="pN" required value="${esc(p.nome)}">
+ <label for="pC">Grupo / categoria</label><select id="pC">${CATS.map(c=>`<option ${c===p.cat?"selected":""}>${esc(c)}</option>`).join("")}</select>
+ <div class="row"><div><label for="pPr">Preço (Kz)</label><input id="pPr" type="number" min="0" required value="${esc(p.preco)}"></div>
+ ${n?`<div><label for="pS">Stock inicial</label><input id="pS" type="number" min="0" value="0"></div>`:""}
+ <div><label for="pM">Stock mínimo</label><input id="pM" type="number" min="0" value="${esc(p.min)}"></div></div>
+ <p class="note">${n?"":"Para alterar a quantidade use o Armazém (entrada / saída)."}</p>
+ <p class="row"><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></p></form>`);
+ $("fP").onsubmit=e=>{e.preventDefault();const o={nome:$("pN").value.trim(),cat:$("pC").value,preco:+$("pPr").value,min:+$("pM").value};
+  if(n){const s=+$("pS").value||0;D.prods.push({id:D.nextId++,...o,stock:s});if(s)D.movs.unshift({ts:Date.now(),tipo:"Entrada",prod:o.nome,qtd:s,motivo:"Stock inicial",por:"Administrador"})}
+  else Object.assign(p,o);save();closeModal();renderAdmin();toast("Produto guardado.")};
+}
+function aArm(el){
+ el.innerHTML=`<div class="panel"><h3>Registar movimento</h3><form id="fMv" class="row">
+ <div><label for="mvP">Produto</label><select id="mvP">${CATS.map(c=>`<optgroup label="${esc(c)}">${D.prods.filter(p=>p.cat===c).map(p=>`<option value="${p.id}">${esc(p.nome)} (stock ${p.stock})</option>`).join("")}</optgroup>`).join("")}</select></div>
+ <div><label for="mvT">Tipo</label><select id="mvT"><option>Entrada</option><option>Saída</option></select></div>
+ <div><label for="mvQ">Quantidade</label><input id="mvQ" type="number" min="1" value="1" required></div>
+ <div><label for="mvM">Motivo</label><input id="mvM" placeholder="Fornecedor, devolução, avaria…"></div>
+ <button class="pri">Registar</button></form></div>
+ <div class="panel"><h3>Quantidades atuais</h3>${tbl("stack",["Produto","Grupo","#Entradas","#Saídas","#Em stock"],D.prods.map(p=>{const m=D.movs.filter(x=>x.prod===p.nome);
+  const en=m.filter(x=>x.tipo==="Entrada").reduce((s,x)=>s+x.qtd,0),sa=m.filter(x=>x.tipo==="Saída").reduce((s,x)=>s+x.qtd,0);
+  return `<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${en}</td><td class="n">${sa}</td><td class="n"><b>${p.stock}</b></td></tr>`}),"Sem produtos.")}</div>
+ <div class="panel"><h3>Histórico de movimentos</h3>${tbl("stack",["Data","Tipo","Produto","#Qtd","Motivo","Por"],D.movs.slice(0,300).map(m=>`<tr><td>${dt(m.ts)}</td><td>${m.tipo==="Entrada"?'<span class="tag">Entrada</span>':'<span class="tag no">Saída</span>'}</td><td>${esc(m.prod)}</td><td class="n">${m.qtd}</td><td>${esc(m.motivo)}</td><td>${esc(m.por)}</td></tr>`),"Ainda não há movimentos.")}</div>`;
+ $("fMv").onsubmit=e=>{e.preventDefault();const p=D.prods.find(x=>x.id==$("mvP").value),t=$("mvT").value,q=+$("mvQ").value;
+  if(!p||q<1)return;if(t==="Saída"&&q>p.stock)return toast("Quantidade maior que o stock.");
+  p.stock+=t==="Entrada"?q:-q;D.movs.unshift({ts:Date.now(),tipo:t,prod:p.nome,qtd:q,motivo:$("mvM").value||"—",por:"Administrador"});save();renderAdmin();toast(`${t} de ${q} × ${p.nome} registada.`)};
+}
+const FF=[["nome","Nome completo","text",1],["mec","Nº mecanográfico","text",1],["bi","Nº do Bilhete de Identidade","text"],["nif","NIF","text"],
+ ["nasc","Data de nascimento","date"],["genero","Género","sel:,Feminino,Masculino"],["civil","Estado civil","sel:,Solteiro(a),Casado(a),União de facto,Divorciado(a),Viúvo(a)"],
+ ["nacio","Nacionalidade","text"],["tel","Telefone","tel",1],["tel2","Telefone alternativo","tel"],["email","Email","email"],["morada","Morada","text"],
+ ["cargo","Cargo","sel:Caixa,Vendedor(a),Gerente,Armazém,Limpeza,Segurança"],["admissao","Data de admissão","date"],["contrato","Tipo de contrato","sel:Efetivo,A prazo,Estágio,Prestação de serviços"],
+ ["turno","Turno","sel:Manhã,Tarde,Dia inteiro"],["salario","Salário base (Kz)","number"],["habil","Habilitações literárias","text"],
+ ["emergNome","Contacto de emergência: nome","text"],["emergTel","Contacto de emergência: telefone","tel"],["obs","Observações","area"]];
+const pad=n=>String(n).padStart(2,"0");
+const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const nextMec=()=>String(Math.max(1000,...D.funcs.map(f=>parseInt(f.mec)||0))+1);
+function funcForm(f){
+ const n=!f,v=f||{mec:nextMec(),cargo:"Vendedor(a)",admissao:todayISO(),contrato:"Efetivo",turno:"Dia inteiro",nacio:"Angolana"};
+ const fld=([k,l,t,r])=>{const id="ff_"+k,lab=`<label for="${id}">${l}${r?' <span class="req">*</span>':""}</label>`,val=esc(v[k]??"");
+  if(t==="area")return `<div class="full">${lab}<textarea id="${id}">${val}</textarea></div>`;
+  if(t.startsWith("sel:"))return `<div>${lab}<select id="${id}">${t.slice(4).split(",").map(o=>`<option value="${esc(o)}" ${o===(v[k]||"")?"selected":""}>${esc(o||"—")}</option>`).join("")}</select></div>`;
+  return `<div>${lab}<input id="${id}" type="${t}" ${r?"required":""} ${t==="number"?'min="0"':""} value="${val}"></div>`};
+ modal(`<h3>${n?"Cadastrar colaborador":"Perfil · "+esc(v.nome)}</h3>
+ ${n?'<p class="note">O colaborador entra no caixa com o primeiro e o último nome. A senha é ele que cria no primeiro acesso.</p>':
+ `<p class="note">Utilizador no caixa: <b>${esc(uname(v))}</b> · Senha: ${v.senha?"definida"+(v.senhaTs?" em "+dt(v.senhaTs):""):"<b>a aguardar o primeiro acesso</b>"}${v.resetTs?" · Última restauração: "+dt(v.resetTs):""}</p>`}
+ <form id="fF"><div class="fgrid">${FF.map(fld).join("")}</div>
+ <p class="note" id="ffU"></p>
+ <p class="row">${n?"":`<button type="button" id="ffReset">Restaurar password</button><button type="button" class="${v.ativo?"dang":""}" id="ffAtv">${v.ativo?"Anular colaborador":"Reativar colaborador"}</button>`}
+ <button type="button" data-close>Cancelar</button><button class="pri">${n?"Cadastrar":"Guardar alterações"}</button></p></form>`,true);
+ const upd=()=>{$("ffU").textContent="Nome de entrada no caixa: "+uname({nome:$("ff_nome").value})};$("ff_nome").oninput=upd;upd();
+ $("fF").onsubmit=e=>{e.preventDefault();const o={};FF.forEach(([k,,t])=>{const x=$("ff_"+k).value.trim();o[k]=t==="number"&&x?+x:x});
+  if(o.nome.split(/\s+/).length<2)return toast("Escreva pelo menos o primeiro e o último nome.");
+  if(D.funcs.some(x=>x!==f&&x.mec===o.mec))return toast("Esse número mecanográfico já existe.");
+  if(D.funcs.some(x=>x!==f&&norm(uname(x))===norm(uname(o))))return toast(`Já existe um colaborador "${uname(o)}". Acrescente outro apelido como último nome.`);
+  if(n)D.funcs.push({...o,senha:"",ativo:true,criado:Date.now()});else Object.assign(f,o);
+  save();closeModal();renderAdmin();toast(n?"Colaborador cadastrado.":"Ficha atualizada.")};
+ if(!n){
+  $("ffReset").onclick=()=>confirmBox(`Restaurar a password de ${f.nome}? No próximo acesso ao caixa, ele cria uma senha nova.`,()=>{f.senha="";f.resetTs=Date.now();save();renderAdmin();toast("Password restaurada.")});
+  $("ffAtv").onclick=()=>{if(f.ativo)motivoBox("Anular colaborador",`<p><b>${esc(f.nome)}</b> (nº ${esc(f.mec)})</p>`,m=>{f.ativo=false;f.motivo=m;f.anulTs=Date.now();save();renderAdmin();toast("Colaborador anulado.")});
+   else{f.ativo=true;f.motivo="";save();closeModal();renderAdmin();toast("Colaborador reativado.")}}}
+}
+function aRH(el){
+ el.innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Colaboradores</h3><button class="pri" id="fNew">+ Cadastrar colaborador</button></div>
+ ${tbl("stack",["Nº","Nome completo","Entra no caixa como","Cargo","Telefone","Senha","Estado",""],D.funcs.map(f=>`<tr><td>${esc(f.mec)}</td><td>${esc(f.nome)}</td><td>${esc(uname(f))}</td><td>${esc(f.cargo)}</td><td>${esc(f.tel)}</td>
+ <td>${f.senha?'<span class="tag">Definida</span>':'<span class="tag low">1º acesso</span>'}</td>
+ <td>${f.ativo?'<span class="tag">Ativo</span>':`<span class="tag no">Anulado</span>${f.motivo?`<br><span class="cat">${esc(f.motivo)}</span>`:""}`}</td>
+ <td class="n"><button data-pf="${esc(f.mec)}">Ver perfil</button></td></tr>`),"Sem colaboradores.")}
+ <p class="note">No perfil: ver e editar a ficha completa, restaurar password ou anular o colaborador. Um colaborador anulado deixa de entrar no caixa e no ponto; o histórico fica guardado.</p></div>
+ <div class="panel"><h3>Registo de entradas e saídas</h3>${tbl("stack",["Data","Hora","Nº","Nome","Tipo"],pontoRows(D.ponto.slice(0,300)),"Sem registos.")}</div>`;
+ $("fNew").onclick=()=>funcForm();
+ el.onclick=e=>{const b=e.target.closest("[data-pf]");if(b)funcForm(D.funcs.find(x=>x.mec===b.dataset.pf))};
+}
+function aMsgs(el){
+ el.innerHTML=`<div class="panel"><h3>Mensagens dos clientes</h3>${D.msgs.length?D.msgs.map((m,i)=>`<div style="border-bottom:1px solid var(--line);padding:10px 0"><b>${esc(m.nome)}</b> · ${esc(m.tel)} <span class="note">· ${dt(m.ts)}</span><p style="margin:4px 0">${esc(m.msg)}</p><button class="dang" data-i="${i}">Apagar</button></div>`).join(""):'<p class="note">Sem mensagens.</p>'}</div>`;
+ el.onclick=e=>{const b=e.target.closest("[data-i]");if(b){D.msgs.splice(+b.dataset.i,1);save();renderAdmin()}};
+}
+function aLoja(el){
+ el.innerHTML=`<form class="panel" id="fL" style="max-width:560px"><h3>Dados da loja</h3>
+ <label for="lT">Telefone / WhatsApp</label><input id="lT" value="${esc(D.loja.tel)}"><label for="lE">Email</label><input id="lE" value="${esc(D.loja.mail)}">
+ <label for="lM">Morada</label><input id="lM" value="${esc(D.loja.morada)}"><label for="lP">Nova senha de administrador (deixe vazio para manter)</label><input id="lP" type="password">
+ <p class="row"><button class="pri">Guardar</button><button type="button" class="dang" id="lR">Repor dados de exemplo</button></p>
+ <p class="note">Os três links (Boutique, Caixa, Administração) partilham estes dados no mesmo navegador.</p></form>`;
+ $("fL").onsubmit=e=>{e.preventDefault();Object.assign(D.loja,{tel:$("lT").value,mail:$("lE").value,morada:$("lM").value});if($("lP").value)D.loja.adminPass=$("lP").value;save();toast("Dados guardados.")};
+ $("lR").onclick=()=>confirmBox("Apagar tudo (vendas, caixas, anulações) e repor os dados de exemplo?",()=>{D=JSON.parse(JSON.stringify(SEED));save();adm=false;renderAdmin();toast("Dados repostos.")});
+}
+
+/* ---------- arranque ---------- */
+if(!["caixa","admin"].includes(location.hash.slice(1)))$("splash").classList.remove("hid");
+route();
+}
+</script>
+</body>
+</html>
