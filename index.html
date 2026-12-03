@@ -135,6 +135,7 @@ textarea{min-height:90px}
 
 <header>
   <div class="logo" aria-hidden="true">N</div><b id="hTitle">Natula-ec</b>
+  <span id="net" style="font-size:13px;color:#ddd"></span>
   <button id="btnMenu" aria-label="Abrir menu">☰ Menu</button>
 </header>
 
@@ -193,10 +194,24 @@ const dt=t=>t?dia(t)+" "+hm(t):"—";
 const isToday=t=>t&&dia(t)===dia(Date.now());
 const $=id=>document.getElementById(id);
 
+/* ================= FIREBASE (base de dados online) =================
+   1) Cole abaixo o firebaseConfig do seu projeto (Firebase › Definições do projeto › As suas apps › Web).
+   2) Ponha em ADMIN_EMAILS o email da conta de administrador criada em Authentication.
+   Enquanto FIREBASE_CONFIG for null, o programa funciona só neste aparelho (modo local). */
+const FIREBASE_CONFIG=null;
+const ADMIN_EMAILS=["admin@natula-ec.ao"];
+const FBV="10.12.2";
+const FB={on:false,user:null,admin:false,db:null,auth:null,f:null,unsub:[]};
+const COLS={prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
+const LAST={},READY={},LASTCFG={};
+const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function net(t,c){const n=$("net");if(n){n.textContent=t;n.style.color=c}}
+
 /* ---------- dados (partilhados pelas três partes) ---------- */
 const KEY="sandraLoja2";
 const SEED={
- loja:{tel:"+244 950 897 817",mail:"loja@natula-ec.ao",morada:"Rotunda do Camama, por trás do Arreiou que está junto do viaduto, Luanda",adminPass:"sanda2404"},
+ loja:{tel:"+244 950 897 817",mail:"loja@natula-ec.ao",morada:"Rotunda do Camama, por trás do Arreiou que está junto do viaduto, Luanda",adminPass:"sandra2404"},
  prods:[
   {id:1,nome:"Vestido floral midi",cat:"Vestuário",preco:18500,stock:12,min:3},
   {id:2,nome:"Blusa de seda",cat:"Vestuário",preco:12000,stock:8,min:3},
@@ -217,10 +232,66 @@ const SEED={
 };
 let D;
 const load=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!d||!d.prods)d=JSON.parse(JSON.stringify(SEED));
- for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl"])d[k]=d[k]||[];if(d.loja.adminPass==="admin123")d.loja.adminPass="sanda2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
+ for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl"])d[k]=d[k]||[];if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
 D=load();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
-window.addEventListener("storage",e=>{if(e.key===KEY){D=load();route()}});
+const save=()=>{if(!FB.on){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}else syncAll()};
+const LOCAL=JSON.parse(JSON.stringify(D));
+function syncAll(){
+ if(!FB.on||!FB.user)return;
+ const {doc,setDoc,deleteDoc,increment}=FB.f;
+ const err=e=>{console.error(e);toast("Erro ao gravar online: "+(e.code||e.message))};
+ for(const [k,col] of Object.entries(COLS)){
+  if(!READY[k])continue;
+  const cur=new Map();
+  for(const r of D[k]){
+   if(!r._id)r._id=k==="prods"?"p"+r.id:newId();
+   const j=stable(r);cur.set(r._id,j);const old=LAST[k].get(r._id);if(old===j)continue;
+   const d={...r};delete d._id;
+   if(k==="prods"&&old){d.stock=increment((+r.stock||0)-(+JSON.parse(old).stock||0));setDoc(doc(FB.db,col,r._id),d,{merge:true}).catch(err)}
+   else setDoc(doc(FB.db,col,r._id),d).catch(err)}
+  for(const id of LAST[k].keys())if(!cur.has(id))deleteDoc(doc(FB.db,col,id)).catch(err);
+  LAST[k]=cur}
+ const pub={tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||""};
+ if(READY.pub&&stable(pub)!==LASTCFG.pub){LASTCFG.pub=stable(pub);setDoc(doc(FB.db,"config","publico"),pub).catch(err)}
+ if(READY.cnt){const c={nextId:D.nextId,nextVenda:D.nextVenda,nextCaixa:D.nextCaixa},o=LASTCFG.cnt||{},d={};let ch=false;
+  for(const x in c)if(c[x]!==(o[x]||0)){d[x]=increment(c[x]-(o[x]||0));ch=true}
+  if(ch){LASTCFG.cnt=c;setDoc(doc(FB.db,"config","contadores"),d,{merge:true}).catch(err)}}
+}
+function listen(){
+ const {collection,doc,onSnapshot}=FB.f;
+ FB.unsub.forEach(u=>u());FB.unsub=[];
+ for(const k in COLS){READY[k]=false;LAST[k]=new Map()}READY.pub=READY.cnt=false;
+ const sorter={prods:(x,y)=>x.id-y.id,funcs:(x,y)=>String(x.mec).localeCompare(String(y.mec),undefined,{numeric:true}),caixas:(x,y)=>(y.abertura||0)-(x.abertura||0)};
+ const sub=k=>FB.unsub.push(onSnapshot(collection(FB.db,COLS[k]),{includeMetadataChanges:true},s=>{
+  const old=new Map((D[k]||[]).filter(r=>r._id).map(r=>[r._id,r]));
+  const a=s.docs.map(d=>{const r={...d.data(),_id:d.id},o=old.get(d.id);if(o){for(const x of Object.keys(o))delete o[x];return Object.assign(o,r)}return r});
+  a.sort(sorter[k]||((x,y)=>(y.ts||y.exclTs||0)-(x.ts||x.exclTs||0)));
+  D[k]=a;LAST[k]=new Map(a.map(r=>[r._id,stable(r)]));READY[k]=true;
+  net(s.metadata.fromCache?"● sem internet (grava quando voltar)":"● online","#f3d27a");rerender()},
+  e=>{console.error(e);net("● sem permissão","#ff8a80");if(k==="prods")toast("Não foi possível ler os produtos: verifique as regras do Firebase.")}));
+ sub("prods");
+ FB.unsub.push(onSnapshot(doc(FB.db,"config","publico"),s=>{if(s.exists())Object.assign(D.loja,s.data());
+  LASTCFG.pub=stable({tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||""});READY.pub=true;rerender()}));
+ if(FB.user){for(const k in COLS)if(k!=="prods")sub(k);
+  FB.unsub.push(onSnapshot(doc(FB.db,"config","contadores"),s=>{const c=s.exists()?s.data():{};
+   LASTCFG.cnt={nextId:c.nextId||0,nextVenda:c.nextVenda||0,nextCaixa:c.nextCaixa||0};
+   D.nextId=Math.max(c.nextId||1,...D.prods.map(p=>(+p.id||0)+1));D.nextVenda=Math.max(c.nextVenda||1,1);D.nextCaixa=Math.max(c.nextCaixa||1,1);READY.cnt=true}))}
+}
+let pend=false;
+function rerender(){const a=document.activeElement;if(a&&a.closest&&a.closest("main")&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pend=true;return}route()}
+document.addEventListener("focusout",()=>{if(pend){pend=false;setTimeout(rerender,60)}});
+async function initFB(){
+ if(!FIREBASE_CONFIG){net("● modo local (só este aparelho)","#ddd");return}
+ try{
+  const base=`https://www.gstatic.com/firebasejs/${FBV}/`;
+  const [A,F,U]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-firestore.js"),import(base+"firebase-auth.js")]);
+  const app=A.initializeApp(FIREBASE_CONFIG);
+  let db;try{db=F.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
+  FB.db=db;FB.f={...F,...U};FB.auth=U.getAuth(app);FB.on=true;D.prods=[];net("● a ligar…","#f3d27a");renderShop();
+  U.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.admin=!!u&&ADMIN_EMAILS.map(x=>x.toLowerCase().trim()).includes(String(u.email).toLowerCase());listen();route()});
+ }catch(e){console.error(e);FB.on=false;net("● modo local (sem ligação ao Firebase)","#ff8a80")}
+}
+window.addEventListener("storage",e=>{if(!FB.on&&e.key===KEY){D=load();route()}});
 
 /* ---------- utilidades UI ---------- */
 let tT;function toast(m){const t=$("toast");t.textContent=m;t.classList.remove("hid");clearTimeout(tT);tT=setTimeout(()=>t.classList.add("hid"),2800)}
@@ -242,7 +313,7 @@ function route(){
  MODE=["caixa","admin"].includes(location.hash.slice(1))?location.hash.slice(1):"";
  document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":"Natula-ec";
  $("hTitle").textContent=document.title;
- $("btnMenu").classList.toggle("hid",MODE!=="");
+ $("btnMenu").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
  ["loja","contacto","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
  if(MODE===""){renderNav();renderShop();renderContact();if(!$("v-contacto").dataset.on)$("v-loja").classList.remove("hid");else $("v-contacto").classList.remove("hid")}
  else{$("splash").classList.add("hid");$("v-"+MODE).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin()}
@@ -267,18 +338,21 @@ function renderShop(){
  const list=D.prods.filter(p=>(cat==="Todos"||p.cat===cat)&&p.nome.toLowerCase().includes(q));
  $("grid").innerHTML=list.length?list.map(p=>`<article class="prod"><div class="pic" style="background:${COL[p.cat]||"#555"}">${icon(p.cat)}</div>
  <div class="b"><span class="cat">${esc(p.cat)}</span><b>${esc(p.nome)}</b><span class="price">${kz(p.preco)}</span>${stockTag(p)}</div></article>`).join("")
- :'<p class="note">Nenhum produto encontrado nesta categoria.</p>';
+ :`<p class="note">${FB.on&&!READY.prods?"A carregar os produtos…":"Nenhum produto encontrado nesta categoria."}</p>`;
 }
 $("chips").onclick=e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;renderShop()}};
 $("q").oninput=renderShop;
 function renderContact(){$("cTel").textContent=D.loja.tel;$("cMail").textContent=D.loja.mail;$("cMor").textContent=D.loja.morada}
-$("fContacto").onsubmit=e=>{e.preventDefault();D.msgs.unshift({ts:Date.now(),nome:$("mNome").value,tel:$("mTel").value,msg:$("mMsg").value});save();e.target.reset();toast("Mensagem enviada à loja. Obrigado!")};
+$("fContacto").onsubmit=e=>{e.preventDefault();const fm=e.target,r={ts:Date.now(),nome:$("mNome").value.trim(),tel:$("mTel").value.trim(),msg:$("mMsg").value.trim()};
+ if(FB.on){toast("A enviar…");FB.f.setDoc(FB.f.doc(FB.db,"mensagens",newId()),r).then(()=>{fm.reset();toast("Mensagem enviada à loja. Obrigado!")}).catch(err=>{console.error(err);toast("Não foi possível enviar. Verifique a internet e tente de novo.")});return}
+ D.msgs.unshift(r);save();fm.reset();toast("Mensagem enviada à loja. Obrigado!")};
 
 /* ================= CAIXA (funcionários) ================= */
 const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim().replace(/\s+/g," ");
 const uname=f=>{const w=String(f.nome||"").trim().split(/\s+/);return w.length>1?w[0]+" "+w[w.length-1]:w[0]};
 const byName=n=>D.funcs.find(f=>norm(uname(f))===norm(n));
 function auth(nome,senha,ok){
+ if(FB.on&&!READY.funcs)return toast("A carregar os dados da loja… tente de novo daqui a uns segundos.");
  const f=byName(nome);
  if(!f)return toast("Colaborador não encontrado. Escreva o primeiro e o último nome.");
  if(!f.ativo)return toast("Este colaborador foi anulado. Fale com o administrador.");
@@ -301,6 +375,12 @@ function stats(s){
 let cxU=null,cart=[],cq="",cxTab="caixa";
 function renderCaixa(){
  const el=$("v-caixa");
+ if(FB.on&&!FB.user){el.innerHTML=`<h2>Caixa</h2><form class="panel" id="fDev" style="max-width:440px"><h3>Ligar este aparelho à loja</h3>
+  <p class="note">Faz-se só uma vez em cada computador ou telemóvel do caixa. Use a conta da loja criada no Firebase (Authentication).</p>
+  <label for="dvE">Email da conta da loja</label><input id="dvE" type="email" autocomplete="username" required>
+  <label for="dvP">Senha da conta da loja</label><input id="dvP" type="password" autocomplete="current-password" required>
+  <p><button class="pri">Ligar aparelho</button></p></form>`;
+  $("fDev").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,$("dvE").value.trim(),$("dvP").value).then(()=>toast("Aparelho ligado à loja.")).catch(()=>toast("Email ou senha da conta incorretos."))};return}
  const tabs=`<div class="tabs" id="cxTabs"><button data-t="caixa" class="${cxTab==="caixa"?"on":""}">Caixa</button><button data-t="ponto" class="${cxTab==="ponto"?"on":""}">Ponto (entrada / saída)</button></div>`;
  if(cxTab==="ponto"){el.innerHTML=`<h2>Ponto dos funcionários</h2>${tabs}`+pontoHTML();bindTabs();bindPonto();return}
  if(!cxU){
@@ -410,14 +490,20 @@ function bindPonto(){$("fPt").onsubmit=e=>{e.preventDefault();auth($("ptM").valu
 let adm=false,admTab="caixas";
 function renderAdmin(){
  const el=$("v-admin");
+ if(FB.on){adm=FB.admin;if(!adm){
+  el.innerHTML=`<h2>Administração</h2><form class="panel" id="fAdF" style="max-width:440px"><h3>Administrador principal</h3>
+  ${FB.user?`<p class="note">Este aparelho está ligado com ${esc(FB.user.email)}, que não é conta de administrador.</p>`:""}
+  <label for="afE">Email de administrador</label><input id="afE" type="email" autocomplete="username" required>
+  <label for="afP">Senha</label><input id="afP" type="password" autocomplete="current-password" required><p><button class="pri">Entrar</button></p></form>`;
+  $("fAdF").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,$("afE").value.trim(),$("afP").value).catch(()=>toast("Email ou senha incorretos."))};return}}
  if(!adm){el.innerHTML=`<h2>Administração</h2><form class="panel" id="fAd" style="max-width:420px"><h3>Administrador principal</h3>
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
  const T={caixas:"Caixas e funcionários",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",armazem:"Armazém",rh:"Recursos humanos",msgs:"Mensagens",loja:"Loja"};
  el.innerHTML=`<div class="who"><h2 style="margin:0">Administração</h2><button id="adOut">Sair</button></div>
- <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}</button>`).join("")}</div><div id="adBody"></div>`;
- $("adOut").onclick=()=>{adm=false;renderAdmin()};
+ <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}<div id="adBody"></div>`;
+ $("adOut").onclick=()=>{adm=false;if(FB.on)FB.f.signOut(FB.auth);renderAdmin()};
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
  const body=$("adBody");body.onclick=null;
  ({caixas:aCaixas,vendas:aVendas,anul:aAnul,stock:aStock,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja})[admTab](body);
@@ -548,16 +634,26 @@ function aMsgs(el){
 function aLoja(el){
  el.innerHTML=`<form class="panel" id="fL" style="max-width:560px"><h3>Dados da loja</h3>
  <label for="lT">Telefone / WhatsApp</label><input id="lT" value="${esc(D.loja.tel)}"><label for="lE">Email</label><input id="lE" value="${esc(D.loja.mail)}">
- <label for="lM">Morada</label><input id="lM" value="${esc(D.loja.morada)}"><label for="lP">Nova senha de administrador (deixe vazio para manter)</label><input id="lP" type="password">
- <p class="row"><button class="pri">Guardar</button><button type="button" class="dang" id="lR">Repor dados de exemplo</button></p>
- <p class="note">Os três links (Boutique, Caixa, Administração) partilham estes dados no mesmo navegador.</p></form>`;
- $("fL").onsubmit=e=>{e.preventDefault();Object.assign(D.loja,{tel:$("lT").value,mail:$("lE").value,morada:$("lM").value});if($("lP").value)D.loja.adminPass=$("lP").value;save();toast("Dados guardados.")};
- $("lR").onclick=()=>confirmBox("Apagar tudo (vendas, caixas, anulações) e repor os dados de exemplo?",()=>{D=JSON.parse(JSON.stringify(SEED));save();adm=false;renderAdmin();toast("Dados repostos.")});
+ <label for="lM">Morada</label><input id="lM" value="${esc(D.loja.morada)}">
+ ${FB.on?"":'<label for="lP">Nova senha de administrador (deixe vazio para manter)</label><input id="lP" type="password">'}
+ <p class="row"><button class="pri">Guardar</button>${FB.on?"":'<button type="button" class="dang" id="lR">Repor dados de exemplo</button>'}</p>
+ <p class="note">${FB.on?"Ligado ao Firebase: os dados são os mesmos em todos os aparelhos. A senha de administrador muda-se no Firebase › Authentication.":"Modo local: os dados ficam só neste navegador."}</p></form>
+ ${FB.on?`<div class="panel" style="max-width:560px"><h3>Enviar dados deste aparelho</h3><p class="note">Copia para o Firebase os produtos, colaboradores e registos guardados neste navegador (por exemplo, os de antes da ligação). Os que já existem online não são apagados.</p><p><button id="lUp">Enviar dados deste aparelho para o Firebase</button></p></div>`:""}`;
+ $("fL").onsubmit=e=>{e.preventDefault();Object.assign(D.loja,{tel:$("lT").value,mail:$("lE").value,morada:$("lM").value});if(!FB.on&&$("lP").value)D.loja.adminPass=$("lP").value;save();toast("Dados guardados.")};
+ if(FB.on){$("lUp").onclick=()=>confirmBox("Enviar para o Firebase os dados guardados neste aparelho? Nada do que já está online é apagado.",()=>{
+  let n=0;for(const k in COLS){const ids=new Set(D[k].map(r=>r._id)),pids=new Set(D.prods.map(p=>p.id));
+   for(const r0 of (LOCAL[k]||[])){const r=JSON.parse(JSON.stringify(r0));if(!r._id)r._id=k==="prods"?"p"+r.id:newId();
+    if(ids.has(r._id)||(k==="prods"&&pids.has(r.id)))continue;if(k==="funcs"&&D.funcs.some(f=>f.mec===r.mec))continue;D[k].push(r);n++}}
+  D.nextId=Math.max(D.nextId,LOCAL.nextId||1);D.nextVenda=Math.max(D.nextVenda,LOCAL.nextVenda||1);D.nextCaixa=Math.max(D.nextCaixa,LOCAL.nextCaixa||1);
+  if(!D.loja.tel){D.loja.tel=LOCAL.loja.tel;D.loja.mail=LOCAL.loja.mail;D.loja.morada=LOCAL.loja.morada}LASTCFG.pub="";
+  save();toast(n+" registos enviados para o Firebase.");renderAdmin()})}
+ else $("lR").onclick=()=>confirmBox("Apagar tudo (vendas, caixas, anulações) e repor os dados de exemplo?",()=>{D=JSON.parse(JSON.stringify(SEED));save();adm=false;renderAdmin();toast("Dados repostos.")});
 }
 
 /* ---------- arranque ---------- */
 if(!["caixa","admin"].includes(location.hash.slice(1)))$("splash").classList.remove("hid");
 route();
+initFB();
 }
 </script>
 </body>
