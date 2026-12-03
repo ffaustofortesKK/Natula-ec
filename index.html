@@ -500,13 +500,13 @@ function renderAdmin(){
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const T={caixas:"Caixas e funcionários",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",armazem:"Armazém",rh:"Recursos humanos",msgs:"Mensagens",loja:"Loja"};
+ const T={caixas:"Caixas e funcionários",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",armazem:"Armazém",rh:"Recursos humanos",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  el.innerHTML=`<div class="who"><h2 style="margin:0">Administração</h2><button id="adOut">Sair</button></div>
  <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}<div id="adBody"></div>`;
  $("adOut").onclick=()=>{adm=false;if(FB.on)FB.f.signOut(FB.auth);renderAdmin()};
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
  const body=$("adBody");body.onclick=null;
- ({caixas:aCaixas,vendas:aVendas,anul:aAnul,stock:aStock,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja})[admTab](body);
+ ({caixas:aCaixas,vendas:aVendas,anul:aAnul,stock:aStock,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
 function aCaixas(el){
@@ -627,6 +627,26 @@ function aRH(el){
  $("fNew").onclick=()=>funcForm();
  el.onclick=e=>{const b=e.target.closest("[data-pf]");if(b)funcForm(D.funcs.find(x=>x.mec===b.dataset.pf))};
 }
+function aPerfil(el){
+ el.innerHTML=`<div class="panel" style="max-width:520px"><h3>O meu perfil</h3>
+ <p>Administrador principal${FB.on&&FB.user?`<br><span class="note">Conta: ${esc(FB.user.email)}</span>`:""}</p></div>
+ <form class="panel" id="fAP" style="max-width:520px"><h3>Alterar a minha senha</h3>
+ <label for="apA">Senha atual</label><input id="apA" type="password" autocomplete="current-password" required>
+ <label for="apN">Nova senha (mínimo 6 caracteres)</label><input id="apN" type="password" autocomplete="new-password" required>
+ <label for="apC">Repetir a nova senha</label><input id="apC" type="password" autocomplete="new-password" required>
+ <p><button class="pri">Alterar senha</button></p>
+ <p class="note">Depois de alterar, use a nova senha da próxima vez que entrar na Administração${FB.on?" (em qualquer aparelho)":" neste aparelho"}.</p></form>`;
+ $("fAP").onsubmit=e=>{e.preventDefault();const a=$("apA").value,n=$("apN").value,c=$("apC").value;
+  if(n.length<6)return toast("A nova senha precisa de pelo menos 6 caracteres.");
+  if(n!==c)return toast("As novas senhas não coincidem.");
+  if(n===a)return toast("A nova senha tem de ser diferente da atual.");
+  const ok=()=>{e.target.reset();toast("Senha de administrador alterada.")};
+  if(FB.on){const u=FB.auth.currentUser;if(!u)return toast("Sessão terminada. Entre de novo.");
+   FB.f.reauthenticateWithCredential(u,FB.f.EmailAuthProvider.credential(u.email,a)).then(()=>FB.f.updatePassword(u,n)).then(ok)
+    .catch(err=>{console.error(err);toast(/wrong-password|invalid-credential/.test(err.code||"")?"A senha atual está errada.":"Não foi possível alterar: "+(err.code||err.message))});return}
+  if(a!==D.loja.adminPass)return toast("A senha atual está errada.");
+  D.loja.adminPass=n;save();ok()};
+}
 function aMsgs(el){
  el.innerHTML=`<div class="panel"><h3>Mensagens dos clientes</h3>${D.msgs.length?D.msgs.map((m,i)=>`<div style="border-bottom:1px solid var(--line);padding:10px 0"><b>${esc(m.nome)}</b> · ${esc(m.tel)} <span class="note">· ${dt(m.ts)}</span><p style="margin:4px 0">${esc(m.msg)}</p><button class="dang" data-i="${i}">Apagar</button></div>`).join(""):'<p class="note">Sem mensagens.</p>'}</div>`;
  el.onclick=e=>{const b=e.target.closest("[data-i]");if(b){D.msgs.splice(+b.dataset.i,1);save();renderAdmin()}};
@@ -635,11 +655,11 @@ function aLoja(el){
  el.innerHTML=`<form class="panel" id="fL" style="max-width:560px"><h3>Dados da loja</h3>
  <label for="lT">Telefone / WhatsApp</label><input id="lT" value="${esc(D.loja.tel)}"><label for="lE">Email</label><input id="lE" value="${esc(D.loja.mail)}">
  <label for="lM">Morada</label><input id="lM" value="${esc(D.loja.morada)}">
- ${FB.on?"":'<label for="lP">Nova senha de administrador (deixe vazio para manter)</label><input id="lP" type="password">'}
+ 
  <p class="row"><button class="pri">Guardar</button>${FB.on?"":'<button type="button" class="dang" id="lR">Repor dados de exemplo</button>'}</p>
- <p class="note">${FB.on?"Ligado ao Firebase: os dados são os mesmos em todos os aparelhos. A senha de administrador muda-se no Firebase › Authentication.":"Modo local: os dados ficam só neste navegador."}</p></form>
+ <p class="note">${FB.on?"Ligado ao Firebase: os dados são os mesmos em todos os aparelhos. A senha de administrador muda-se em O meu perfil.":"Modo local: os dados ficam só neste navegador."}</p></form>
  ${FB.on?`<div class="panel" style="max-width:560px"><h3>Enviar dados deste aparelho</h3><p class="note">Copia para o Firebase os produtos, colaboradores e registos guardados neste navegador (por exemplo, os de antes da ligação). Os que já existem online não são apagados.</p><p><button id="lUp">Enviar dados deste aparelho para o Firebase</button></p></div>`:""}`;
- $("fL").onsubmit=e=>{e.preventDefault();Object.assign(D.loja,{tel:$("lT").value,mail:$("lE").value,morada:$("lM").value});if(!FB.on&&$("lP").value)D.loja.adminPass=$("lP").value;save();toast("Dados guardados.")};
+ $("fL").onsubmit=e=>{e.preventDefault();Object.assign(D.loja,{tel:$("lT").value,mail:$("lE").value,morada:$("lM").value});save();toast("Dados guardados.")};
  if(FB.on){$("lUp").onclick=()=>confirmBox("Enviar para o Firebase os dados guardados neste aparelho? Nada do que já está online é apagado.",()=>{
   let n=0;for(const k in COLS){const ids=new Set(D[k].map(r=>r._id)),pids=new Set(D.prods.map(p=>p.id));
    for(const r0 of (LOCAL[k]||[])){const r=JSON.parse(JSON.stringify(r0));if(!r._id)r._id=k==="prods"?"p"+r.id:newId();
