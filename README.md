@@ -1,4 +1,3 @@
-[README (3).md](https://github.com/user-attachments/files/35822186/README.3.md)
 # Natula-ec
 
 Programa da loja **Natula-ec**: montra para clientes, caixa para funcionários e área de administração.
@@ -25,6 +24,7 @@ O programa está publicado em:
 - **Caixa (funcionários):** entrada com o primeiro e o último nome; senha criada no primeiro acesso; abertura e fecho de caixa; vendas que retiram o produto do stock; exclusões e anulações sempre com justificação; ponto de entrada e saída.
 - **Administração:**
   - caixas abertas e fechadas, vendas por funcionário, anulações e produtos excluídos;
+  - **Balanço** por período (hoje, ontem, semana, mês, ano ou de data a data): total, vendas por dia, por forma de pagamento, por funcionário, por categoria e produtos mais vendidos, com exportação para Excel e impressão;
   - stock por grupo e armazém (entradas e saídas);
   - recursos humanos com ficha completa, restaurar password e anular colaborador;
   - mensagens e pedidos dos clientes;
@@ -55,4 +55,4 @@ Sem o Firebase configurado, o programa funciona em modo local: os dados ficam s�
 
 ## Atualizar
 
-Para publicar uma nova versão, carregue os ficheiros novos (`index.html`, `README.md`, `firestore.rules`) em Add file › Upload files e confirme com **Commit changes**. Os ficheiros com o mesmo nome são substituídos. O site atualiza em 1 a 2 minutos.
+Para publicar uma nova versão à mão, carregue os ficheiros novos (`index.html`, `README.md`, `firestore.rules`) em Add file › Upload files e confirme com **Commit changes**. Os ficheiros com o mesmo nome são substituídos. O site atualiza em 1 a 2 minutos.

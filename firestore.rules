@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Contas que podem entrar no Caixa e na Administração.
+    // Troque pelos emails das contas que criou em Authentication.
+    function equipa() {
+      return request.auth != null
+        && request.auth.token.email in ['admin@natula-ec.ao', 'caixa@natula-ec.ao'];
+    }
+
+    // Produtos e contactos da loja: todos podem ver, só a equipa altera.
+    match /produtos/{id} {
+      allow read: if true;
+      allow write: if equipa();
+    }
+    match /config/publico {
+      allow read: if true;
+      allow write: if equipa();
+    }
+
+    // Mensagens do Contacto: qualquer cliente pode enviar, só a equipa lê.
+    match /mensagens/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['ts', 'nome', 'tel', 'msg'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() < 120
+        && request.resource.data.tel is string && request.resource.data.tel.size() < 40
+        && request.resource.data.msg is string && request.resource.data.msg.size() < 2000;
+      allow read, update, delete: if equipa();
+    }
+
+    // Tudo o resto (vendas, caixas, stock, colaboradores, anulações...): só a equipa.
+    match /{colecao}/{id} {
+      allow read, write: if equipa();
+    }
+  }
+}
