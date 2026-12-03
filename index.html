@@ -240,7 +240,14 @@ const $=id=>document.getElementById(id);
    1) Cole abaixo o firebaseConfig do seu projeto (Firebase › Definições do projeto › As suas apps › Web).
    2) Ponha em ADMIN_EMAILS o email da conta de administrador criada em Authentication.
    Enquanto FIREBASE_CONFIG for null, o programa funciona só neste aparelho (modo local). */
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyDqkQeW2jTrr5cCrZi9MN6uDjvE7xKYpQo",
+  authDomain:"natula-ec-fd81e.firebaseapp.com",
+  projectId:"natula-ec-fd81e",
+  storageBucket:"natula-ec-fd81e.firebasestorage.app",
+  messagingSenderId:"648622478976",
+  appId:"1:648622478976:web:2032b6d82b94bde3f3b865"
+};
 const ADMIN_EMAILS=["admin@natula-ec.ao"];
 const FBV="10.12.2";
 const FB={on:false,user:null,admin:false,db:null,auth:null,f:null,unsub:[]};
