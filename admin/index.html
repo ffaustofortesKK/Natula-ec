@@ -138,6 +138,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <body>
 <style>
 textarea{min-height:90px}
+.catrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.catico{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:radial-gradient(circle,#fff,color-mix(in srgb,var(--c) 30%,#fff))}.catico img{width:38px;height:38px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px}
+.emopick{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.emopick button{min-height:84px;padding:6px 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:1.15}
+.emopick button img{width:40px;height:40px}.catrow .qty button{padding:0 12px}.catrow .qty button[data-up],.catrow .qty button[data-dn]{padding:0}.emopick .on{outline:3px solid var(--gold);background:light-dark(#fdf3df,#3a2d12)}
+@media(max-width:560px){.catrow{grid-template-columns:auto minmax(0,1fr)}.catrow .qty{grid-column:1/-1;flex-wrap:wrap}}
 .bars{display:grid;gap:6px}.bar{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .bar i{display:block;height:14px;border-radius:7px;background:var(--gold);min-width:2px}.bar span{white-space:nowrap}
 .bal2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:0 18px}
@@ -224,23 +230,37 @@ textarea{min-height:90px}
 
 <script>
 {
-const CATS=["Vestuário","Fios","Brincos","Bijuteria","Relógios","Perfumes"];
-const COL={"Vestuário":"#7b2d5c","Fios":"#b8860b","Brincos":"#a0526d","Bijuteria":"#5b4a8b","Relógios":"#2f4f5f","Perfumes":"#8a4f2a"};
+/* categorias: geridas pelo administrador (Administração › Categorias) */
+const DEF_CATS=[{nome:"Vestuário",cor:"#7b2d5c",emo:"vestido"},{nome:"Fios",cor:"#b8860b",emo:"colar"},{nome:"Brincos",cor:"#a0526d",emo:"diamante"},
+ {nome:"Bijuteria",cor:"#5b4a8b",emo:"anel"},{nome:"Relógios",cor:"#2f4f5f",emo:"relogio"},{nome:"Perfumes",cor:"#8a4f2a",emo:"frasco"}];
+const catList=()=>(D&&D.loja&&Array.isArray(D.loja.cats)&&D.loja.cats.length?D.loja.cats:DEF_CATS);
+const CATS=()=>catList().map(c=>c.nome);
+const catInfo=n=>catList().find(c=>c.nome===n)||{nome:n,cor:"#6f5f68",emo:"sacos"};
+const colOf=n=>catInfo(n).cor;
 const ICON={
-"Vestuário":'<path d="M35 15l15 8 15-8 20 14-9 16-9-5v45H33V40l-9 5-9-16z"/>',
-"Fios":'<path d="M20 20q30 60 60 0" fill="none" stroke-width="5"/><circle cx="50" cy="62" r="11"/>',
-"Brincos":'<circle cx="32" cy="18" r="5"/><path d="M32 23v14"/><path d="M32 37l12 26H20z"/><circle cx="68" cy="18" r="5"/><path d="M68 23v14"/><circle cx="68" cy="52" r="13"/>',
-"Bijuteria":'<circle cx="50" cy="55" r="26" fill="none" stroke-width="7"/><path d="M38 22h24l-12 14z"/>',
-"Relógios":'<rect x="38" y="6" width="24" height="88" rx="6"/><circle cx="50" cy="50" r="22" fill="#fff" fill-opacity=".9"/><path d="M50 36v15l9 6" stroke="#222" stroke-width="4" fill="none"/>',
-"Perfumes":'<rect x="42" y="12" width="16" height="12" rx="2"/><rect x="24" y="28" width="52" height="60" rx="12"/>'};
-const icon=(c,col="#fff")=>`<svg viewBox="0 0 100 100" fill="${col}" stroke="${col}" stroke-width="2" stroke-linejoin="round">${ICON[c]||ICON["Bijuteria"]}</svg>`;
+"vestido":'<path d="M35 15l15 8 15-8 20 14-9 16-9-5v45H33V40l-9 5-9-16z"/>',
+"colar":'<path d="M20 20q30 60 60 0" fill="none" stroke-width="5"/><circle cx="50" cy="62" r="11"/>',
+"diamante":'<circle cx="32" cy="18" r="5"/><path d="M32 23v14"/><path d="M32 37l12 26H20z"/><circle cx="68" cy="18" r="5"/><path d="M68 23v14"/><circle cx="68" cy="52" r="13"/>',
+"anel":'<circle cx="50" cy="55" r="26" fill="none" stroke-width="7"/><path d="M38 22h24l-12 14z"/>',
+"relogio":'<rect x="38" y="6" width="24" height="88" rx="6"/><circle cx="50" cy="50" r="22" fill="#fff" fill-opacity=".9"/><path d="M50 36v15l9 6" stroke="#222" stroke-width="4" fill="none"/>',
+"frasco":'<rect x="42" y="12" width="16" height="12" rx="2"/><rect x="24" y="28" width="52" height="60" rx="12"/>'};
+const TAGSVG='<path d="M14 50 50 14h34v34L48 84z" /><circle cx="70" cy="30" r="7" fill="#fff"/>';
+const icon=(c,col="#fff")=>`<svg viewBox="0 0 100 100" fill="${col}" stroke="${col}" stroke-width="2" stroke-linejoin="round">${ICON[catInfo(c).emo]||TAGSVG}</svg>`;
 /* emojis 3D (Microsoft Fluent Emoji, licença MIT); se não carregarem, aparece o desenho simples */
 const EMO_BASE="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/";
-const EMO={"Vestuário":"Dress/3D/dress_3d.png","Fios":"Prayer%20beads/3D/prayer_beads_3d.png","Brincos":"Gem%20stone/3D/gem_stone_3d.png",
- "Bijuteria":"Ring/3D/ring_3d.png","Relógios":"Watch/3D/watch_3d.png","Perfumes":"Lotion%20bottle/3D/lotion_bottle_3d.png"};
+const EMO={vestido:["Vestido","Dress/3D/dress_3d.png"],colar:["Colar","Prayer%20beads/3D/prayer_beads_3d.png"],diamante:["Diamante","Gem%20stone/3D/gem_stone_3d.png"],
+ anel:["Anel","Ring/3D/ring_3d.png"],relogio:["Relógio","Watch/3D/watch_3d.png"],frasco:["Frasco / perfume","Lotion%20bottle/3D/lotion_bottle_3d.png"],
+ mala:["Mala","Handbag/3D/handbag_3d.png"],carteira:["Carteira","Purse/3D/purse_3d.png"],salto:["Sapato de salto","High-heeled%20shoe/3D/high-heeled_shoe_3d.png"],
+ tenis:["Ténis","Running%20shoe/3D/running_shoe_3d.png"],oculos:["Óculos","Glasses/3D/glasses_3d.png"],oculossol:["Óculos de sol","Sunglasses/3D/sunglasses_3d.png"],
+ batom:["Batom / maquilhagem","Lipstick/3D/lipstick_3d.png"],tshirt:["T-shirt","T-shirt/3D/t-shirt_3d.png"],jeans:["Calças / jeans","Jeans/3D/jeans_3d.png"],
+ calcoes:["Calções","Shorts/3D/shorts_3d.png"],casaco:["Casaco","Coat/3D/coat_3d.png"],gravata:["Gravata","Necktie/3D/necktie_3d.png"],
+ cachecol:["Cachecol","Scarf/3D/scarf_3d.png"],meias:["Meias","Socks/3D/socks_3d.png"],bone:["Boné","Billed%20cap/3D/billed_cap_3d.png"],
+ mochila:["Mochila","Backpack/3D/backpack_3d.png"],coroa:["Coroa","Crown/3D/crown_3d.png"],laco:["Laço","Ribbon/3D/ribbon_3d.png"],
+ sacos:["Sacos de compras","Shopping%20bags/3D/shopping_bags_3d.png"]};
+const emoUrl=k=>EMO_BASE+(EMO[k]||EMO.sacos)[1];
 const BASKET=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 10 9 4M18.5 10 15 4"/><path d="M2.5 10h19l-1.8 8.4a2 2 0 0 1-2 1.6H6.3a2 2 0 0 1-2-1.6Z"/><path d="M9 13.5v3M12 13.5v3M15 13.5v3"/></svg>`;
-const pic=c=>`<img class="emo" src="${EMO_BASE+(EMO[c]||EMO["Bijuteria"])}" alt="" loading="lazy" decoding="async"><span class="fb hid">${icon(c,COL[c]||"#555")}</span>`;
-document.addEventListener("error",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("emo")){t.nextElementSibling&&t.nextElementSibling.classList.remove("hid");t.remove()}},true);
+const pic=c=>`<img class="emo" src="${emoUrl(catInfo(c).emo)}" alt="" loading="lazy" decoding="async"><span class="fb hid">${icon(c,colOf(c))}</span>`;
+document.addEventListener("error",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("pk")){t.style.visibility="hidden";return}if(t&&t.classList&&t.classList.contains("emo")){t.nextElementSibling&&t.nextElementSibling.classList.remove("hid");t.remove()}},true);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const kz=n=>Number(n||0).toLocaleString("pt-PT")+" Kz";
 const hm=t=>t?new Date(t).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"}):"—";
@@ -267,7 +287,7 @@ const FB={on:false,user:null,admin:false,db:null,auth:null,f:null,unsub:[]};
 const COLS={prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
-const pubOf=()=>({tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||""});
+const pubOf=()=>({tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function net(t,c){const n=$("net");if(n){n.textContent=t;n.style.color=c}}
 
@@ -295,7 +315,7 @@ const SEED={
 };
 let D;
 const load=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!d||!d.prods)d=JSON.parse(JSON.stringify(SEED));
- for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
+ for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
 D=load();
 const save=()=>{if(!FB.on){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}else syncAll()};
 const LOCAL=JSON.parse(JSON.stringify(D));
@@ -393,15 +413,15 @@ $("btnMenu").onclick=()=>$("drawer").classList.remove("hid");
 $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hid")};
 function renderNav(){
  $("nav").innerHTML=`<h3>Menu</h3><small>Categorias</small>
- <button data-c="Todos">Todos os produtos</button>${CATS.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}
+ <button data-c="Todos">Todos os produtos</button>${CATS().map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}
  <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button>`;
 }
 $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
 function renderShop(){
- $("chips").innerHTML=["Todos",...CATS].map(c=>`<button data-c="${esc(c)}" class="${c===cat?"on":""}">${esc(c)}</button>`).join("");
+ $("chips").innerHTML=["Todos",...CATS()].map(c=>`<button data-c="${esc(c)}" class="${c===cat?"on":""}">${esc(c)}</button>`).join("");
  const q=$("q").value.trim().toLowerCase();
  const list=D.prods.filter(p=>(cat==="Todos"||p.cat===cat)&&p.nome.toLowerCase().includes(q));
- $("grid").innerHTML=list.length?list.map(p=>`<article class="prod"><div class="pic" style="--c:${COL[p.cat]||"#555"}">${pic(p.cat)}</div>
+ $("grid").innerHTML=list.length?list.map(p=>`<article class="prod"><div class="pic" style="--c:${colOf(p.cat)||"#555"}">${pic(p.cat)}</div>
  <div class="b"><span class="cat">${esc(p.cat)}</span><b>${esc(p.nome)}</b><span class="price">${kz(p.preco)}</span>${stockTag(p)}<button class="add" data-buy="${p.id}" ${p.stock<=0?"disabled":""}>${BASKET}<span>${p.stock<=0?"Esgotado":"Adicionar ao carrinho"}</span></button></div></article>`).join("")
  :`<p class="note">${FB.on&&!READY.prods?"A carregar os produtos…":"Nenhum produto encontrado nesta categoria."}</p>`;
 }
@@ -605,14 +625,14 @@ function renderAdmin(){
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",armazem:"Armazém",rh:"Recursos humanos",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
- if(ST){T={stock:"Stock / Produtos",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
+ const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
+ if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
  <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}<div id="adBody"></div>`;
  $("adOut").onclick=()=>{adm=false;if(FB.on)FB.f.signOut(FB.auth);renderAdmin()};
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
  const body=$("adBody");body.onclick=null;
- ({caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
+ ({caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
 function aCaixas(el){
@@ -709,19 +729,58 @@ function aStock(el){
  el.innerHTML=`<div class="kpis"><div class="kpi"><b>${D.prods.length}</b><span>produtos</span></div><div class="kpi"><b>${un}</b><span>unidades em stock</span></div>
  <div class="kpi"><b>${kz(val)}</b><span>valor do stock</span></div><div class="kpi"><b class="${low.length?"red":""}">${low.length}</b><span>com stock baixo</span></div></div>
  <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Produtos por grupo</h3><button class="pri" id="pNew">+ Novo produto</button></div>
- ${CATS.map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<h3 style="margin-top:18px;color:${COL[c]}">${esc(c)} <span class="note">(${ps.length})</span></h3>
+ ${CATS().map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<h3 style="margin-top:18px;color:${colOf(c)}">${esc(c)} <span class="note">(${ps.length})</span></h3>
  ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr><td>${esc(p.nome)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
- <td class="n"><button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}`}).join("")}</div>`;
+ <td class="n"><button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}`}).join("")}
+ ${(()=>{const o=D.prods.filter(p=>!CATS().includes(p.cat));return o.length?`<h3 style="margin-top:18px" class="red">Sem categoria válida (${o.length})</h3><p class="note">Edite estes produtos e escolha uma categoria.</p>${tbl("stack",["Produto","Categoria antiga","#Stock",""],o.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${p.stock}</td><td class="n"><button data-e="${p.id}">Editar</button></td></tr>`),"")}`:""})()}</div>`;
  $("pNew").onclick=()=>prodForm();
  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.e)prodForm(D.prods.find(p=>p.id==b.dataset.e));
   if(b.dataset.d){const p=D.prods.find(x=>x.id==b.dataset.d);motivoBox("Apagar produto",`<p><b>${esc(p.nome)}</b> sai do catálogo e fica em Anulações e exclusões, onde pode ser reposto.</p>`,m=>{
    D.prods=D.prods.filter(x=>x!==p);D.excl.unshift({...p,exclTs:Date.now(),motivo:m});save();renderAdmin();toast("Produto apagado e registado.")})}};
 }
+function aCats(el){
+ const L=catList(),cnt=n=>D.prods.filter(p=>p.cat===n).length;
+ el.innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Categorias da loja</h3><button class="pri" id="cNew">+ Nova categoria</button></div>
+ <p class="note">Aparecem no menu e na montra dos clientes, por esta ordem. Use as setas para mudar a ordem.</p>
+ <div class="catlist">${L.map((c,i)=>`<div class="catrow"><span class="catico" style="--c:${esc(c.cor)}"><img src="${emoUrl(c.emo)}" alt="" loading="lazy" class="pk"></span>
+ <span><b>${esc(c.nome)}</b><br><span class="cat">${cnt(c.nome)} produto(s) · <i class="sw" style="background:${esc(c.cor)}"></i> ${esc(c.cor)}</span></span>
+ <span class="qty"><button data-up="${i}" aria-label="Subir" ${i?"":"disabled"}>↑</button><button data-dn="${i}" aria-label="Descer" ${i<L.length-1?"":"disabled"}>↓</button>
+ <button data-ce="${i}">Editar</button><button class="dang" data-cx="${i}">Apagar</button></span></div>`).join("")}</div></div>`;
+ $("cNew").onclick=()=>catForm();
+ el.onclick=e=>{const b=e.target.closest("button");if(!b)return;const cats=D.loja.cats=catList().map(c=>({...c}));
+  if(b.dataset.up||b.dataset.dn){const i=+(b.dataset.up||b.dataset.dn),j=b.dataset.up?i-1:i+1;if(j<0||j>=cats.length)return;[cats[i],cats[j]]=[cats[j],cats[i]];save();renderAdmin();return}
+  if(b.dataset.ce)catForm(+b.dataset.ce);
+  if(b.dataset.cx){const i=+b.dataset.cx,c=cats[i],n=cnt(c.nome);
+   if(cats.length<2)return toast("Tem de existir pelo menos uma categoria.");
+   if(!n)return confirmBox(`Apagar a categoria “${c.nome}”?`,()=>{cats.splice(i,1);save();renderAdmin();toast("Categoria apagada.")});
+   modal(`<h3>Apagar “${esc(c.nome)}”</h3><p>Esta categoria tem <b>${n} produto(s)</b>. Para onde os quer mover?</p><form id="fMv2"><label for="mvC">Mover para</label>
+   <select id="mvC">${cats.filter((_,k)=>k!==i).map(x=>`<option>${esc(x.nome)}</option>`).join("")}</select>
+   <p class="row"><button type="button" data-close>Cancelar</button><button class="pri dang" style="color:#fff;background:var(--red);border-color:var(--red)">Mover produtos e apagar</button></p></form>`);
+   $("fMv2").onsubmit=ev=>{ev.preventDefault();const dest=$("mvC").value;D.prods.forEach(p=>{if(p.cat===c.nome)p.cat=dest});cats.splice(i,1);save();closeModal();renderAdmin();toast(`${n} produto(s) movidos para ${dest}. Categoria apagada.`)}}};
+}
+function catForm(i){
+ const n=i===undefined,c=n?{nome:"",cor:"#7b2d5c",emo:"sacos"}:{...catList()[i]};let sel=c.emo;
+ modal(`<h3>${n?"Nova categoria":"Editar categoria"}</h3><form id="fCat">
+ <label for="ctN">Nome</label><input id="ctN" required maxlength="40" value="${esc(c.nome)}" placeholder="Ex.: Sapatos, Malas, Maquilhagem">
+ <label>Ícone 3D</label><div class="emopick" id="ctE">${Object.entries(EMO).map(([k,[t]])=>`<button type="button" data-k="${k}" class="${k===sel?"on":""}" title="${esc(t)}" aria-label="${esc(t)}"><img src="${emoUrl(k)}" alt="" loading="lazy" class="pk">${esc(t)}</button>`).join("")}</div>
+ <p class="note" id="ctEt"></p>
+ <label for="ctC">Cor do fundo</label><input id="ctC" type="color" value="${esc(c.cor)}" style="height:48px;padding:4px">
+ ${n?"":'<p class="note">Se mudar o nome, os produtos desta categoria passam para o nome novo.</p>'}
+ <p class="row"><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></p></form>`,true);
+ const lab=()=>{$("ctEt").textContent="Escolhido: "+EMO[sel][0]};lab();
+ $("ctE").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;sel=b.dataset.k;[...$("ctE").children].forEach(x=>x.classList.toggle("on",x===b));lab()};
+ $("fCat").onsubmit=e=>{e.preventDefault();const nome=$("ctN").value.trim().replace(/\s+/g," ");if(!nome)return;
+  const cats=D.loja.cats=catList().map(x=>({...x}));
+  if(cats.some((x,k)=>k!==i&&x.nome.toLowerCase()===nome.toLowerCase()))return toast("Já existe uma categoria com esse nome.");
+  const nova={nome,cor:$("ctC").value,emo:sel};
+  if(n)cats.push(nova);else{const old=cats[i].nome;cats[i]=nova;if(old!==nome){D.prods.forEach(p=>{if(p.cat===old)p.cat=nome});D.excl.forEach(p=>{if(p.cat===old)p.cat=nome})}}
+  save();closeModal();renderAdmin();renderShop();toast(n?"Categoria criada.":"Categoria atualizada.")};
+}
 function prodForm(p){
- const n=!p;p=p||{nome:"",cat:CATS[0],preco:"",stock:0,min:3};
+ const n=!p;p=p||{nome:"",cat:CATS()[0],preco:"",stock:0,min:3};
  modal(`<h3>${n?"Novo produto":"Editar produto"}</h3><form id="fP"><label for="pN">Nome</label><input id="pN" required value="${esc(p.nome)}">
- <label for="pC">Grupo / categoria</label><select id="pC">${CATS.map(c=>`<option ${c===p.cat?"selected":""}>${esc(c)}</option>`).join("")}</select>
+ <label for="pC">Grupo / categoria</label><select id="pC">${CATS().map(c=>`<option ${c===p.cat?"selected":""}>${esc(c)}</option>`).join("")}</select>
  <div class="row"><div><label for="pPr">Preço (Kz)</label><input id="pPr" type="number" min="0" required value="${esc(p.preco)}"></div>
  ${n?`<div><label for="pS">Stock inicial</label><input id="pS" type="number" min="0" value="0"></div>`:""}
  <div><label for="pM">Stock mínimo</label><input id="pM" type="number" min="0" value="${esc(p.min)}"></div></div>
@@ -733,7 +792,7 @@ function prodForm(p){
 }
 function aArm(el){
  el.innerHTML=`<div class="panel"><h3>Registar movimento</h3><form id="fMv" class="row">
- <div><label for="mvP">Produto</label><select id="mvP">${CATS.map(c=>`<optgroup label="${esc(c)}">${D.prods.filter(p=>p.cat===c).map(p=>`<option value="${p.id}">${esc(p.nome)} (stock ${p.stock})</option>`).join("")}</optgroup>`).join("")}</select></div>
+ <div><label for="mvP">Produto</label><select id="mvP">${CATS().map(c=>`<optgroup label="${esc(c)}">${D.prods.filter(p=>p.cat===c).map(p=>`<option value="${p.id}">${esc(p.nome)} (stock ${p.stock})</option>`).join("")}</optgroup>`).join("")}</select></div>
  <div><label for="mvT">Tipo</label><select id="mvT"><option>Entrada</option><option>Saída</option></select></div>
  <div><label for="mvQ">Quantidade</label><input id="mvQ" type="number" min="1" value="1" required></div>
  <div><label for="mvM">Motivo</label><input id="mvM" placeholder="Fornecedor, devolução, avaria…"></div>
