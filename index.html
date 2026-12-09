@@ -321,7 +321,7 @@ function listen(){
   const a=s.docs.map(d=>{const r={...d.data(),_id:d.id},o=old.get(d.id);if(o){for(const x of Object.keys(o))delete o[x];return Object.assign(o,r)}return r});
   a.sort(sorter[k]||((x,y)=>(y.ts||y.exclTs||0)-(x.ts||x.exclTs||0)));
   D[k]=a;LAST[k]=new Map(a.map(r=>[r._id,stable(r)]));READY[k]=true;
-  net(s.metadata.fromCache?"● sem internet (grava quando voltar)":"● online","#f3d27a");rerender()},
+  net(navigator.onLine===false?"● sem internet (grava quando voltar)":"● online","#f3d27a");rerender()},
   e=>{console.error(e);net("● sem permissão","#ff8a80");if(k==="prods")toast("Não foi possível ler os produtos: verifique as regras do Firebase.")}));
  sub("prods");
  FB.unsub.push(onSnapshot(doc(FB.db,"config","publico"),s=>{if(s.exists())Object.assign(D.loja,s.data());
@@ -345,6 +345,7 @@ async function initFB(){
   U.onAuthStateChanged(FB.auth,u=>{FB.user=u;FB.admin=!!u&&ADMIN_EMAILS.map(x=>x.toLowerCase().trim()).includes(String(u.email).toLowerCase());listen();route()});
  }catch(e){console.error(e);FB.on=false;net("● modo local (sem ligação ao Firebase)","#ff8a80")}
 }
+addEventListener("offline",()=>FB.on&&net("● sem internet (grava quando voltar)","#f3d27a"));addEventListener("online",()=>FB.on&&net("● online","#f3d27a"));
 window.addEventListener("storage",e=>{if(!FB.on&&e.key===KEY){D=load();route()}});
 
 /* ---------- utilidades UI ---------- */

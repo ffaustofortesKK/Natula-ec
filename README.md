@@ -13,6 +13,16 @@ O programa está publicado em:
 | Administração | https://ffaustoforteskk.github.io/Natula-ec/#admin |
 
 
+## Apps (Android e iPhone)
+
+| App | Link (iPhone: Safari › Partilhar › Adicionar ao ecrã principal) | Android |
+|---|---|---|
+| Caixa | https://ffaustoforteskk.github.io/Natula-ec/caixa/ | [Natula-ec-Caixa.apk](https://github.com/ffaustofortesKK/natula-ec-ap/releases/latest/download/Natula-ec-Caixa.apk) |
+| Administrador | https://ffaustoforteskk.github.io/Natula-ec/admin/ | [Natula-ec-Admin.apk](https://github.com/ffaustofortesKK/natula-ec-ap/releases/latest/download/Natula-ec-Admin.apk) |
+| Stock | https://ffaustoforteskk.github.io/Natula-ec/stock/ | [Natula-ec-Stock.apk](https://github.com/ffaustofortesKK/natula-ec-ap/releases/latest/download/Natula-ec-Stock.apk) |
+
+As páginas `caixa/`, `admin/` e `stock/` são geradas a partir do `index.html` com `python3 ferramentas/gerar_apps.py` (correr sempre que o `index.html` mudar). O projeto Android está no repositório [natula-ec-ap](https://github.com/ffaustofortesKK/natula-ec-ap).
+
 ## O que faz
 
 - **Boutique (clientes):**
