@@ -362,15 +362,15 @@ const stockTag=p=>p.stock<=0?'<span class="tag no">Esgotado</span>':p.stock<=p.m
 const tbl=(cls,heads,rows,empty)=>rows.length?`<div class="scroll"><table class="${cls}"><thead><tr>${heads.map(h=>h.startsWith("#")?`<th class="n">${h.slice(1)}</th>`:`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="note">${empty}</p>`;
 
 /* ---------- rotas: #  (boutique)  ·  #caixa  ·  #admin ---------- */
-let MODE="";
+let MODE="";const APP=document.documentElement.dataset.app||"";
 function route(){
- MODE=["caixa","admin"].includes(location.hash.slice(1))?location.hash.slice(1):"";
- document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":"Natula-ec";
+ const H=location.hash.slice(1);MODE=APP||(["caixa","admin","stock"].includes(H)?H:"");
+ document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":MODE==="stock"?"Natula-ec · Stock":"Natula-ec";
  $("hTitle").textContent=document.title;
  $("btnMenu").classList.toggle("hid",MODE!=="");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
  ["loja","contacto","carrinho","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
  if(MODE===""){renderNav();renderShop();renderContact();renderCart();show(VIEW,true)}
- else{$("splash").classList.add("hid");$("v-"+MODE).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
+ else{$("splash").classList.add("hid");$("v-"+(MODE==="stock"?"admin":MODE)).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
 }
 window.addEventListener("hashchange",route);
 
@@ -586,17 +586,18 @@ let adm=false,admTab="caixas";
 function renderAdmin(){
  const el=$("v-admin");
  if(FB.on){adm=FB.admin;if(!adm){
-  el.innerHTML=`<h2>Administração</h2><form class="panel" id="fAdF" style="max-width:440px"><h3>Administrador principal</h3>
+  el.innerHTML=`<h2>${MODE==="stock"?"Stock":"Administração"}</h2><form class="panel" id="fAdF" style="max-width:440px"><h3>Administrador principal</h3>
   ${FB.user?`<p class="note">Este aparelho está ligado com ${esc(FB.user.email)}, que não é conta de administrador.</p>`:""}
   <label for="afE">Email de administrador</label><input id="afE" type="email" autocomplete="username" required>
   <label for="afP">Senha</label><input id="afP" type="password" autocomplete="current-password" required><p><button class="pri">Entrar</button></p></form>`;
   $("fAdF").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,$("afE").value.trim(),$("afP").value).catch(()=>toast("Email ou senha incorretos."))};return}}
- if(!adm){el.innerHTML=`<h2>Administração</h2><form class="panel" id="fAd" style="max-width:420px"><h3>Administrador principal</h3>
+ if(!adm){el.innerHTML=`<h2>${MODE==="stock"?"Stock":"Administração"}</h2><form class="panel" id="fAd" style="max-width:420px"><h3>Administrador principal</h3>
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",armazem:"Armazém",rh:"Recursos humanos",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
- el.innerHTML=`<div class="who"><h2 style="margin:0">Administração</h2><button id="adOut">Sair</button></div>
+ const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",armazem:"Armazém",rh:"Recursos humanos",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
+ if(ST){T={stock:"Stock / Produtos",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
+ el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
  <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}<div id="adBody"></div>`;
  $("adOut").onclick=()=>{adm=false;if(FB.on)FB.f.signOut(FB.auth);renderAdmin()};
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
@@ -666,13 +667,15 @@ function aBal(el){
  <p class="note">Só contam as vendas registadas no Caixa. Vendas anuladas ficam de fora do total; os pedidos do carrinho só contam depois de registados no Caixa.</p>`;
  $("balChips").onclick=e=>{const b=e.target.closest("[data-p]");if(b){balP=b.dataset.p;renderAdmin()}};
  if($("bOk"))$("bOk").onclick=()=>{balDe=$("bDe").value;balAte=$("bAte").value;if(balDe&&balAte&&balAte<balDe)return toast("A data final é anterior à inicial.");renderAdmin()};
- $("bPrint").onclick=()=>window.print();
+ $("bPrint").onclick=()=>{if(window.NatulaAndroid)NatulaAndroid.print();else window.print()};
  $("bXls").onclick=()=>{
   const q=v=>{const t=String(v??"");return /[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
   const rows=[["Data","Hora","Nº venda","Funcionário","Caixa","Produto","Categoria","Qtd","Preço (Kz)","Subtotal (Kz)","Pagamento","Estado","Motivo anulação"]];
   vs.slice().sort((x,y)=>x.ts-y.ts).forEach(v=>v.itens.forEach(i=>rows.push([dia(v.ts),hm(v.ts),v.n,v.func,v.caixa,i.nome,catOf(i.id),i.qtd,i.preco,i.qtd*i.preco,v.pag,v.anulada?"Anulada":"Válida",v.motivo||""])));
   rows.push([]);rows.push(["Total vendido (vendas válidas)","","","","","","","","",total]);
   const csv="﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
+  const fn=`balanco_natula-ec_${isoD(new Date(r.a))}_a_${isoD(new Date(r.b-864e5))}.csv`;
+  if(window.NatulaAndroid){NatulaAndroid.saveFile(fn,"text/csv",csv);return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download=`balanco_natula-ec_${isoD(new Date(r.a))}_a_${isoD(new Date(r.b-864e5))}.csv`;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Ficheiro do balanço descarregado (abre no Excel).")};
@@ -823,7 +826,7 @@ function aLoja(el){
 }
 
 /* ---------- arranque ---------- */
-if(!["caixa","admin"].includes(location.hash.slice(1)))$("splash").classList.remove("hid");
+if(!document.documentElement.dataset.app&&!["caixa","admin","stock"].includes(location.hash.slice(1)))$("splash").classList.remove("hid");
 route();
 initFB();
 }
