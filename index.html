@@ -719,16 +719,143 @@ function aStock(el){
  const val=D.prods.reduce((s,p)=>s+p.stock*p.preco,0),un=D.prods.reduce((s,p)=>s+p.stock,0);
  el.innerHTML=`<div class="kpis"><div class="kpi"><b>${D.prods.length}</b><span>produtos</span></div><div class="kpi"><b>${un}</b><span>unidades em stock</span></div>
  <div class="kpi"><b>${kz(val)}</b><span>valor do stock</span></div><div class="kpi"><b class="${low.length?"red":""}">${low.length}</b><span>com stock baixo</span></div></div>
- <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Produtos por grupo</h3><button class="pri" id="pNew">+ Novo produto</button></div>
+ <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Produtos por grupo</h3><button id="pImp">Importar do Excel</button><button class="pri" id="pNew">+ Novo produto</button></div>
  ${CATS().map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<h3 style="margin-top:18px;color:${colOf(c)}">${esc(c)} <span class="note">(${ps.length})</span></h3>
  ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr><td>${esc(p.nome)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
  <td class="n"><button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}`}).join("")}
  ${(()=>{const o=D.prods.filter(p=>!CATS().includes(p.cat));return o.length?`<h3 style="margin-top:18px" class="red">Sem categoria válida (${o.length})</h3><p class="note">Edite estes produtos e escolha uma categoria.</p>${tbl("stack",["Produto","Categoria antiga","#Stock",""],o.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${p.stock}</td><td class="n"><button data-e="${p.id}">Editar</button></td></tr>`),"")}`:""})()}</div>`;
- $("pNew").onclick=()=>prodForm();
+ $("pNew").onclick=()=>prodForm();$("pImp").onclick=()=>impDialog();
  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.e)prodForm(D.prods.find(p=>p.id==b.dataset.e));
   if(b.dataset.d){const p=D.prods.find(x=>x.id==b.dataset.d);motivoBox("Apagar produto",`<p><b>${esc(p.nome)}</b> sai do catálogo e fica em Anulações e exclusões, onde pode ser reposto.</p>`,m=>{
    D.prods=D.prods.filter(x=>x!==p);D.excl.unshift({...p,exclTs:Date.now(),motivo:m});save();renderAdmin();toast("Produto apagado e registado.")})}};
+}
+/* ---------- importar produtos de Excel (.xlsx) ou CSV, sem bibliotecas externas ---------- */
+const u16=(b,o)=>b[o]|b[o+1]<<8,u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
+async function unzip(buf){
+ const b=new Uint8Array(buf);let e=-1;for(let i=b.length-22;i>=Math.max(0,b.length-70000);i--)if(u32(b,i)===0x06054b50){e=i;break}
+ if(e<0)throw new Error("O ficheiro não é um Excel .xlsx válido.");
+ const n=u16(b,e+10);let o=u32(b,e+16);const out={},td=new TextDecoder();
+ for(let k=0;k<n;k++){if(u32(b,o)!==0x02014b50)break;
+  const met=u16(b,o+10),cs=u32(b,o+20),nl=u16(b,o+28),xl=u16(b,o+30),cl=u16(b,o+32),lo=u32(b,o+42),name=td.decode(b.subarray(o+46,o+46+nl));
+  const ds=lo+30+u16(b,lo+26)+u16(b,lo+28),data=b.subarray(ds,ds+cs);
+  out[name]=async()=>{if(met===0)return td.decode(data);if(met!==8)throw new Error("Compressão não suportada.");
+   if(typeof DecompressionStream==="undefined")throw new Error("Este navegador não consegue abrir .xlsx. Guarde a planilha como CSV.");
+   return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()};
+  o+=46+nl+xl+cl}
+ return out}
+const xmlDoc=t=>new DOMParser().parseFromString(t,"application/xml");
+const colIdx=r=>{let n=0;for(const ch of r.replace(/[0-9]/g,""))n=n*26+ch.charCodeAt(0)-64;return n-1};
+async function readXlsx(buf){
+ const z=await unzip(buf);let sheet="xl/worksheets/sheet1.xml";
+ try{const wb=xmlDoc(await z["xl/workbook.xml"]()),first=wb.getElementsByTagName("sheet")[0];
+  const rid=first&&(first.getAttribute("r:id")||first.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id"));
+  if(rid&&z["xl/_rels/workbook.xml.rels"]){const rel=[...xmlDoc(await z["xl/_rels/workbook.xml.rels"]()).getElementsByTagName("Relationship")].find(x=>x.getAttribute("Id")===rid);
+   if(rel){const t=rel.getAttribute("Target").replace(/^\/?(xl\/)?/,"");sheet="xl/"+t}}}catch(e){}
+ if(!z[sheet])sheet=Object.keys(z).find(k=>/^xl\/worksheets\/[^/]+\.xml$/.test(k));
+ if(!sheet)throw new Error("Não encontrei nenhuma folha no ficheiro.");
+ const ss=z["xl/sharedStrings.xml"]?[...xmlDoc(await z["xl/sharedStrings.xml"]()).getElementsByTagName("si")].map(si=>[...si.getElementsByTagName("t")].map(t=>t.textContent).join("")):[];
+ const rows=[];for(const r of xmlDoc(await z[sheet]()).getElementsByTagName("row")){const row=[];let ci=0;
+  for(const c of r.getElementsByTagName("c")){const ref=c.getAttribute("r");if(ref)ci=colIdx(ref);const t=c.getAttribute("t"),v=c.getElementsByTagName("v")[0];let val="";
+   if(t==="s")val=ss[+(v&&v.textContent)]??"";else if(t==="inlineStr")val=[...c.getElementsByTagName("t")].map(x=>x.textContent).join("");
+   else if(t==="str"||t==="e")val=v?v.textContent:"";else if(t==="b")val=v&&v.textContent==="1";else val=v?(isNaN(+v.textContent)?v.textContent:+v.textContent):"";
+   row[ci++]=val}
+  rows[(+r.getAttribute("r")||rows.length+1)-1]=row}
+ return rows.map(r=>r||[])}
+function readCsv(txt){
+ txt=txt.replace(/^﻿/,"");const l1=txt.split(/\r?\n/)[0]||"";const sep=[";",",","\t"].sort((a,b)=>l1.split(b).length-l1.split(a).length)[0];
+ const rows=[];let row=[],f="",q=false;
+ for(let i=0;i<txt.length;i++){const ch=txt[i];
+  if(q){if(ch==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"')q=true;else if(ch===sep){row.push(f);f=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&txt[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f=""}else f+=ch}
+ if(f||row.length){row.push(f);rows.push(row)}return rows}
+const numPT=v=>{if(typeof v==="number")return v;let t=String(v??"").replace(/kz|akz|kwanzas?/ig,"").replace(/[\s ]/g,"").trim();if(!t)return NaN;
+ if(/^\d{1,3}([.,]\d{3})+$/.test(t))return +t.replace(/[.,]/g,"");if(t.includes(",")&&t.includes("."))t=t.lastIndexOf(",")>t.lastIndexOf(".")?t.replace(/\./g,"").replace(",","."):t.replace(/,/g,"");
+ else t=t.replace(",",".");return +t};
+const hkey=h=>norm(h).replace(/[^a-z0-9]/g,"");
+const HMAP={nome:["nome","produto","artigo","designacao","descricao","item","nomedoproduto"],cat:["categoria","grupo","familia","tipo","seccao"],
+ preco:["preco","precokz","precoakz","valor","precodevenda","pvp","precounitario"],qtd:["quantidade","qtd","qtde","quant","stock","estoque","unidades","existencia"],min:["minimo","stockminimo","estoqueminimo","min","qtdminima"]};
+function mapRows(rows){
+ let hi=-1,map={};for(let i=0;i<Math.min(rows.length,15);i++){const hs=(rows[i]||[]).map(hkey);const m={};
+  for(const[k,al]of Object.entries(HMAP)){const j=hs.findIndex(h=>al.includes(h)||al.some(a=>h.startsWith(a)&&a.length>3));if(j>=0)m[k]=j}
+  if(m.nome!==undefined&&(m.preco!==undefined||m.qtd!==undefined)){hi=i;map=m;break}}
+ if(hi<0)throw new Error("Não encontrei as colunas. A primeira linha deve ter: Nome, Categoria, Preço, Quantidade.");
+ const out=[];for(let i=hi+1;i<rows.length;i++){const r=rows[i]||[];const g=k=>map[k]===undefined?"":r[map[k]];
+  const nome=String(g("nome")??"").trim().replace(/\s+/g," ");if(!nome&&!String(g("preco")).trim()&&!String(g("qtd")).trim())continue;
+  const it={linha:i+1,nome,cat:String(g("cat")??"").trim().replace(/\s+/g," "),preco:numPT(g("preco")),qtd:numPT(g("qtd")),min:numPT(g("min"))};
+  it.err=!nome?"sem nome":(map.preco!==undefined&&String(g("preco")).trim()!==""&&!(it.preco>=0))?"preço inválido":(String(g("qtd")).trim()!==""&&!(it.qtd>=0))?"quantidade inválida":"";
+  if(!(it.qtd>=0))it.qtd=0;it.qtd=Math.round(it.qtd);if(!(it.min>=0))it.min=NaN;out.push(it)}
+ return{items:out,map}}
+/* modelo .xlsx (zip sem compressão) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(const x of b)c=CRC[(c^x)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){const te=new TextEncoder(),parts=[],cen=[];let off=0;
+ for(const[name,txt]of files){const nb=te.encode(name),d=te.encode(txt),c=crc32(d);const h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
+  parts.push(new Uint8Array(h.buffer),nb,d);const cd=new DataView(new ArrayBuffer(46));cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,0x0800,true);
+  cd.setUint32(16,c,true);cd.setUint32(20,d.length,true);cd.setUint32(24,d.length,true);cd.setUint16(28,nb.length,true);cd.setUint32(42,off,true);cen.push(new Uint8Array(cd.buffer),nb);off+=30+nb.length+d.length}
+ const cs=cen.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+function modeloXlsx(){
+ const x=v=>String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+ const rows=[["Nome","Categoria","Preço (Kz)","Quantidade","Stock mínimo"],["Vestido floral midi","Vestuário",18500,10,3],["Brincos argola grandes","Brincos",4500,25,5],["Perfume floral 100 ml","Perfumes",28000,6,2]];
+ const L="ABCDE",sd=rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>typeof v==="number"?`<c r="${L[j]}${i+1}"><v>${v}</v></c>`:`<c r="${L[j]}${i+1}" t="inlineStr"><is><t>${x(v)}</t></is></c>`).join("")}</row>`).join("");
+ const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+ return zipStore([["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+  ["_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+  ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ${NS} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Produtos" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+  ["xl/_rels/workbook.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+  ["xl/worksheets/sheet1.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}><cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="5" width="14" customWidth="1"/></cols><sheetData>${sd}</sheetData></worksheet>`]])}
+function baixarBlob(blob,nome){
+ if(window.NatulaAndroid&&NatulaAndroid.saveBase64){const fr=new FileReader();fr.onload=()=>NatulaAndroid.saveBase64(nome,blob.type,String(fr.result).split(",")[1]);fr.readAsDataURL(blob);return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const PAL=["#7b2d5c","#b8860b","#a0526d","#5b4a8b","#2f4f5f","#8a4f2a","#2d6a2f","#9c3d2e"];
+function impDialog(){
+ modal(`<h3>Importar produtos do Excel</h3>
+ <p>Use uma planilha com estas colunas na primeira linha: <b>Nome</b>, <b>Categoria</b>, <b>Preço</b>, <b>Quantidade</b> e, se quiser, <b>Stock mínimo</b>. A ordem não importa.</p>
+ <p class="row"><button type="button" id="impMod">Descarregar modelo Excel</button></p>
+ <label for="impF">Escolher o ficheiro (.xlsx ou .csv)</label>
+ <input id="impF" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+ <p class="note">Ficheiros antigos .xls: abra no Excel e use Guardar como › Livro do Excel (.xlsx).</p><div id="impOut"></div>
+ <p class="row"><button type="button" data-close>Fechar</button></p>`,true);
+ $("impMod").onclick=()=>{baixarBlob(modeloXlsx(),"modelo_produtos_natula-ec.xlsx");toast("Modelo descarregado.")};
+ $("impF").onchange=async()=>{const f=$("impF").files[0];if(!f)return;$("impOut").innerHTML='<p class="note">A ler o ficheiro…</p>';
+  try{const buf=await f.arrayBuffer();let rows;
+   if(/\.xls$/i.test(f.name))throw new Error("Ficheiro .xls antigo: guarde-o como .xlsx no Excel.");
+   if(/\.csv$/i.test(f.name)||new Uint8Array(buf)[0]!==0x50){let t=new TextDecoder("utf-8").decode(buf);if(t.includes("�"))t=new TextDecoder("windows-1252").decode(buf);rows=readCsv(t)}
+   else rows=await readXlsx(buf);
+   impPreview(mapRows(rows),f.name)}catch(e){console.error(e);$("impOut").innerHTML=`<p class="red"><b>Não foi possível ler:</b> ${esc(e.message)}</p>`}}}
+function impPreview({items,map},fname){
+ const ok=items.filter(i=>!i.err),bad=items.filter(i=>i.err),byN=new Map(D.prods.map(p=>[norm(p.nome),p]));
+ const catsN=new Map(catList().map(c=>[norm(c.nome),c.nome]));
+ const novasCats=[...new Set(ok.map(i=>i.cat).filter(c=>c&&!catsN.has(norm(c))))];
+ const nNovo=ok.filter(i=>!byN.has(norm(i.nome))).length,nAtu=ok.length-nNovo;
+ $("impOut").innerHTML=`<div class="kpis" style="margin-top:14px"><div class="kpi"><b>${nNovo}</b><span>produtos novos</span></div><div class="kpi"><b>${nAtu}</b><span>já existem (atualizar)</span></div>
+ <div class="kpi"><b class="${bad.length?"red":""}">${bad.length}</b><span>linhas com erro</span></div><div class="kpi"><b>${novasCats.length}</b><span>categorias novas</span></div></div>
+ ${map.cat===undefined?'<p class="note">A planilha não tem coluna Categoria.</p>':""}
+ <label for="impDef">Categoria para linhas sem categoria</label><select id="impDef">${CATS().map(c=>`<option>${esc(c)}</option>`).join("")}</select>
+ <label for="impModo">Produtos que já existem (mesmo nome)</label><select id="impModo"><option value="somar">Somar a quantidade ao stock atual (entrada de mercadoria)</option><option value="subst">Substituir o stock pela quantidade da planilha</option><option value="ignorar">Não mexer nos que já existem</option></select>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="impPreco" checked style="width:auto;min-height:0"> Atualizar também o preço dos que já existem</label>
+ ${novasCats.length?`<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="impCat" checked style="width:auto;min-height:0"> Criar as categorias novas: ${novasCats.map(esc).join(", ")}</label>`:""}
+ <h3 style="margin-top:16px">Pré-visualização (${items.length} linhas)</h3>
+ ${tbl("stack",["Linha","Produto","Categoria","#Preço","#Qtd","Estado"],items.slice(0,300).map(i=>`<tr><td>${i.linha}</td><td>${esc(i.nome)}</td><td>${esc(i.cat||"—")}</td><td class="n">${i.preco>=0?kz(i.preco):"—"}</td><td class="n">${i.qtd}</td>
+ <td>${i.err?`<span class="tag no">Erro: ${esc(i.err)}</span>`:byN.has(norm(i.nome))?'<span class="tag low">Atualizar</span>':'<span class="tag">Novo</span>'}</td></tr>`),"A planilha não tem linhas de produtos.")}
+ ${items.length>300?`<p class="note">A mostrar as primeiras 300 linhas de ${items.length}.</p>`:""}
+ <p class="row"><button class="pri" id="impGo" ${ok.length?"":"disabled"}>Registar ${ok.length} produto(s) no programa</button></p>`;
+ $("impGo").onclick=()=>{
+  const def=$("impDef").value,modo=$("impModo").value,upP=$("impPreco").checked,mkCat=$("impCat")?$("impCat").checked:false;
+  const cats=D.loja.cats=catList().map(c=>({...c}));let n=0,u=0,ig=0;const ts=Date.now(),mot="Importação Excel: "+fname;
+  const catFor=c=>{if(!c)return def;const k=norm(c),ex=cats.find(x=>norm(x.nome)===k);if(ex)return ex.nome;if(!mkCat)return def;
+   const nc={nome:c,cor:PAL[cats.length%PAL.length],emo:"sacos"};cats.push(nc);return c};
+  const visto=new Map(D.prods.map(p=>[norm(p.nome),p]));
+  for(const i of ok){const p=visto.get(norm(i.nome));
+   if(!p){const np={id:D.nextId++,nome:i.nome,cat:catFor(i.cat),preco:i.preco>=0?Math.round(i.preco):0,stock:i.qtd,min:i.min>=0?Math.round(i.min):3};
+    D.prods.push(np);visto.set(norm(i.nome),np);if(i.qtd)D.movs.unshift({ts,tipo:"Entrada",prod:np.nome,qtd:i.qtd,motivo:mot,por:"Administrador"});n++;continue}
+   if(modo==="ignorar"){ig++;continue}
+   if(upP&&i.preco>=0)p.preco=Math.round(i.preco);if(i.cat&&map.cat!==undefined)p.cat=catFor(i.cat);if(i.min>=0)p.min=Math.round(i.min);
+   const dq=modo==="somar"?i.qtd:i.qtd-p.stock;
+   if(dq){p.stock+=dq;D.movs.unshift({ts,tipo:dq>0?"Entrada":"Saída",prod:p.nome,qtd:Math.abs(dq),motivo:modo==="somar"?mot:"Acerto de stock · "+mot,por:"Administrador"})}u++}
+  save();closeModal();renderAdmin();renderShop();toast(`Importação concluída: ${n} novo(s), ${u} atualizado(s)${ig?`, ${ig} ignorado(s)`:""}.`)};
 }
 function aCats(el){
  const L=catList(),cnt=n=>D.prods.filter(p=>p.cat===n).length;
