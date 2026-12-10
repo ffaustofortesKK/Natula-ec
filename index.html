@@ -163,6 +163,13 @@ textarea{min-height:90px}
 .sess b{font-size:20px}.sess span{font-size:13px;opacity:.8;display:block}
 .sess button{margin-left:auto;background:var(--gold);color:#22141f;border-color:var(--gold);font-weight:600}
 .void td{color:var(--mute);text-decoration:line-through}.void td:last-child,.void td.keep{text-decoration:none}
+.cad{max-width:520px;margin:0 auto}.two2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:480px){.two2{grid-template-columns:1fr}}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:14px}.chk input{width:auto;min-height:0;margin-top:3px}
+.hello{font-size:14px;color:var(--mute);margin:-8px 0 12px}
+.aniv{border-radius:14px;padding:14px 18px;margin-bottom:16px;background:light-dark(#fff4dc,#3a2c12);border:1px solid #e7c46a}
+.aniv b{color:light-dark(#7a4b00,#f3d27a)}.aniv .row{margin-top:8px}
+.wa.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}.wa.ok{background:light-dark(#d9f2e1,#1f3a28);color:var(--ok)}
+.medal{font-size:18px}.climsg{white-space:pre-line;background:light-dark(#f6f1ea,#221a20);border-radius:10px;padding:10px;font-size:14px}
 .red{color:var(--red)}.grn{color:var(--ok)}
 </style>
 <section id="splash" class="hid">
@@ -189,7 +196,7 @@ textarea{min-height:90px}
 
 <main>
   <section id="v-loja" class="hid">
-    <h2>A nossa montra</h2>
+    <h2>A nossa montra</h2><p class="hello" id="hello"></p>
     <div class="chips" id="chips"></div>
     <input id="q" placeholder="Procurar produto…" style="margin-bottom:16px">
     <div class="grid" id="grid"></div>
@@ -208,6 +215,19 @@ textarea{min-height:90px}
       <p><button class="pri" id="pyGo" style="width:100%">Pagar e enviar pedido pelo WhatsApp</button></p>
       <p class="note">O pedido segue para o WhatsApp da loja com a lista e o total. A loja confirma a disponibilidade e o pagamento consigo.</p>
     </form></div>
+  </section>
+
+  <section id="v-cadastro" class="hid">
+    <form class="panel cad" id="fCad"><h2 style="margin-top:0">Bem-vindo(a) à Natula-ec</h2>
+      <p class="note" id="cadTxt">Antes de entrar, faça o seu cadastro. Só demora um minuto.</p>
+      <div class="two2"><div><label for="cdN">Nome</label><input id="cdN" autocomplete="given-name" required maxlength="40"></div>
+      <div><label for="cdS">Sobrenome</label><input id="cdS" autocomplete="family-name" required maxlength="40"></div></div>
+      <label for="cdD">Data de nascimento</label><input id="cdD" type="date" required>
+      <label for="cdT">Telefone / WhatsApp</label><input id="cdT" type="tel" autocomplete="tel" inputmode="tel" placeholder="9XX XXX XXX" required maxlength="20">
+      <label class="chk"><input type="checkbox" id="cdP" checked><span>Aceito receber no WhatsApp promoções, novidades e os parabéns no meu aniversário.</span></label>
+      <p><button class="pri" style="width:100%">Cadastrar e entrar</button></p>
+      <p class="note">Os seus dados ficam só com a Natula-ec.</p>
+    </form>
   </section>
 
   <section id="v-contacto" class="hid">
@@ -299,7 +319,7 @@ const FIREBASE_CONFIG={
 const ADMIN_EMAILS=["admin@natula-ec.ao"];
 const FBV="10.12.2";
 const FB={on:false,user:null,admin:false,db:null,auth:null,f:null,unsub:[]};
-const COLS={prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
+const COLS={clientes:"clientes",prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
 const pubOf=()=>({tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
@@ -330,7 +350,7 @@ const SEED={
 };
 let D;
 const load=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!d||!d.prods)d=JSON.parse(JSON.stringify(SEED));
- for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
+ for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl","clientes"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
 D=load();
 const save=()=>{if(!FB.on){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}else syncAll()};
 const LOCAL=JSON.parse(JSON.stringify(D));
@@ -414,7 +434,7 @@ function route(){
  $("hTitle").textContent=document.title;
  $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.toggle("hid",MODE==="");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
  ["loja","contacto","carrinho","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
- if(MODE===""){renderNav();renderShop();renderContact();renderCart();show(VIEW,true)}
+ if(MODE===""){renderNav();renderShop();renderContact();renderCart();if(VIEW==="cadastro"&&!$("v-cadastro").dataset.init){$("v-cadastro").dataset.init=1;cadForm()}cliFill();show(VIEW,true)}
  else{$("splash").classList.add("hid");$("v-"+(MODE==="stock"?"admin":MODE)).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
 }
 window.addEventListener("hashchange",route);
@@ -422,8 +442,23 @@ window.addEventListener("hashchange",route);
 /* ================= BOUTIQUE (clientes) ================= */
 let cat="Todos";
 let VIEW="loja";
-function show(v,keep){VIEW=v;["loja","contacto","carrinho"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
-$("btnStart").onclick=()=>{$("splash").classList.add("hid");show("loja")};
+function show(v,keep){if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
+$("btnStart").onclick=()=>{$("splash").classList.add("hid");show(CLI?"loja":"cadastro")};
+/* ---------- cadastro do cliente ---------- */
+const normTel=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.length===9&&d[0]==="9")d="244"+d;return d};
+let CLI=null;try{CLI=JSON.parse(localStorage.getItem("natulaCliente"))}catch(e){}
+function cliFill(){if(!CLI)return;$("hello").textContent=`Olá, ${CLI.nome}! Bom ver você por aqui.`;if(!$("pyN").value)$("pyN").value=CLI.nome+" "+CLI.sobrenome;if(!$("pyT").value)$("pyT").value=CLI.tel;if(!$("mNome").value)$("mNome").value=CLI.nome+" "+CLI.sobrenome;if(!$("mTel").value)$("mTel").value=CLI.tel}
+function cadForm(){const c=CLI||{};$("cdN").value=c.nome||"";$("cdS").value=c.sobrenome||"";$("cdD").value=c.nasc||"";$("cdT").value=c.tel||"";$("cdP").checked=c.promo!==false;
+ $("cdD").max=new Date().toISOString().slice(0,10);$("cdD").min="1920-01-01";$("cadTxt").textContent=CLI?"Pode corrigir os seus dados e guardar.":"Antes de entrar, faça o seu cadastro. Só demora um minuto."}
+$("fCad").onsubmit=e=>{e.preventDefault();
+ const c={nome:$("cdN").value.trim(),sobrenome:$("cdS").value.trim(),nasc:$("cdD").value,tel:$("cdT").value.trim(),promo:$("cdP").checked,ts:Date.now()};
+ if(normTel(c.tel).length<9)return toast("Escreva um telefone válido (ex.: 923 456 789).");
+ const y=+c.nasc.slice(0,4);if(!y||y<1920||c.nasc>new Date().toISOString().slice(0,10))return toast("Escolha uma data de nascimento válida.");
+ const r={ts:c.ts,nome:c.nome+" "+c.sobrenome,tel:c.tel,msg:`#CADASTRO\nNome: ${c.nome}\nSobrenome: ${c.sobrenome}\nNascimento: ${c.nasc}\nPromoções: ${c.promo?"Sim":"Não"}`};
+ const novo=!CLI;
+ const ok=()=>{CLI=c;try{localStorage.setItem("natulaCliente",JSON.stringify(c))}catch(e){}$("pyN").value=$("pyT").value=$("mNome").value=$("mTel").value="";cliFill();renderNav();show("loja");toast(novo?`Bem-vindo(a), ${c.nome}!`:"Dados atualizados.")};
+ if(FB.on){toast("A gravar…");FB.f.setDoc(FB.f.doc(FB.db,"mensagens",newId()),r).then(ok).catch(err=>{console.error(err);toast("Não foi possível gravar. Verifique a internet e tente de novo.")});return}
+ D.msgs.unshift(r);save();ok()};
 $("btnMenu").onclick=()=>$("drawer").classList.remove("hid");
 $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hid")};
 function renderNav(){
@@ -431,9 +466,9 @@ function renderNav(){
  $("nav").innerHTML=`<h3>Menu</h3><small>Categorias</small>
  <button data-c="Todos" class="${cat==="Todos"?"on":""}"><span class="ni" style="--c:#c9962b"><img class="pk" src="${emoUrl("sacos")}" alt=""></span><span>Todos os produtos</span><em>${n("Todos")}</em></button>
  ${CATS().map(c=>`<button data-c="${esc(c)}" class="${cat===c?"on":""}"><span class="ni" style="--c:${esc(colOf(c))}"><img class="pk" src="${emoUrl(catInfo(c).emo)}" alt="" loading="lazy"></span><span>${esc(c)}</span><em>${n(c)}</em></button>`).join("")}
- <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button><button data-help="1">Ajuda: como comprar</button><button data-upd="1">↻ Atualizar a loja</button>`;
+ <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button>${CLI?`<button data-cad="1">O meu cadastro (${esc(CLI.nome)})</button>`:""}<button data-help="1">Ajuda: como comprar</button><button data-upd="1">↻ Atualizar a loja</button>`;
 }
-$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.upd){$("drawer").classList.add("hid");return atualizar(false)}if(b.dataset.help){$("drawer").classList.add("hid");return ajuda()}if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.cad){cadForm();return show("cadastro")}if(b.dataset.upd){$("drawer").classList.add("hid");return atualizar(false)}if(b.dataset.help){$("drawer").classList.add("hid");return ajuda()}if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
 function renderShop(){
  $("chips").innerHTML=["Todos",...CATS()].map(c=>`<button data-c="${esc(c)}" class="${c===cat?"on":""}"><img class="pk" src="${emoUrl(c==="Todos"?"sacos":catInfo(c).emo)}" alt="" loading="lazy">${esc(c)}</button>`).join("");
  const q=$("q").value.trim().toLowerCase();
@@ -514,7 +549,9 @@ function stats(s){
  const total=ok.reduce((a,v)=>a+v.total,0),din=ok.filter(v=>v.pag==="Dinheiro").reduce((a,v)=>a+v.total,0);
  return{vs,ok,n:ok.length,total,din,esperado:(s.fundo||0)+din,nAnul:D.anul.filter(a=>a.caixa===s.id).length,vendAnul:vs.length-ok.length}
 }
-let cxU=null,cart=[],cq="",cxTab="caixa";
+let cxU=null,cart=[],cq="",cxTab="caixa",cxCli="";
+const cliByTel=t=>{const n=normTel(t);return n?D.clientes.find(c=>c.tel===n):null};
+const cliNome=c=>c?(c.nome+" "+(c.sobrenome||"")).trim():"";
 function renderCaixa(){
  const el=$("v-caixa");
  if(FB.on&&!FB.user){el.innerHTML=`<h2>Caixa</h2><form class="panel" id="fDev" style="max-width:440px"><h3>Ligar este aparelho à loja</h3>
@@ -553,6 +590,7 @@ function renderCaixa(){
  <div class="panel cart" id="cxCart"><h3>Venda em curso</h3>${cart.length?`<ul>${cart.map(i=>`<li><span>${esc(i.nome)}<br><span class="cat">${i.qtd} × ${kz(i.preco)}</span></span>
  <span class="qty"><button data-p="${i.id}" aria-label="Mais um">+</button><button class="dang" data-x="${i.id}">Excluir</button></span></li>`).join("")}</ul>`:'<p class="note">Adicione produtos à venda.</p>'}
  <div class="total"><span>Total</span><span>${kz(tot)}</span></div>
+ <label for="cxCl">Cliente (telefone, opcional)</label><input id="cxCl" type="tel" list="cxClL" value="${esc(cxCli)}" placeholder="Para contar nas compras do cliente"><datalist id="cxClL">${D.clientes.map(c=>`<option value="${esc(c.tel)}">${esc(cliNome(c))}</option>`).join("")}</datalist><p class="note" id="cxClN" style="margin:4px 0 0">${cliByTel(cxCli)?"Cliente: "+esc(cliNome(cliByTel(cxCli))):""}</p>
  <label for="cxPag">Pagamento</label><select id="cxPag"><option>Dinheiro</option><option>Multicaixa (TPA)</option><option>Transferência</option></select>
  <p class="row"><button class="dang" id="cxClr" ${cart.length?"":"disabled"}>Anular venda em curso</button><button class="pri" id="cxOk" ${cart.length?"":"disabled"}>Finalizar venda</button></p>
  <p class="note">Excluir ou anular pede sempre uma justificação, que fica registada.</p></div></div>
@@ -570,6 +608,7 @@ function renderCaixa(){
   D.anul.unshift({ts:Date.now(),tipo:"Venda em curso anulada",prod:cart.map(i=>i.qtd+"× "+i.nome).join(", "),qtd:cart.reduce((a,i)=>a+i.qtd,0),valor:tot,func:cxU.nome,mec:cxU.mec,caixa:s.id,motivo:m});
   cart=[];save();toast("Venda anulada e registada.");renderCaixa()});
  $("cxOk").onclick=()=>finalizar(s,tot);
+ $("cxCl").oninput=e=>{cxCli=e.target.value;const c=cliByTel(cxCli);$("cxClN").textContent=c?"Cliente: "+cliNome(c):cxCli.trim()?"Cliente não cadastrado (a venda grava na mesma)":""};
  el.onclick=e=>{const b=e.target.closest("[data-av]");if(b)anularVenda(s,D.vendas.find(v=>v.n==b.dataset.av))};
  $("cxFecho").onclick=()=>fecharCaixa(s);
 }
@@ -589,8 +628,9 @@ function finalizar(s,tot){
  cart.forEach(i=>{const p=D.prods.find(x=>x.id===i.id);p.stock-=i.qtd;
   D.movs.unshift({ts,tipo:"Saída",prod:p.nome,qtd:i.qtd,motivo:"Venda nº "+n,por:cxU.nome})});
  const v={n,ts,caixa:s.id,func:cxU.nome,mec:cxU.mec,itens:cart.map(i=>({...i})),total:tot,pag,anulada:false};
- D.vendas.unshift(v);save();cart=[];renderCaixa();
- modal(`<h3>Recibo nº ${n}</h3><p class="note">${dt(ts)} · ${esc(v.func)} · ${esc(pag)} · Caixa nº ${s.id}</p><table>${v.itens.map(i=>`<tr><td>${i.qtd}× ${esc(i.nome)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}
+ const cl=cliByTel(cxCli);if(normTel(cxCli)){v.cliTel=normTel(cxCli);if(cl)v.cliNome=cliNome(cl)}
+ D.vendas.unshift(v);save();cart=[];cxCli="";renderCaixa();
+ modal(`<h3>Recibo nº ${n}</h3><p class="note">${dt(ts)} · ${esc(v.func)} · ${esc(pag)} · Caixa nº ${s.id}${v.cliNome?" · Cliente: "+esc(v.cliNome):""}</p><table>${v.itens.map(i=>`<tr><td>${i.qtd}× ${esc(i.nome)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}
  <tr><th>Total</th><th class="n">${kz(v.total)}</th></tr></table><p class="note">Stock atualizado automaticamente.</p><p><button class="pri" data-close>Nova venda</button></p>`);
 }
 function anularVenda(s,v){
@@ -642,14 +682,17 @@ function renderAdmin(){
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
+ const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
+ if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
- <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}<div id="adBody"></div>`;
+ <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}${k==="clientes"&&anivBreve().length?" 🎂":""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}${ST?"":anivAlerta()}<div id="adBody"></div>`;
  $("adOut").onclick=()=>{adm=false;if(FB.on)FB.f.signOut(FB.auth);renderAdmin()};
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
  const body=$("adBody");body.onclick=null;
- ({caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
+ if(!ST){const al=$("anivAl");if(al)al.onclick=e=>{const b=e.target.closest("[data-pb]");if(b)parabens(D.clientes.find(c=>c.id===b.dataset.pb));if(e.target.closest("[data-vc]")){admTab="clientes";renderAdmin()}};
+  const hj=new Date().toDateString();if(anivBreve().length&&window._anivAv!==hj){window._anivAv=hj;toast("🎂 Há clientes a fazer anos: veja o aviso no topo.")}}
+ ({clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
 function aCaixas(el){
@@ -758,7 +801,7 @@ function aStock(el){
 }
 /* ---------- AJUDA: guias passo a passo ---------- */
 const AJ={
- loja:[["Como comprar",["Carregue em <b>Iniciar</b> para ver a montra.","Use as categorias no topo, ou <b>☰ Menu</b>, para filtrar; ou escreva em <b>Procurar produto</b>.","No produto que quer, carregue no cesto <b>Adicionar ao carrinho</b>. Repita para juntar mais.","Carregue em <b>Ver carrinho</b> (barra em baixo) ou no ícone do carrinho no topo.","No carrinho, ajuste as quantidades com <b>−</b> e <b>+</b>, ou <b>Excluir</b> o que não quer.","Preencha o seu nome, telefone, entrega e forma de pagamento.","Carregue em <b>Pagar e enviar pedido pelo WhatsApp</b> e depois em <b>Abrir WhatsApp</b>. Envie a mensagem.","A loja responde no WhatsApp para confirmar a disponibilidade e o pagamento."],"O pedido só fica confirmado quando a loja responder."],
+ loja:[["Como comprar",["Carregue em <b>Iniciar</b> para ver a montra.","Use as categorias no topo, ou <b>☰ Menu</b>, para filtrar; ou escreva em <b>Procurar produto</b>.","No produto que quer, carregue no cesto <b>Adicionar ao carrinho</b>. Repita para juntar mais.","Carregue em <b>Ver carrinho</b> (barra em baixo) ou no ícone do carrinho no topo.","No carrinho, ajuste as quantidades com <b>−</b> e <b>+</b>, ou <b>Excluir</b> o que não quer.","Preencha o seu nome, telefone, entrega e forma de pagamento.","Carregue em <b>Pagar e enviar pedido pelo WhatsApp</b> e depois em <b>Abrir WhatsApp</b>. Envie a mensagem.","A loja responde no WhatsApp para confirmar a disponibilidade e o pagamento."],"O pedido só fica confirmado quando a loja responder."],["O meu cadastro",["Na primeira vez, depois de <b>Iniciar</b>, preencha nome, sobrenome, data de nascimento e telefone (WhatsApp).","Carregue em <b>Cadastrar e entrar</b>. Nas próximas vezes entra direto.","Para corrigir os dados: <b>☰ Menu</b> › <b>O meu cadastro</b>."],"No seu aniversário a loja envia-lhe os parabéns pelo WhatsApp."],
   ["Falar com a loja",["Abra <b>☰ Menu › Contacto</b>.","Veja o telefone, a morada e o horário, ou escreva uma mensagem no formulário e carregue em <b>Enviar mensagem</b>."]]],
  caixa:[["Ligar este aparelho (só a primeira vez)",["Abra a app ou o link do Caixa.","Escreva o email da conta da loja (<b>caixa@natula-ec.ao</b>) e a senha dessa conta.","Carregue em <b>Ligar aparelho</b>. O aparelho fica ligado; não é preciso repetir."],"Quem tem a senha da conta da loja é o administrador."],
   ["Entrar no caixa (cada colaborador)",["Escreva o seu <b>primeiro e último nome</b>, como está na ficha (ex.: Ana Domingos).","Escreva a sua senha e carregue em <b>Entrar</b>.","<b>Primeira vez?</b> Deixe a senha vazia, carregue em Entrar e crie a sua senha (2 vezes igual)."],"Esqueceu a senha? Peça ao administrador para fazer <b>Restaurar password</b>; depois cria uma nova."],
@@ -779,6 +822,8 @@ const AJ={
   ["Gerir categorias",["Separador <b>Categorias</b>.","<b>+ Nova categoria</b>: nome, ícone 3D e cor. <b>Editar</b> muda o nome (os produtos acompanham).","<b>Apagar</b>: se tiver produtos, escolha para onde os mover.","Use as setas <b>↑ ↓</b> para mudar a ordem na montra."]]],
  admin2:[["Cadastrar um colaborador",["Separador <b>Recursos humanos</b> › <b>+ Cadastrar colaborador</b>.","Preencha a ficha (nome completo, BI, telefone, cargo, contrato…). O nº mecanográfico é automático.","Carregue em <b>Cadastrar</b>. O colaborador entra no caixa com o primeiro e o último nome e cria a senha no primeiro acesso."]],
   ["Restaurar a senha ou anular um colaborador",["Em <b>Recursos humanos</b>, carregue em <b>Ver perfil</b> do colaborador.","<b>Restaurar password</b>: no próximo acesso ele cria uma senha nova.","<b>Anular colaborador</b>: escreva o motivo; deixa de entrar no caixa e no ponto (o histórico fica)."]],
+  ["Clientes e aniversários",["Separador <b>Clientes e aniversários</b>: os clientes que se cadastraram na loja online aparecem sozinhos.","A tabela mostra <b>quem mais comprou</b> (🥇🥈🥉): compras no Caixa e pedidos no site.","No Caixa, escreva o <b>telefone do cliente</b> antes de finalizar a venda para a compra contar para ele.","<b>Um dia antes</b> do aniversário aparece um aviso 🎂 no topo. Carregue em <b>Enviar parabéns</b>, ajuste o texto e toque em <b>Abrir WhatsApp e enviar</b>.","Use <b>Mensagem</b> para escrever só a um cliente."]],
+  ["Mensagem para todos (promoção, Natal, feriado)",["Em <b>Clientes e aniversários</b> › <b>Mensagem para todos os clientes</b>.","Escolha o modelo (Promoção, Natal, Ano Novo, Feriado…) e ajuste o texto. <b>{nome}</b> é trocado pelo nome de cada cliente.","Carregue em <b>Enviar</b> em cada cliente; o WhatsApp abre com a mensagem pronta.","Com muitos clientes: <b>Copiar os números</b> e <b>Copiar mensagem</b>, e use uma Lista de transmissão no WhatsApp Business."],"Só aparecem os clientes que aceitaram receber mensagens."],
   ["Mensagens e pedidos dos clientes",["Separador <b>Mensagens</b>: mensagens do Contacto e pedidos feitos pelo carrinho (com a lista e o total)."]],
   ["Dados da loja e WhatsApp",["Separador <b>Loja</b>: telefone, email, morada e o <b>WhatsApp que recebe os pedidos</b>.","Carregue em <b>Guardar</b>."]],
   ["Instalar as apps",["<b>Android e PC:</b> descarregue em github.com/ffaustofortesKK/natula-ec-ap › Releases.","<b>iPhone:</b> abra o link no Safari › Partilhar › Adicionar ao ecrã principal.","<b>Clientes:</b> partilhe o link da loja https://ffaustoforteskk.github.io/Natula-ec/loja/ (ou a app Natula-ec Loja)."]],
@@ -1095,7 +1140,7 @@ function aPerfil(el){
   D.loja.adminPass=n;save();ok()};
 }
 function aMsgs(el){
- el.innerHTML=`<div class="panel"><h3>Mensagens dos clientes</h3>${D.msgs.length?D.msgs.map((m,i)=>`<div style="border-bottom:1px solid var(--line);padding:10px 0"><b>${esc(m.nome)}</b> · ${esc(m.tel)} <span class="note">· ${dt(m.ts)}</span><p style="margin:4px 0;white-space:pre-line">${esc(m.msg)}</p><button class="dang" data-i="${i}">Apagar</button></div>`).join(""):'<p class="note">Sem mensagens.</p>'}</div>`;
+ el.innerHTML=`<div class="panel"><h3>Mensagens dos clientes</h3>${D.msgs.length?D.msgs.map((m,i)=>String(m.msg||"").startsWith("#CADASTRO")?"":`<div style="border-bottom:1px solid var(--line);padding:10px 0"><b>${esc(m.nome)}</b> · ${esc(m.tel)} <span class="note">· ${dt(m.ts)}</span><p style="margin:4px 0;white-space:pre-line">${esc(m.msg)}</p><button class="dang" data-i="${i}">Apagar</button></div>`).join(""):'<p class="note">Sem mensagens.</p>'}</div>`;
  el.onclick=e=>{const b=e.target.closest("[data-i]");if(b){D.msgs.splice(+b.dataset.i,1);save();renderAdmin()}};
 }
 function aLoja(el){
@@ -1117,6 +1162,102 @@ function aLoja(el){
   save();toast(n+" registos enviados para o Firebase.");renderAdmin()})}
  else $("lR").onclick=()=>confirmBox("Apagar tudo (vendas, caixas, anulações) e repor os dados de exemplo?",()=>{D=JSON.parse(JSON.stringify(SEED));save();adm=false;renderAdmin();toast("Dados repostos.")});
 }
+
+/* ================= CLIENTES E ANIVERSÁRIOS ================= */
+function procCad(){
+ if(FB.on&&(!READY.msgs||!READY.clientes))return;let ch=false;
+ for(const m of [...D.msgs].reverse()){const t=String(m.msg||"");
+  if(t.startsWith("#CADASTRO")){const g=k=>((t.match(new RegExp(k+": *(.*)"))||[])[1]||"").trim();
+   const tel=normTel(m.tel);let c=D.clientes.find(x=>x.tel===tel);
+   const dados={nome:g("Nome")||String(m.nome||"").split(" ")[0],sobrenome:g("Sobrenome"),nasc:g("Nascimento"),tel,promo:g("Promoções")!=="Não"};
+   if(c)Object.assign(c,dados);else{c={id:newId(),...dados,criado:m.ts||Date.now(),origem:"Site",pedidos:[]};D.clientes.push(c)}
+   D.msgs.splice(D.msgs.indexOf(m),1);ch=true;continue}
+  if(t.startsWith("PEDIDO PELO SITE")){const c=D.clientes.find(x=>x.tel&&x.tel===normTel(m.tel));if(!c)continue;c.pedidos=c.pedidos||[];
+   if(c.pedidos.some(p=>p.ts===m.ts))continue;const l=(t.match(/Total: *([^\n*]*)/)||[])[1]||"";c.pedidos.push({ts:m.ts,total:+l.replace(/\D/g,"")||0});ch=true}}
+ if(ch)save();
+}
+function proxAniv(nasc){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(nasc||"");if(!m)return null;
+ const h=new Date();h.setHours(0,0,0,0);
+ const em=y=>{let d=+m[3];if(+m[2]===2&&d===29&&!(y%4===0&&(y%100!==0||y%400===0)))d=28;return new Date(y,+m[2]-1,d)};
+ let a=em(h.getFullYear());if(a<h)a=em(h.getFullYear()+1);
+ return {dias:Math.round((a-h)/864e5),idade:a.getFullYear()-+m[1],data:a}}
+const anivBreve=()=>D.clientes.map(c=>({c,a:proxAniv(c.nasc)})).filter(x=>x.a&&x.a.dias<=1).sort((x,y)=>x.a.dias-y.a.dias);
+const cliStats=c=>{const vs=D.vendas.filter(v=>!v.anulada&&v.cliTel&&v.cliTel===c.tel),ps=c.pedidos||[];
+ const loja=vs.reduce((a,v)=>a+v.total,0),site=ps.reduce((a,p)=>a+(p.total||0),0);return {nLoja:vs.length,loja,nSite:ps.length,site,total:loja+site}};
+const waLink=(tel,txt)=>`https://wa.me/${normTel(tel)}?text=${encodeURIComponent(txt)}`;
+const aniTxt=d=>d===0?"hoje":d===1?"amanhã":`daqui a ${d} dias`;
+function anivAlerta(){const l=anivBreve();if(!l.length)return"";
+ return `<div class="aniv" id="anivAl">🎂 ${l.map(({c,a})=>`<b>${esc(cliNome(c))}</b> faz ${a.idade} anos <b>${aniTxt(a.dias)}</b>${c.parabens===a.data.getFullYear()?" (parabéns já enviados)":""}`).join(" · ")}
+ <div class="row">${l.map(({c})=>`<button data-pb="${esc(c.id)}">Enviar parabéns a ${esc(c.nome)}</button>`).join("")}<button data-vc="1">Ver clientes</button></div></div>`}
+const PARAB="Olá {nome}! 🎉🎂\nA família Natula-ec deseja-lhe um feliz aniversário, cheio de saúde, amor e alegria!\nPara celebrar, temos um presente especial à sua espera na loja. Passe por cá!\n\nNatula-ec · Rotunda do Camama";
+function parabens(c){if(!c)return;const a=proxAniv(c.nasc);
+ modal(`<h3>Mensagem de aniversário</h3><p>Para <b>${esc(cliNome(c))}</b> · +${esc(c.tel)}${a?` · faz ${a.idade} anos ${aniTxt(a.dias)}`:""}</p>
+ <label for="pbT">Mensagem pessoal (pode alterar)</label><textarea id="pbT" rows="7">${esc((D.loja.msgAniv||PARAB).replace(/\{nome\}/g,c.nome))}</textarea>
+ <label class="chk"><input type="checkbox" id="pbG"><span>Guardar este texto como modelo para os próximos aniversários (o nome é trocado sozinho)</span></label>
+ <p class="row"><button data-close>Cancelar</button><a class="wa" id="pbGo" href="#" target="_blank" rel="noopener">Abrir WhatsApp e enviar</a></p>`);
+ const upd=()=>{$("pbGo").href=waLink(c.tel,$("pbT").value)};upd();$("pbT").oninput=upd;
+ $("pbGo").onclick=()=>{if($("pbG").checked)D.loja.msgAniv=$("pbT").value.split(c.nome).join("{nome}");if(a)c.parabens=a.data.getFullYear();save();setTimeout(()=>{closeModal();renderAdmin()},300)}}
+const MODELOS={
+ "Promoção":"Olá {nome}! 🛍️\nTemos PROMOÇÃO na Natula-ec: descontos especiais em vestuário, bijuteria, relógios e perfumes.\nVenha ver antes que acabe!\n\nNatula-ec · Rotunda do Camama · Terça a domingo, 9h–18h",
+ "Natal":"Olá {nome}! 🎄\nA Natula-ec deseja-lhe um Feliz Natal, com muita paz e alegria junto de quem mais ama.\nTemos presentes lindos à sua espera na loja!",
+ "Ano Novo":"Olá {nome}! 🎆\nObrigado por estar connosco este ano. A Natula-ec deseja-lhe um Feliz Ano Novo, cheio de sucesso e saúde!",
+ "Feriado":"Olá {nome}!\nInformamos que no feriado de [dia] a Natula-ec [estará aberta / estará fechada].\nBom feriado!",
+ "Dia da Mulher":"Olá {nome}! 🌸\nFeliz Dia da Mulher! Para celebrar, temos ofertas especiais na Natula-ec esta semana.",
+ "Dia da Mãe":"Olá {nome}! 💐\nO Dia da Mãe está a chegar. Venha escolher um presente especial na Natula-ec!",
+ "Dia dos Namorados":"Olá {nome}! ❤️\nDia dos Namorados na Natula-ec: fios, relógios e perfumes para oferecer a quem ama.",
+ "Novidades":"Olá {nome}! ✨\nChegaram novidades à Natula-ec! Veja na nossa loja online: https://ffaustoforteskk.github.io/Natula-ec/loja/",
+ "Personalizada":"Olá {nome}!\n"};
+let cliQ="",msgMod="Promoção",msgTxt="",enviados=new Set();
+function aClientes(el){
+ procCad();
+ const rows=D.clientes.map(c=>({c,s:cliStats(c),a:proxAniv(c.nasc)})).sort((x,y)=>y.s.total-x.s.total||cliNome(x.c).localeCompare(cliNome(y.c)));
+ const q=norm(cliQ),vis=rows.filter(r=>!q||norm(cliNome(r.c)+" "+r.c.tel).includes(q));
+ const prox=rows.filter(r=>r.a&&r.a.dias<=30).sort((x,y)=>x.a.dias-y.a.dias);
+ const dest=D.clientes.filter(c=>c.promo!==false&&c.tel);if(!msgTxt)msgTxt=MODELOS[msgMod];
+ const md=["🥇","🥈","🥉"];
+ el.innerHTML=`<div class="kpis"><div class="kpi"><b>${D.clientes.length}</b><span>clientes cadastrados</span></div><div class="kpi"><b>${prox.length}</b><span>aniversários nos próximos 30 dias</span></div>
+ <div class="kpi"><b>${rows[0]&&rows[0].s.total?esc(rows[0].c.nome):"—"}</b><span>cliente que mais comprou${rows[0]&&rows[0].s.total?" · "+kz(rows[0].s.total):""}</span></div></div>
+ <div class="panel"><h3>🎂 Próximos aniversários (30 dias)</h3>${prox.length?tbl("stack",["Cliente","Data","Faz","Quando",""],prox.map(({c,a})=>`<tr><td><b>${esc(cliNome(c))}</b><br><span class="cat">+${esc(c.tel)}</span></td><td>${dia(a.data)}</td><td>${a.idade} anos</td><td>${a.dias<=1?`<span class="tag no">${aniTxt(a.dias)}</span>`:aniTxt(a.dias)}</td>
+  <td>${c.parabens===a.data.getFullYear()?'<span class="tag">✓ Enviado</span> ':""}<button data-pb="${esc(c.id)}">Enviar parabéns</button></td></tr>`)):'<p class="note">Nenhum aniversário nos próximos 30 dias.</p>'}
+  <p class="note">Um dia antes do aniversário aparece um aviso no topo da Administração.</p></div>
+ <div class="panel"><div class="who"><h3 style="margin:0">Clientes · quem mais comprou</h3><button class="pri" id="clNovo">+ Cadastrar cliente</button></div>
+ <input id="clQ" placeholder="Procurar por nome ou telefone…" value="${esc(cliQ)}" style="margin:10px 0">
+ ${tbl("stack",["#","Cliente","Aniversário","Compras na loja","Pedidos no site","#Total gasto",""],vis.map(({c,s,a})=>{const i=rows.findIndex(r=>r.c===c);return `<tr><td>${s.total&&i<3?`<span class="medal">${md[i]}</span>`:i+1}</td>
+  <td><b>${esc(cliNome(c))}</b><br><span class="cat">+${esc(c.tel)}${c.promo===false?" · não quer promoções":""}${c.origem?" · "+esc(c.origem):""}</span></td>
+  <td>${a?dia(a.data).slice(0,5)+` <span class="cat">(${a.idade-1} anos)</span>`:"—"}</td><td class="n">${s.nLoja} · ${kz(s.loja)}</td><td class="n">${s.nSite} · ${kz(s.site)}</td><td class="n"><b>${kz(s.total)}</b></td>
+  <td><span class="row"><button data-pm="${esc(c.id)}">Mensagem</button><button data-ce="${esc(c.id)}">Editar</button><button class="dang" data-cd="${esc(c.id)}">Apagar</button></span></td></tr>`}),"Ainda não há clientes. Eles aparecem aqui quando se cadastram na loja online, ou carregue em + Cadastrar cliente.")}
+ <p class="note">Compras na loja: vendas do Caixa onde o funcionário escreveu o telefone do cliente. Pedidos no site: pedidos enviados pelo carrinho.</p></div>
+ <div class="panel"><h3>📣 Mensagem para todos os clientes</h3>
+ <label for="mgM">Modelo</label><select id="mgM">${Object.keys(MODELOS).map(k=>`<option ${k===msgMod?"selected":""}>${k}</option>`).join("")}</select>
+ <label for="mgT">Mensagem (<b>{nome}</b> é trocado pelo nome de cada cliente)</label><textarea id="mgT" rows="7">${esc(msgTxt)}</textarea>
+ <p class="row"><button id="mgCp">Copiar mensagem</button><button id="mgNr">Copiar os ${dest.length} números</button></p>
+ <p class="note">O WhatsApp não permite envios automáticos em massa. Carregue em <b>Enviar</b> em cada cliente: o WhatsApp abre com a mensagem já escrita, só tem de tocar em enviar. Com muitos clientes, no WhatsApp Business crie uma <b>Lista de transmissão</b> com os números copiados e cole a mensagem.</p>
+ ${dest.length?`<div id="mgL">${tbl("stack",["Cliente","Telefone",""],dest.map(c=>`<tr><td>${esc(cliNome(c))}</td><td>+${esc(c.tel)}</td><td><a class="wa sm${enviados.has(c.id)?" ok":""}" data-mg="${esc(c.id)}" href="${esc(waLink(c.tel,msgTxt.replace(/\{nome\}/g,c.nome)))}" target="_blank" rel="noopener">${enviados.has(c.id)?"✓ Enviado":"Enviar"}</a></td></tr>`))}</div>`:'<p class="note">Nenhum cliente aceitou receber mensagens ainda.</p>'}</div>`;
+ const qi=$("clQ");qi.oninput=()=>{cliQ=qi.value;aClientes(el);const n=$("clQ");n.focus();n.setSelectionRange(cliQ.length,cliQ.length)};
+ $("clNovo").onclick=()=>cliForm();
+ $("mgM").onchange=e=>{msgMod=e.target.value;msgTxt=MODELOS[msgMod];enviados.clear();aClientes(el)};
+ $("mgT").oninput=e=>{msgTxt=e.target.value;el.querySelectorAll("[data-mg]").forEach(a=>{const c=D.clientes.find(x=>x.id===a.dataset.mg);if(c)a.href=waLink(c.tel,msgTxt.replace(/\{nome\}/g,c.nome))})};
+ const cp=(t,ok)=>{(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(ok)).catch(()=>modal(`<h3>Copiar</h3><textarea rows="8" readonly>${esc(t)}</textarea><p><button data-close>Fechar</button></p>`))};
+ $("mgCp").onclick=()=>cp(msgTxt.replace(/\{nome\}/g,"").replace("Olá !","Olá!"),"Mensagem copiada.");
+ $("mgNr").onclick=()=>cp(dest.map(c=>"+"+c.tel).join("\n"),"Números copiados.");
+ el.onclick=e=>{const b=e.target.closest("[data-pb],[data-pm],[data-ce],[data-cd],[data-mg]");if(!b)return;const id=b.dataset.pb||b.dataset.pm||b.dataset.ce||b.dataset.cd||b.dataset.mg,c=D.clientes.find(x=>x.id===id);if(!c)return;
+  if(b.dataset.pb)parabens(c);
+  if(b.dataset.mg){enviados.add(c.id);b.classList.add("ok");b.textContent="✓ Enviado"}
+  if(b.dataset.pm){modal(`<h3>Mensagem para ${esc(cliNome(c))}</h3><label for="pmT">Mensagem</label><textarea id="pmT" rows="6">Olá ${esc(c.nome)}!\n</textarea><p class="row"><button data-close>Cancelar</button><a class="wa" id="pmGo" href="#" target="_blank" rel="noopener">Abrir WhatsApp e enviar</a></p>`);
+   const u=()=>{$("pmGo").href=waLink(c.tel,$("pmT").value)};u();$("pmT").oninput=u;$("pmGo").onclick=()=>setTimeout(closeModal,300)}
+  if(b.dataset.ce)cliForm(c);
+  if(b.dataset.cd)confirmBox(`Apagar o cliente ${cliNome(c)}? As vendas ficam no histórico.`,()=>{D.clientes=D.clientes.filter(x=>x!==c);save();renderAdmin();toast("Cliente apagado.")})};
+}
+function cliForm(c){
+ modal(`<form id="fCl"><h3>${c?"Editar cliente":"Cadastrar cliente"}</h3><div class="two2"><div><label for="clN">Nome</label><input id="clN" required value="${esc(c?c.nome:"")}"></div><div><label for="clS">Sobrenome</label><input id="clS" value="${esc(c?c.sobrenome:"")}"></div></div>
+ <label for="clD">Data de nascimento</label><input id="clD" type="date" value="${esc(c?c.nasc:"")}"><label for="clT">Telefone / WhatsApp</label><input id="clT" type="tel" required value="${esc(c?c.tel:"")}">
+ <label class="chk"><input type="checkbox" id="clP" ${!c||c.promo!==false?"checked":""}><span>Aceita receber promoções pelo WhatsApp</span></label>
+ <p class="row"><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></p></form>`);
+ $("fCl").onsubmit=e=>{e.preventDefault();const tel=normTel($("clT").value);if(tel.length<9)return toast("Telefone inválido.");
+  const o=D.clientes.find(x=>x.tel===tel&&x!==c);if(o)return toast("Já existe um cliente com este telefone: "+cliNome(o));
+  const d={nome:$("clN").value.trim(),sobrenome:$("clS").value.trim(),nasc:$("clD").value,tel,promo:$("clP").checked};
+  if(c)Object.assign(c,d);else D.clientes.push({id:newId(),...d,criado:Date.now(),origem:"Loja",pedidos:[]});save();closeModal();renderAdmin();toast("Cliente guardado.")}}
 
 /* ---------- arranque ---------- */
 if(document.documentElement.dataset.app==="loja"||(!document.documentElement.dataset.app&&!["caixa","admin","stock"].includes(location.hash.slice(1))))$("splash").classList.remove("hid");
