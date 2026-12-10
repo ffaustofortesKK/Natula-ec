@@ -177,6 +177,10 @@ textarea{min-height:90px}
 .fgrid .auto input,.fgrid .auto select,.fgrid .auto textarea{background:light-dark(#fff6d6,#3a3218);border-color:var(--gold)}
 .doclist{display:flex;flex-direction:column;gap:6px;margin-top:8px}.doci{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .doci .ic{font-size:22px}.doci .t{flex:1;min-width:160px}.doci .t span{display:block;font-size:13px;color:var(--mute)}
+.bdg{display:inline-block;background:var(--red);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;line-height:20px;margin-left:6px;vertical-align:1px;animation:bdg 1.4s ease-in-out infinite}
+@keyframes bdg{50%{transform:scale(1.15);box-shadow:0 0 0 5px light-dark(#e5393530,#ff8a8040)}}@media (prefers-reduced-motion:reduce){.bdg{animation:none}}
+.tabs button.novo{border-color:var(--red);box-shadow:0 0 0 2px light-dark(#e5393533,#ff8a8040)}
+.msgn{background:light-dark(#fff1f0,#3a1d1d);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px!important}
 .red{color:var(--red)}.grn{color:var(--ok)}
 </style>
 <section id="splash" class="hid">
@@ -698,14 +702,14 @@ function renderAdmin(){
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
- <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}${k==="clientes"&&anivBreve().length?" 🎂":""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}${ST?"":anivAlerta()}<div id="adBody"></div>`;
+ <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}${k==="msgs"&&msgsNovas().length?" novo":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}${k==="clientes"&&anivBreve().length?" 🎂":""}${k==="msgs"&&msgsNovas().length?`<span class="bdg">${msgsNovas().length}</span>`:""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}${ST?"":anivAlerta()}<div id="adBody"></div>`;
  $("adOut").onclick=()=>{adm=false;if(FB.on)FB.f.signOut(FB.auth);renderAdmin()};
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
  const body=$("adBody");body.onclick=null;
  if(!ST){const al=$("anivAl");if(al)al.onclick=e=>{const b=e.target.closest("[data-pb]");if(b)parabens(D.clientes.find(c=>c.id===b.dataset.pb));if(e.target.closest("[data-vc]")){admTab="clientes";renderAdmin()}};
   const hj=new Date().toDateString();if(anivBreve().length&&window._anivAv!==hj){window._anivAv=hj;toast("🎂 Há clientes a fazer anos: veja o aviso no topo.")}
   if(filaPend()&&window._filaAv!==hj){window._filaAv=hj;setTimeout(()=>toast("⏸️ Há um envio de mensagens por terminar em Clientes e aniversários."),1500)}
-  setTimeout(anivAuto,1200)}
+  setTimeout(anivAuto,1200);msgsAvisar()}
  ({conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
@@ -1329,8 +1333,28 @@ function aPerfil(el){
   if(a!==D.loja.adminPass)return toast("A senha atual está errada.");
   D.loja.adminPass=n;save();ok()};
 }
+/* mensagens novas: contador no separador, aviso, som e marcação até serem vistas */
+const MVK="natulaMsgVisto";
+const msgVisto=()=>+(localStorage.getItem(MVK)||0);
+const msgsReais=()=>D.msgs.filter(m=>!String(m.msg||"").startsWith("#CADASTRO"));
+const msgsNovas=()=>{const v=msgVisto();return msgsReais().filter(m=>(m.ts||0)>v)};
+let msgsAntes=null;
+function somAviso(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=new A(),t=c.currentTime;[880,1320].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,t+i*.18);g.gain.exponentialRampToValueAtTime(.25,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+.16);o.start(t+i*.18);o.stop(t+i*.18+.18)});setTimeout(()=>c.close(),800)}catch(e){}}
+function msgsAvisar(){
+ const nv=msgsNovas(),n=nv.length;document.title=(n?`(${n}) `:"")+document.title.replace(/^\(\d+\) /,"");
+ if(msgsAntes===null){msgsAntes=n;if(n&&admTab!=="msgs")setTimeout(()=>toast(`📩 Tem ${n} mensagem${n>1?"s":""} nova${n>1?"s":""} em Mensagens.`),900);return}
+ if(n>msgsAntes&&admTab!=="msgs"){const m=nv.reduce((a,b)=>(b.ts||0)>(a.ts||0)?b:a);const ped=/^PEDIDO/.test(m.msg||"");
+  toast(`📩 ${ped?"Novo pedido":"Nova mensagem"} de ${m.nome||"cliente"}: abra Mensagens.`);somAviso();
+  try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}
+  try{if(window.Notification&&Notification.permission==="granted")new Notification("Natula-ec · "+(ped?"Novo pedido":"Nova mensagem"),{body:(m.nome||"")+": "+String(m.msg||"").slice(0,120)})}catch(e){}}
+ msgsAntes=n}
 function aMsgs(el){
- el.innerHTML=`<div class="panel"><h3>Mensagens dos clientes</h3>${D.msgs.length?D.msgs.map((m,i)=>String(m.msg||"").startsWith("#CADASTRO")?"":`<div style="border-bottom:1px solid var(--line);padding:10px 0"><b>${esc(m.nome)}</b> · ${esc(m.tel)} <span class="note">· ${dt(m.ts)}</span><p style="margin:4px 0;white-space:pre-line">${esc(m.msg)}</p><button class="dang" data-i="${i}">Apagar</button></div>`).join(""):'<p class="note">Sem mensagens.</p>'}</div>`;
+ const v=msgVisto(),l=msgsReais(),nv=l.filter(m=>(m.ts||0)>v).length;
+ el.innerHTML=`<div class="panel"><div class="who"><h3 style="margin:0">Mensagens dos clientes${nv?` <span class="bdg">${nv} nova${nv>1?"s":""}</span>`:""}</h3>${window.Notification&&Notification.permission==="default"?'<button id="ntMsg">🔔 Avisar-me neste computador</button>':""}</div>
+ ${l.length?D.msgs.map((m,i)=>String(m.msg||"").startsWith("#CADASTRO")?"":`<div class="${(m.ts||0)>v?"msgn":""}" style="border-bottom:1px solid var(--line);padding:10px 0;margin-top:8px">${(m.ts||0)>v?'<span class="tag no">Nova</span> ':""}<b>${esc(m.nome)}</b> · ${esc(m.tel)} <span class="note">· ${dt(m.ts)}</span><p style="margin:4px 0;white-space:pre-line">${esc(m.msg)}</p>
+ <span class="row">${normTel(m.tel).length>=9?`<a class="wa sm" href="${esc(waLink(m.tel,"Olá "+String(m.nome||"").split(" ")[0]+"! Obrigado pela sua mensagem à Natula-ec. "))}" target="_blank" rel="noopener">Responder no WhatsApp</a>`:""}<button class="dang" data-i="${i}">Apagar</button></span></div>`).join(""):'<p class="note">Sem mensagens.</p>'}</div>`;
+ const mx=Math.max(v,...l.map(m=>m.ts||0));if(mx>v){try{localStorage.setItem(MVK,String(mx))}catch(e){}msgsAntes=0;document.title=document.title.replace(/^\(\d+\) /,"");const t=$("adTabs")&&$("adTabs").querySelector('[data-a="msgs"]');if(t){t.classList.remove("novo");const b=t.querySelector(".bdg");if(b)b.remove()}}
+ if($("ntMsg"))$("ntMsg").onclick=()=>Notification.requestPermission().then(()=>aMsgs(el));
  el.onclick=e=>{const b=e.target.closest("[data-i]");if(b){D.msgs.splice(+b.dataset.i,1);save();renderAdmin()}};
 }
 function aLoja(el){
