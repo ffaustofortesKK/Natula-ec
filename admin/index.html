@@ -138,6 +138,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <body>
 <style>
 textarea{min-height:90px}
+.help details{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
+.help summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center}
+.help summary::after{content:"+";font-size:20px;color:var(--gold)}.help details[open] summary::after{content:"−"}
+.help ol{margin:0;padding:0 16px 14px 38px}.help li{margin:6px 0}.help .dica{margin:0 14px 14px;padding:10px 12px;border-radius:10px;background:light-dark(#fdf3df,#3a2d12);font-size:14px}
+@media(max-width:480px){#net{display:inline-block;font-size:0;max-width:16px}#net::first-letter{font-size:14px}}
+.help .gr{font:600 13px Outfit,sans-serif;color:var(--mute);margin:18px 0 4px}
 .catrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .catico{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:radial-gradient(circle,#fff,color-mix(in srgb,var(--c) 30%,#fff))}.catico img{width:38px;height:38px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px}
@@ -174,6 +180,7 @@ textarea{min-height:90px}
   <div class="logo" aria-hidden="true">N</div><b id="hTitle">Natula-ec</b>
   <span id="net" style="font-size:13px;color:#ddd"></span>
   <button id="btnCart" aria-label="Abrir carrinho"><span class="lbl">Carrinho</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-left:4px"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L22 7H6"/></svg><b id="cartN">0</b></button>
+  <button id="btnHelp" aria-label="Ajuda">?<span class="lbl"> Ajuda</span></button>
   <button id="btnMenu" aria-label="Abrir menu">☰<span class="lbl"> Menu</span></button>
 </header>
 
@@ -397,7 +404,7 @@ function route(){
  const H=location.hash.slice(1);MODE=APP||(["caixa","admin","stock"].includes(H)?H:"");
  document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":MODE==="stock"?"Natula-ec · Stock":"Natula-ec";
  $("hTitle").textContent=document.title;
- $("btnMenu").classList.toggle("hid",MODE!=="");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
+ $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
  ["loja","contacto","carrinho","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
  if(MODE===""){renderNav();renderShop();renderContact();renderCart();show(VIEW,true)}
  else{$("splash").classList.add("hid");$("v-"+(MODE==="stock"?"admin":MODE)).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
@@ -414,9 +421,9 @@ $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hid
 function renderNav(){
  $("nav").innerHTML=`<h3>Menu</h3><small>Categorias</small>
  <button data-c="Todos">Todos os produtos</button>${CATS().map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}
- <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button>`;
+ <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button><button data-help="1">Ajuda: como comprar</button>`;
 }
-$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.help){$("drawer").classList.add("hid");return ajuda()}if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
 function renderShop(){
  $("chips").innerHTML=["Todos",...CATS()].map(c=>`<button data-c="${esc(c)}" class="${c===cat?"on":""}">${esc(c)}</button>`).join("");
  const q=$("q").value.trim().toLowerCase();
@@ -739,6 +746,45 @@ function aStock(el){
   if(b.dataset.d){const p=D.prods.find(x=>x.id==b.dataset.d);motivoBox("Apagar produto",`<p><b>${esc(p.nome)}</b> sai do catálogo e fica em Anulações e exclusões, onde pode ser reposto.</p>`,m=>{
    D.prods=D.prods.filter(x=>x!==p);D.excl.unshift({...p,exclTs:Date.now(),motivo:m});save();renderAdmin();toast("Produto apagado e registado.")})}};
 }
+/* ---------- AJUDA: guias passo a passo ---------- */
+const AJ={
+ loja:[["Como comprar",["Carregue em <b>Iniciar</b> para ver a montra.","Use as categorias no topo, ou <b>☰ Menu</b>, para filtrar; ou escreva em <b>Procurar produto</b>.","No produto que quer, carregue no cesto <b>Adicionar ao carrinho</b>. Repita para juntar mais.","Carregue em <b>Ver carrinho</b> (barra em baixo) ou no ícone do carrinho no topo.","No carrinho, ajuste as quantidades com <b>−</b> e <b>+</b>, ou <b>Excluir</b> o que não quer.","Preencha o seu nome, telefone, entrega e forma de pagamento.","Carregue em <b>Pagar e enviar pedido pelo WhatsApp</b> e depois em <b>Abrir WhatsApp</b>. Envie a mensagem.","A loja responde no WhatsApp para confirmar a disponibilidade e o pagamento."],"O pedido só fica confirmado quando a loja responder."],
+  ["Falar com a loja",["Abra <b>☰ Menu › Contacto</b>.","Veja o telefone, a morada e o horário, ou escreva uma mensagem no formulário e carregue em <b>Enviar mensagem</b>."]]],
+ caixa:[["Ligar este aparelho (só a primeira vez)",["Abra a app ou o link do Caixa.","Escreva o email da conta da loja (<b>caixa@natula-ec.ao</b>) e a senha dessa conta.","Carregue em <b>Ligar aparelho</b>. O aparelho fica ligado; não é preciso repetir."],"Quem tem a senha da conta da loja é o administrador."],
+  ["Entrar no caixa (cada colaborador)",["Escreva o seu <b>primeiro e último nome</b>, como está na ficha (ex.: Ana Domingos).","Escreva a sua senha e carregue em <b>Entrar</b>.","<b>Primeira vez?</b> Deixe a senha vazia, carregue em Entrar e crie a sua senha (2 vezes igual)."],"Esqueceu a senha? Peça ao administrador para fazer <b>Restaurar password</b>; depois cria uma nova."],
+  ["Abrir a caixa",["Depois de entrar, escreva o <b>fundo de caixa inicial</b> (dinheiro que está na gaveta).","Carregue em <b>Abrir caixa agora</b>. A hora fica registada para o administrador."]],
+  ["Fazer uma venda",["Procure o produto na lista (pode escrever o nome em <b>Procurar</b>).","Carregue em <b>+ Adicionar</b>. Para mais unidades, carregue outra vez ou no <b>+</b> da venda em curso.","Escolha a forma de <b>Pagamento</b> (Dinheiro, Multicaixa ou Transferência).","Carregue em <b>Finalizar venda</b>. Aparece o recibo e o stock baixa sozinho."]],
+  ["Tirar um produto da venda (excluir)",["Na venda em curso, carregue em <b>Excluir</b> no produto.","Escolha a quantidade e escreva o <b>motivo</b> (obrigatório).","Carregue em <b>Confirmar</b>. Fica registado para o administrador."]],
+  ["Anular uma venda já feita",["Em baixo, em <b>Vendas desta caixa</b>, carregue em <b>Anular venda</b>.","Escreva o motivo e confirme. Os produtos voltam ao stock."],"Só se anulam vendas da caixa que está aberta."],
+  ["Fechar a caixa",["Carregue em <b>Fechar caixa</b> (barra de cima).","Veja o resumo: vendas, total e dinheiro esperado na gaveta.","Conte o dinheiro da gaveta e escreva o valor.","Carregue em <b>Fechar caixa agora</b>. A diferença (falta ou sobra) fica registada."],"Pode carregar em <b>Sair</b> sem fechar: a caixa continua aberta no seu nome."],
+  ["Marcar entrada e saída (ponto)",["Abra o separador <b>Ponto (entrada / saída)</b>.","Escreva o seu primeiro e último nome e a senha.","Carregue em <b>Registar</b>. O programa alterna sozinho entre Entrada e Saída."]]],
+ admin:[["Entrar na administração",["Abra a app ou o link da Administração.","Escreva <b>admin@natula-ec.ao</b> e a sua senha e carregue em <b>Entrar</b>.","Para mudar a senha: separador <b>O meu perfil</b>."],"Esqueceu a senha? No Firebase › Authentication, apague a conta admin e crie-a outra vez com o mesmo email."],
+  ["Ver as vendas do dia e as caixas",["Separador <b>Caixas e funcionários</b>: total de hoje, quem abriu e fechou a caixa e a que horas, vendas por funcionário.","Em <b>Histórico de caixas</b> vê o fundo, o dinheiro contado e a diferença de cada caixa."]],
+  ["Tirar o balanço",["Abra o separador <b>Balanço</b>.","Escolha o período: Hoje, Esta semana, Este mês… ou <b>De data a data</b> (escolha as datas e carregue em Ver).","Veja totais por pagamento, funcionário, categoria e produtos mais vendidos.","Carregue em <b>Exportar para Excel</b> para guardar, ou em <b>Imprimir</b>."]],
+  ["Ver anulações e exclusões",["Separador <b>Anulações e exclusões</b>: cada produto excluído ou venda anulada, com quem, quando e o motivo.","Em baixo estão os produtos apagados do catálogo; pode <b>Repor</b>."]]],
+ stock:[["Adicionar um produto",["Separador <b>Stock / Produtos</b> › <b>+ Novo produto</b>.","Escreva o nome, escolha a categoria, o preço, o stock inicial e o stock mínimo (aviso de 'últimas unidades').","Carregue em <b>Guardar</b>. Aparece logo na montra dos clientes."]],
+  ["Importar produtos de uma planilha Excel",["Separador <b>Stock / Produtos</b> › <b>Importar do Excel</b>.","Se precisar, carregue em <b>Descarregar modelo Excel</b> e preencha: Nome, Categoria, Preço, Quantidade, Stock mínimo.","Carregue em <b>Escolher o ficheiro</b> e escolha a planilha (.xlsx ou .csv).","Veja a pré-visualização: produtos <b>Novos</b>, a <b>Atualizar</b> e linhas com <b>Erro</b>.","Escolha o que fazer com os que já existem (somar, substituir ou ignorar) e se cria as categorias novas.","Carregue em <b>Registar … produto(s) no programa</b>."],"As linhas com erro ficam de fora. Corrija-as na planilha e importe outra vez."],
+  ["Editar ou apagar um produto",["No separador <b>Stock / Produtos</b>, carregue em <b>Editar</b> para mudar nome, categoria, preço ou mínimo.","Para apagar, carregue em <b>Apagar</b> e escreva o motivo. Pode repor depois em Anulações e exclusões."],"Para mudar a quantidade use o <b>Armazém</b>, assim fica registado."],
+  ["Dar entrada ou saída no armazém",["Separador <b>Armazém</b>.","Escolha o produto, o tipo (<b>Entrada</b> ou <b>Saída</b>), a quantidade e o motivo (ex.: fornecedor, avaria).","Carregue em <b>Registar</b>. O stock muda e fica no histórico."]],
+  ["Gerir categorias",["Separador <b>Categorias</b>.","<b>+ Nova categoria</b>: nome, ícone 3D e cor. <b>Editar</b> muda o nome (os produtos acompanham).","<b>Apagar</b>: se tiver produtos, escolha para onde os mover.","Use as setas <b>↑ ↓</b> para mudar a ordem na montra."]]],
+ admin2:[["Cadastrar um colaborador",["Separador <b>Recursos humanos</b> › <b>+ Cadastrar colaborador</b>.","Preencha a ficha (nome completo, BI, telefone, cargo, contrato…). O nº mecanográfico é automático.","Carregue em <b>Cadastrar</b>. O colaborador entra no caixa com o primeiro e o último nome e cria a senha no primeiro acesso."]],
+  ["Restaurar a senha ou anular um colaborador",["Em <b>Recursos humanos</b>, carregue em <b>Ver perfil</b> do colaborador.","<b>Restaurar password</b>: no próximo acesso ele cria uma senha nova.","<b>Anular colaborador</b>: escreva o motivo; deixa de entrar no caixa e no ponto (o histórico fica)."]],
+  ["Mensagens e pedidos dos clientes",["Separador <b>Mensagens</b>: mensagens do Contacto e pedidos feitos pelo carrinho (com a lista e o total)."]],
+  ["Dados da loja e WhatsApp",["Separador <b>Loja</b>: telefone, email, morada e o <b>WhatsApp que recebe os pedidos</b>.","Carregue em <b>Guardar</b>."]],
+  ["Instalar as apps",["<b>Android e PC:</b> descarregue em github.com/ffaustofortesKK/natula-ec-ap › Releases.","<b>iPhone:</b> abra o link no Safari › Partilhar › Adicionar ao ecrã principal."]]]
+};
+function ajuda(){
+ const sec=(t,lst)=>`<p class="gr">${t}</p>`+lst.map(([tit,passos,dica],i)=>`<details${i===0&&t?"":""}><summary>${tit}</summary><ol>${passos.map(x=>`<li>${x}</li>`).join("")}</ol>${dica?`<p class="dica">${dica}</p>`:""}</details>`).join("");
+ let h;
+ if(MODE==="caixa")h=sec("Caixa",AJ.caixa);
+ else if(MODE==="stock")h=sec("Stock e produtos",AJ.stock);
+ else if(MODE==="admin")h=sec("Administração",AJ.admin)+sec("Stock e produtos",AJ.stock)+sec("Equipa, clientes e loja",AJ.admin2)+sec("Caixa (para explicar aos colaboradores)",AJ.caixa);
+ else h=sec("Comprar na Natula-ec",AJ.loja);
+ modal(`<div class="help"><div class="who"><h3 style="margin:0">Ajuda · passo a passo</h3><button data-close>Fechar</button></div>
+ <p class="note">Toque num tema para ver os passos.</p>${h}
+ <p class="note" style="margin-top:14px">Precisa de mais ajuda? Ligue para a loja: ${esc(D.loja.tel||"")}.</p></div>`,true);
+ const d=$("modalBox").querySelector("details");if(d)d.open=true}
+$("btnHelp").onclick=ajuda;
 /* ---------- importar produtos de Excel (.xlsx) ou CSV, sem bibliotecas externas ---------- */
 const u16=(b,o)=>b[o]|b[o+1]<<8,u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
 async function unzip(buf){
