@@ -65,7 +65,10 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px) 6
 /* drawer */
 #drawer{position:fixed;inset:0;z-index:40;background:rgba(10,4,9,.55)}
 #drawer nav{position:absolute;top:0;bottom:0;left:0;width:min(320px,86vw);background:var(--card);padding:22px;overflow:auto;display:flex;flex-direction:column;gap:6px}
-#drawer nav button{text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#drawer nav button{text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;display:flex;align-items:center;gap:12px}
+#drawer nav button em{margin-left:auto;font-style:normal;font-size:13px;color:var(--mute)}#drawer nav button.on{background:light-dark(#f6efe4,#2b1b27);font-weight:600}
+.ni{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:radial-gradient(circle,#fff,color-mix(in srgb,var(--c) 28%,#fff))}.ni img{width:28px;height:28px}
+.chips button{display:inline-flex;align-items:center;gap:6px}.chips button img{width:22px;height:22px}
 #drawer nav small{color:var(--mute);margin-top:14px}
 /* shop */
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
@@ -138,6 +141,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <body>
 <style>
 textarea{min-height:90px}
+.pic.hasfoto{background:#fff}.pic img.foto{width:100%;height:100%;object-fit:cover;display:block}
+.th{flex:none;width:40px;height:40px;border-radius:8px;object-fit:cover;display:inline-grid;place-items:center;background:radial-gradient(circle,#fff,color-mix(in srgb,var(--c) 28%,#fff))}.th0 img{width:28px;height:28px}
+.pn{display:inline-flex;align-items:center;gap:10px}
+.fotobox{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.fotoprev{width:120px;height:120px;border-radius:12px;border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;text-align:center;padding:4px}
+.fotoprev img{width:100%;height:100%;object-fit:cover}.fotobt{display:flex;flex-direction:column;gap:8px;flex:1 1 180px}.fotobt button{width:max-content}
+.btnlike{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--gold);color:#22141f;font-weight:600;font-size:16px;cursor:pointer;margin:0;width:max-content}
 .help details{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
 .help summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center}
 .help summary::after{content:"+";font-size:20px;color:var(--gold)}.help details[open] summary::after{content:"−"}
@@ -180,6 +189,7 @@ textarea{min-height:90px}
   <div class="logo" aria-hidden="true">N</div><b id="hTitle">Natula-ec</b>
   <span id="net" style="font-size:13px;color:#ddd"></span>
   <button id="btnCart" aria-label="Abrir carrinho"><span class="lbl">Carrinho</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-left:4px"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L22 7H6"/></svg><b id="cartN">0</b></button>
+  <button id="btnUpd" aria-label="Atualizar o programa" title="Atualizar">↻<span class="lbl"> Atualizar</span></button>
   <button id="btnHelp" aria-label="Ajuda">?<span class="lbl"> Ajuda</span></button>
   <button id="btnMenu" aria-label="Abrir menu">☰<span class="lbl"> Menu</span></button>
 </header>
@@ -265,6 +275,13 @@ const EMO={vestido:["Vestido","Dress/3D/dress_3d.png"],colar:["Colar","Prayer%20
  mochila:["Mochila","Backpack/3D/backpack_3d.png"],coroa:["Coroa","Crown/3D/crown_3d.png"],laco:["Laço","Ribbon/3D/ribbon_3d.png"],
  sacos:["Sacos de compras","Shopping%20bags/3D/shopping_bags_3d.png"]};
 const emoUrl=k=>EMO_BASE+(EMO[k]||EMO.sacos)[1];
+const fotoOk=f=>typeof f==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
+const thumb=p=>fotoOk(p.foto)?`<img class="th" src="${p.foto}" alt="">`:`<span class="th th0" style="--c:${esc(colOf(p.cat))}"><img class="pk" src="${emoUrl(catInfo(p.cat).emo)}" alt="" loading="lazy"></span>`;
+function reduzirFoto(file,max=520){return new Promise((ok,ko)=>{const fr=new FileReader();fr.onerror=()=>ko(new Error("Não foi possível ler a imagem."));
+ fr.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error("O ficheiro não é uma imagem válida."));im.onload=()=>{
+  const k=Math.min(1,max/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);
+  let q=.78,d=cv.toDataURL("image/jpeg",q);while(d.length>110000&&q>.4){q-=.1;d=cv.toDataURL("image/jpeg",q)}ok(d)};im.src=fr.result};fr.readAsDataURL(file)})}
 const BASKET=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 10 9 4M18.5 10 15 4"/><path d="M2.5 10h19l-1.8 8.4a2 2 0 0 1-2 1.6H6.3a2 2 0 0 1-2-1.6Z"/><path d="M9 13.5v3M12 13.5v3M15 13.5v3"/></svg>`;
 const pic=c=>`<img class="emo" src="${emoUrl(catInfo(c).emo)}" alt="" loading="lazy" decoding="async"><span class="fb hid">${icon(c,colOf(c))}</span>`;
 document.addEventListener("error",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("pk")){t.style.visibility="hidden";return}if(t&&t.classList&&t.classList.contains("emo")){t.nextElementSibling&&t.nextElementSibling.classList.remove("hid");t.remove()}},true);
@@ -401,10 +418,10 @@ const tbl=(cls,heads,rows,empty)=>rows.length?`<div class="scroll"><table class=
 /* ---------- rotas: #  (boutique)  ·  #caixa  ·  #admin ---------- */
 let MODE="";const APP=document.documentElement.dataset.app||"";
 function route(){
- const H=location.hash.slice(1);MODE=APP||(["caixa","admin","stock"].includes(H)?H:"");
+ const H=location.hash.slice(1);MODE=APP==="loja"?"":(APP||(["caixa","admin","stock"].includes(H)?H:""));
  document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":MODE==="stock"?"Natula-ec · Stock":"Natula-ec";
  $("hTitle").textContent=document.title;
- $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
+ $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.toggle("hid",MODE==="");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
  ["loja","contacto","carrinho","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
  if(MODE===""){renderNav();renderShop();renderContact();renderCart();show(VIEW,true)}
  else{$("splash").classList.add("hid");$("v-"+(MODE==="stock"?"admin":MODE)).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
@@ -419,20 +436,22 @@ $("btnStart").onclick=()=>{$("splash").classList.add("hid");show("loja")};
 $("btnMenu").onclick=()=>$("drawer").classList.remove("hid");
 $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hid")};
 function renderNav(){
+ const n=c=>D.prods.filter(p=>c==="Todos"||p.cat===c).length;
  $("nav").innerHTML=`<h3>Menu</h3><small>Categorias</small>
- <button data-c="Todos">Todos os produtos</button>${CATS().map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}
- <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button><button data-help="1">Ajuda: como comprar</button>`;
+ <button data-c="Todos" class="${cat==="Todos"?"on":""}"><span class="ni" style="--c:#c9962b"><img class="pk" src="${emoUrl("sacos")}" alt=""></span><span>Todos os produtos</span><em>${n("Todos")}</em></button>
+ ${CATS().map(c=>`<button data-c="${esc(c)}" class="${cat===c?"on":""}"><span class="ni" style="--c:${esc(colOf(c))}"><img class="pk" src="${emoUrl(catInfo(c).emo)}" alt="" loading="lazy"></span><span>${esc(c)}</span><em>${n(c)}</em></button>`).join("")}
+ <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button><button data-help="1">Ajuda: como comprar</button><button data-upd="1">↻ Atualizar a loja</button>`;
 }
-$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.help){$("drawer").classList.add("hid");return ajuda()}if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.upd){$("drawer").classList.add("hid");return atualizar(false)}if(b.dataset.help){$("drawer").classList.add("hid");return ajuda()}if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
 function renderShop(){
- $("chips").innerHTML=["Todos",...CATS()].map(c=>`<button data-c="${esc(c)}" class="${c===cat?"on":""}">${esc(c)}</button>`).join("");
+ $("chips").innerHTML=["Todos",...CATS()].map(c=>`<button data-c="${esc(c)}" class="${c===cat?"on":""}"><img class="pk" src="${emoUrl(c==="Todos"?"sacos":catInfo(c).emo)}" alt="" loading="lazy">${esc(c)}</button>`).join("");
  const q=$("q").value.trim().toLowerCase();
  const list=D.prods.filter(p=>(cat==="Todos"||p.cat===cat)&&p.nome.toLowerCase().includes(q));
- $("grid").innerHTML=list.length?list.map(p=>`<article class="prod"><div class="pic" style="--c:${colOf(p.cat)||"#555"}">${pic(p.cat)}</div>
+ $("grid").innerHTML=list.length?list.map(p=>`<article class="prod"><div class="pic${fotoOk(p.foto)?" hasfoto":""}" style="--c:${colOf(p.cat)||"#555"}">${fotoOk(p.foto)?`<img class="foto" src="${p.foto}" alt="${esc(p.nome)}" loading="lazy">`:pic(p.cat)}</div>
  <div class="b"><span class="cat">${esc(p.cat)}</span><b>${esc(p.nome)}</b><span class="price">${kz(p.preco)}</span>${stockTag(p)}<button class="add" data-buy="${p.id}" ${p.stock<=0?"disabled":""}>${BASKET}<span>${p.stock<=0?"Esgotado":"Adicionar ao carrinho"}</span></button></div></article>`).join("")
  :`<p class="note">${FB.on&&!READY.prods?"A carregar os produtos…":"Nenhum produto encontrado nesta categoria."}</p>`;
 }
-$("chips").onclick=e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;renderShop()}};
+$("chips").onclick=e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;renderShop();renderNav()}};
 $("q").oninput=renderShop;
 
 /* ---------- carrinho do cliente ---------- */
@@ -538,7 +557,7 @@ function renderCaixa(){
  <div class="who"><span>Pode sair sem fechar; a caixa continua aberta em seu nome.</span><button id="cxOut">Sair</button></div>
  <div class="two"><div class="panel"><h3>Produtos</h3><input id="cxQ" placeholder="Procurar…" value="${esc(cq)}">
  <div class="scroll"><table><thead><tr><th>Produto</th><th class="n">Preço</th><th class="n">Stock</th><th></th></tr></thead><tbody id="cxList">
- ${list.map(p=>`<tr><td>${esc(p.nome)}<br><span class="cat">${esc(p.cat)}</span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td>
+ ${list.map(p=>`<tr><td><span class="pn">${thumb(p)}<span>${esc(p.nome)}<br><span class="cat">${esc(p.cat)}</span></span></span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td>
  <td class="n"><button data-add="${p.id}" ${p.stock<=0?"disabled":""}>+ Adicionar</button></td></tr>`).join("")}</tbody></table></div></div>
  <div class="panel cart" id="cxCart"><h3>Venda em curso</h3>${cart.length?`<ul>${cart.map(i=>`<li><span>${esc(i.nome)}<br><span class="cat">${i.qtd} × ${kz(i.preco)}</span></span>
  <span class="qty"><button data-p="${i.id}" aria-label="Mais um">+</button><button class="dang" data-x="${i.id}">Excluir</button></span></li>`).join("")}</ul>`:'<p class="note">Adicione produtos à venda.</p>'}
@@ -737,7 +756,7 @@ function aStock(el){
  <div class="kpi"><b>${kz(val)}</b><span>valor do stock</span></div><div class="kpi"><b class="${low.length?"red":""}">${low.length}</b><span>com stock baixo</span></div></div>
  <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Produtos por grupo</h3><button id="pImp">Importar do Excel</button><button class="pri" id="pNew">+ Novo produto</button></div>
  ${CATS().map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<h3 style="margin-top:18px;color:${colOf(c)}">${esc(c)} <span class="note">(${ps.length})</span></h3>
- ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr><td>${esc(p.nome)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
+ ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr><td><span class="pn">${thumb(p)}${esc(p.nome)}</span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
  <td class="n"><button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}`}).join("")}
  ${(()=>{const o=D.prods.filter(p=>!CATS().includes(p.cat));return o.length?`<h3 style="margin-top:18px" class="red">Sem categoria válida (${o.length})</h3><p class="note">Edite estes produtos e escolha uma categoria.</p>${tbl("stack",["Produto","Categoria antiga","#Stock",""],o.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${p.stock}</td><td class="n"><button data-e="${p.id}">Editar</button></td></tr>`),"")}`:""})()}</div>`;
  $("pNew").onclick=()=>prodForm();$("pImp").onclick=()=>impDialog();
@@ -771,7 +790,8 @@ const AJ={
   ["Restaurar a senha ou anular um colaborador",["Em <b>Recursos humanos</b>, carregue em <b>Ver perfil</b> do colaborador.","<b>Restaurar password</b>: no próximo acesso ele cria uma senha nova.","<b>Anular colaborador</b>: escreva o motivo; deixa de entrar no caixa e no ponto (o histórico fica)."]],
   ["Mensagens e pedidos dos clientes",["Separador <b>Mensagens</b>: mensagens do Contacto e pedidos feitos pelo carrinho (com a lista e o total)."]],
   ["Dados da loja e WhatsApp",["Separador <b>Loja</b>: telefone, email, morada e o <b>WhatsApp que recebe os pedidos</b>.","Carregue em <b>Guardar</b>."]],
-  ["Instalar as apps",["<b>Android e PC:</b> descarregue em github.com/ffaustofortesKK/natula-ec-ap › Releases.","<b>iPhone:</b> abra o link no Safari › Partilhar › Adicionar ao ecrã principal."]]]
+  ["Instalar as apps",["<b>Android e PC:</b> descarregue em github.com/ffaustofortesKK/natula-ec-ap › Releases.","<b>iPhone:</b> abra o link no Safari › Partilhar › Adicionar ao ecrã principal.","<b>Clientes:</b> partilhe o link da loja https://ffaustoforteskk.github.io/Natula-ec/loja/ (ou a app Natula-ec Loja)."]],
+  ["Atualizar o programa",["Carregue no botão <b>↻ Atualizar</b> no topo.","O programa recarrega com a versão mais recente.","Nas apps Android e PC, se houver uma app nova, aparece o aviso: carregue em <b>Descarregar a app nova</b> e instale <b>por cima</b> (não precisa de apagar)."],"As apps também verificam sozinhas, de 6 em 6 horas."]]
 };
 function ajuda(){
  const sec=(t,lst)=>`<p class="gr">${t}</p>`+lst.map(([tit,passos,dica],i)=>`<details${i===0&&t?"":""}><summary>${tit}</summary><ol>${passos.map(x=>`<li>${x}</li>`).join("")}</ol>${dica?`<p class="dica">${dica}</p>`:""}</details>`).join("");
@@ -785,6 +805,39 @@ function ajuda(){
  <p class="note" style="margin-top:14px">Precisa de mais ajuda? Ligue para a loja: ${esc(D.loja.tel||"")}.</p></div>`,true);
  const d=$("modalBox").querySelector("details");if(d)d.open=true}
 $("btnHelp").onclick=ajuda;
+/* ---------- ATUALIZAR: conteúdo do site e, nas apps, a versão instalada ---------- */
+const UA=navigator.userAgent,VM=UA.match(/NatulaEc(?:App|Desktop)\/(\d+)\.(\d+)\.(\d+)/);
+const NA_APP=/NatulaEcApp\//.test(UA)||!!window.NatulaAndroid,NA_PC=/NatulaEcDesktop\//.test(UA);
+const APP_VER=VM?+VM[3]:(NA_APP?0:null);
+const RELS="https://github.com/ffaustofortesKK/natula-ec-ap/releases/latest";
+async function refrescar(){
+ toast("A atualizar o programa…");
+ try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.update().catch(()=>{})}}catch(e){}
+ try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+ try{await fetch(location.href.split("#")[0],{cache:"reload"})}catch(e){}
+ try{localStorage.setItem("natulaAtualizado",String(Date.now()))}catch(e){}
+ location.reload()}
+async function atualizar(silencioso){
+ if(APP_VER!==null&&(NA_APP||NA_PC)){
+  try{const r=await fetch("https://api.github.com/repos/ffaustofortesKK/natula-ec-ap/releases/latest",{cache:"no-store"});
+   const d=await r.json(),nova=+String(d.tag_name||"").split(".").pop();
+   const tipo=APP||(MODE||"loja"),nomes={caixa:"Caixa",admin:"Admin",stock:"Stock",loja:"Loja"};
+   const fich=`Natula-ec-${nomes[tipo]||"Admin"}${NA_PC?"-Setup.exe":".apk"}`;
+   if(nova>APP_VER&&(d.assets||[]).some(a=>a.name===fich)){
+    modal(`<h3>Há uma versão nova da app</h3><p>Versão <b>1.0.${nova}</b> (tem a ${APP_VER?"1.0."+APP_VER:"primeira versão"}).</p>
+    <ol><li>Carregue em <b>Descarregar a app nova</b>.</li><li>Abra o ficheiro descarregado e carregue em <b>${NA_PC?"Seguinte / Instalar":"Instalar"}</b>.</li>
+    <li><b>Não precisa de apagar a app antiga:</b> a nova instala-se por cima e mantém os dados e a sessão.</li></ol>
+    <p class="row"><a class="wa" style="background:var(--gold);color:#22141f" href="${RELS}/download/${fich}" target="_blank" rel="noopener">Descarregar a app nova</a>
+    <button type="button" id="updSo">Só atualizar o conteúdo</button><button type="button" data-close>Mais tarde</button></p>`);
+    $("updSo").onclick=()=>{closeModal();refrescar()};return}
+  }catch(e){if(silencioso)return}
+  if(silencioso)return;
+ }
+ if(silencioso)return;
+ refrescar()}
+$("btnUpd").onclick=()=>atualizar(false);
+try{if(localStorage.getItem("natulaAtualizado")&&Date.now()-+localStorage.getItem("natulaAtualizado")<15000){localStorage.removeItem("natulaAtualizado");setTimeout(()=>toast("Programa atualizado para a versão mais recente."),600)}}catch(e){}
+try{const k="natulaVerifApp",t=+localStorage.getItem(k)||0;if((NA_APP||NA_PC)&&Date.now()-t>6*3600e3){localStorage.setItem(k,String(Date.now()));setTimeout(()=>atualizar(true),4000)}}catch(e){}
 /* ---------- importar produtos de Excel (.xlsx) ou CSV, sem bibliotecas externas ---------- */
 const u16=(b,o)=>b[o]|b[o+1]<<8,u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
 async function unzip(buf){
@@ -957,9 +1010,16 @@ function prodForm(p){
  <div class="row"><div><label for="pPr">Preço (Kz)</label><input id="pPr" type="number" min="0" required value="${esc(p.preco)}"></div>
  ${n?`<div><label for="pS">Stock inicial</label><input id="pS" type="number" min="0" value="0"></div>`:""}
  <div><label for="pM">Stock mínimo</label><input id="pM" type="number" min="0" value="${esc(p.min)}"></div></div>
+ <label>Foto do produto</label><div class="fotobox"><div id="pFv" class="fotoprev"></div>
+ <div class="fotobt"><label class="btnlike" for="pF">${fotoOk(p.foto)?"Trocar foto":"Escolher foto"}</label><input id="pF" type="file" accept="image/*" class="hid">
+ <button type="button" id="pFx" class="dang">Remover foto</button><span class="note">Foto quadrada e com boa luz fica melhor. É reduzida automaticamente.</span></div></div>
  <p class="note">${n?"":"Para alterar a quantidade use o Armazém (entrada / saída)."}</p>
- <p class="row"><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></p></form>`);
- $("fP").onsubmit=e=>{e.preventDefault();const o={nome:$("pN").value.trim(),cat:$("pC").value,preco:+$("pPr").value,min:+$("pM").value};
+ <p class="row"><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></p></form>`,true);
+ let foto=fotoOk(p.foto)?p.foto:"";
+ const vf=()=>{$("pFv").innerHTML=foto?`<img src="${foto}" alt="">`:`<span class="note">Sem foto: aparece o ícone da categoria.</span>`;$("pFx").classList.toggle("hid",!foto)};vf();
+ $("pF").onchange=async()=>{const f=$("pF").files[0];if(!f)return;try{$("pFv").innerHTML='<span class="note">A preparar a foto…</span>';foto=await reduzirFoto(f);vf()}catch(err){toast(err.message);vf()}};
+ $("pFx").onclick=()=>{foto="";vf()};
+ $("fP").onsubmit=e=>{e.preventDefault();const o={nome:$("pN").value.trim(),cat:$("pC").value,preco:+$("pPr").value,min:+$("pM").value,foto};
   if(n){const s=+$("pS").value||0;D.prods.push({id:D.nextId++,...o,stock:s});if(s)D.movs.unshift({ts:Date.now(),tipo:"Entrada",prod:o.nome,qtd:s,motivo:"Stock inicial",por:"Administrador"})}
   else Object.assign(p,o);save();closeModal();renderAdmin();toast("Produto guardado.")};
 }
@@ -1068,7 +1128,7 @@ function aLoja(el){
 }
 
 /* ---------- arranque ---------- */
-if(!document.documentElement.dataset.app&&!["caixa","admin","stock"].includes(location.hash.slice(1)))$("splash").classList.remove("hid");
+if(document.documentElement.dataset.app==="loja"||(!document.documentElement.dataset.app&&!["caixa","admin","stock"].includes(location.hash.slice(1))))$("splash").classList.remove("hid");
 route();
 initFB();
 }

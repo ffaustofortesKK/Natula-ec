@@ -11,6 +11,7 @@ APPS = {
     "caixa": {"nome": "Natula-ec Caixa", "curto": "Caixa", "rotulo": "CAIXA", "cor": "#3b1631"},
     "admin": {"nome": "Natula-ec Administrador", "curto": "Admin", "rotulo": "ADMIN", "cor": "#5c3317"},
     "stock": {"nome": "Natula-ec Stock", "curto": "Stock", "rotulo": "STOCK", "cor": "#2d6a2f"},
+    "loja": {"nome": "Natula-ec Loja", "curto": "Natula-ec", "rotulo": "LOJA", "cor": "#7b2d5c"},
 }
 OURO = (243, 210, 122)
 FONTE = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
