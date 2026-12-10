@@ -142,7 +142,9 @@ textarea{min-height:90px}
 .help summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center}
 .help summary::after{content:"+";font-size:20px;color:var(--gold)}.help details[open] summary::after{content:"−"}
 .help ol{margin:0;padding:0 16px 14px 38px}.help li{margin:6px 0}.help .dica{margin:0 14px 14px;padding:10px 12px;border-radius:10px;background:light-dark(#fdf3df,#3a2d12);font-size:14px}
-@media(max-width:480px){#net{display:inline-block;font-size:0;max-width:16px}#net::first-letter{font-size:14px}}
+@media(max-width:480px){#net{display:inline-block;width:14px;height:18px;overflow:hidden;white-space:nowrap;flex:none}header #btnUpd .lbl{display:inline}}
+#btnUpd{background:var(--gold);color:#22141f;border-color:var(--gold);font-weight:600}
+.updp .row{margin-top:8px}.updp .v{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}.updp .v span{color:var(--mute)}
 .help .gr{font:600 13px Outfit,sans-serif;color:var(--mute);margin:18px 0 4px}
 .catrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .catico{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:radial-gradient(circle,#fff,color-mix(in srgb,var(--c) 30%,#fff))}.catico img{width:38px;height:38px}
@@ -246,6 +248,7 @@ textarea{min-height:90px}
         <p><button class="pri">Enviar mensagem</button></p>
       </form>
     </div>
+    <div id="updLoja" style="margin-top:16px"></div>
   </section>
 
   <section id="v-caixa" class="hid"></section>
@@ -432,9 +435,9 @@ function route(){
  const H=location.hash.slice(1);MODE=APP==="loja"?"":(APP||(["caixa","admin","stock"].includes(H)?H:""));
  document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":MODE==="stock"?"Natula-ec · Stock":"Natula-ec";
  $("hTitle").textContent=document.title;
- $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.toggle("hid",MODE==="");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
+ $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.remove("hid");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
  ["loja","contacto","carrinho","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
- if(MODE===""){renderNav();renderShop();renderContact();renderCart();if(VIEW==="cadastro"&&!$("v-cadastro").dataset.init){$("v-cadastro").dataset.init=1;cadForm()}cliFill();show(VIEW,true)}
+ if(MODE===""){$("updLoja").innerHTML=updPanel();renderNav();renderShop();renderContact();renderCart();if(VIEW==="cadastro"&&!$("v-cadastro").dataset.init){$("v-cadastro").dataset.init=1;cadForm()}cliFill();show(VIEW,true)}
  else{$("splash").classList.add("hid");$("v-"+(MODE==="stock"?"admin":MODE)).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
 }
 window.addEventListener("hashchange",route);
@@ -565,14 +568,14 @@ function renderCaixa(){
  if(!cxU){
   el.innerHTML=`<h2>Caixa</h2>${tabs}<form class="panel" id="fCx" style="max-width:420px"><h3>Entrar no caixa</h3>
   ${nameFields("cx")}<p><button class="pri">Entrar</button></p>
-  <p class="note">No primeiro acesso o sistema pede para criar a sua senha. Esqueceu a senha? Peça ao administrador para a restaurar.</p></form>`;bindTabs();
+  <p class="note">No primeiro acesso o sistema pede para criar a sua senha. Esqueceu a senha? Peça ao administrador para a restaurar.</p></form>${updPanel()}`;bindTabs();
   $("fCx").onsubmit=e=>{e.preventDefault();auth($("cxM").value,$("cxS").value,f=>{cxU=f;cart=[];renderCaixa()})};return}
  const s=openSess(cxU.mec);
  if(!s){
   el.innerHTML=`<h2>Caixa</h2>${tabs}<div class="who"><span>Funcionário: <b>${esc(cxU.nome)}</b> (nº ${esc(cxU.mec)})</span><button id="cxOut">Sair</button></div>
   <form class="panel" id="fAb" style="max-width:420px"><h3>Abrir caixa</h3><p class="note">A hora de abertura fica registada para o administrador.</p>
   <label for="abF">Fundo de caixa inicial (Kz)</label><input id="abF" type="number" min="0" value="0">
-  <p><button class="pri">Abrir caixa agora</button></p></form>`;bindTabs();
+  <p><button class="pri">Abrir caixa agora</button></p></form>${updPanel()}`;bindTabs();
   $("cxOut").onclick=()=>{cxU=null;renderCaixa()};
   $("fAb").onsubmit=e=>{e.preventDefault();D.caixas.unshift({id:D.nextCaixa++,mec:cxU.mec,nome:cxU.nome,abertura:Date.now(),fundo:+$("abF").value||0,fecho:null});save();toast("Caixa aberta às "+hm(Date.now()));renderCaixa()};return}
  const st=stats(s);
@@ -680,7 +683,7 @@ function renderAdmin(){
   $("fAdF").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,$("afE").value.trim(),$("afP").value).catch(()=>toast("Email ou senha incorretos."))};return}}
  if(!adm){el.innerHTML=`<h2>${MODE==="stock"?"Stock":"Administração"}</h2><form class="panel" id="fAd" style="max-width:420px"><h3>Administrador principal</h3>
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
-</form>`;
+</form>${updPanel()}`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
  const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
@@ -872,6 +875,18 @@ async function atualizar(silencioso){
  if(silencioso)return;
  refrescar()}
 $("btnUpd").onclick=()=>atualizar(false);
+let ULT=null;
+function updPanel(){
+ const inst=NA_APP?`App Android ${APP_VER?"1.0."+APP_VER:"(primeira versão)"}`:NA_PC?`Programa do PC ${APP_VER?"1.0."+APP_VER:""}`:"Site / app do ecrã inicial";
+ setTimeout(updCheck,50);
+ return `<div class="panel updp" style="max-width:520px"><h3>↻ Atualização do programa</h3>
+ <div class="v"><span>Instalado neste aparelho</span><b>${esc(inst)}</b><span>Última versão</span><b class="updUlt">${ULT?"1.0."+ULT:"a verificar…"}</b></div>
+ <p class="note">Carregue no botão para receber as últimas novidades. ${NA_APP||NA_PC?"Se houver uma app nova, aparece o link para a instalar por cima (não precisa de apagar a antiga).":"O conteúdo é atualizado e o programa recarrega."}</p>
+ <p class="row"><button class="pri" data-updnow="1">↻ Verificar e atualizar agora</button></p></div>`}
+async function updCheck(){
+ if(ULT===null){try{const d=await(await fetch("https://api.github.com/repos/ffaustofortesKK/natula-ec-ap/releases/latest",{cache:"no-store"})).json();ULT=+String(d.tag_name||"").split(".").pop()||0}catch(e){ULT=0}}
+ document.querySelectorAll(".updUlt").forEach(b=>{b.textContent=ULT?"1.0."+ULT+(APP_VER!==null&&(NA_APP||NA_PC)?(ULT>APP_VER?" · há uma versão nova!":" · está atualizado"):""):"sem ligação para verificar"})}
+document.addEventListener("click",e=>{if(e.target.closest("[data-updnow]"))atualizar(false)});
 try{if(localStorage.getItem("natulaAtualizado")&&Date.now()-+localStorage.getItem("natulaAtualizado")<15000){localStorage.removeItem("natulaAtualizado");setTimeout(()=>toast("Programa atualizado para a versão mais recente."),600)}}catch(e){}
 try{const k="natulaVerifApp",t=+localStorage.getItem(k)||0;if((NA_APP||NA_PC)&&Date.now()-t>6*3600e3){localStorage.setItem(k,String(Date.now()));setTimeout(()=>atualizar(true),4000)}}catch(e){}
 /* ---------- importar produtos de Excel (.xlsx) ou CSV, sem bibliotecas externas ---------- */
@@ -1120,7 +1135,7 @@ function aRH(el){
  el.onclick=e=>{const b=e.target.closest("[data-pf]");if(b)funcForm(D.funcs.find(x=>x.mec===b.dataset.pf))};
 }
 function aPerfil(el){
- el.innerHTML=`<div class="panel" style="max-width:520px"><h3>O meu perfil</h3>
+ el.innerHTML=updPanel()+`<div class="panel" style="max-width:520px"><h3>O meu perfil</h3>
  <p>Administrador principal${FB.on&&FB.user?`<br><span class="note">Conta: ${esc(FB.user.email)}</span>`:""}</p></div>
  <form class="panel" id="fAP" style="max-width:520px"><h3>Alterar a minha senha</h3>
  <label for="apA">Senha atual</label><input id="apA" type="password" autocomplete="current-password" required>
