@@ -172,6 +172,11 @@ textarea{min-height:90px}
 .aniv b{color:light-dark(#7a4b00,#f3d27a)}.aniv .row{margin-top:8px}
 .wa.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}.wa.ok{background:light-dark(#d9f2e1,#1f3a28);color:var(--ok)}
 .medal{font-size:18px}.climsg{white-space:pre-line;background:light-dark(#f6f1ea,#221a20);border-radius:10px;padding:10px;font-size:14px}
+.docbox{border:1.5px dashed var(--gold);border-radius:14px;padding:14px 16px;margin:0 0 16px;background:light-dark(#fffaf0,#2a2018)}
+.docbox h4{margin:0 0 4px;font-size:16px}.docst{margin-top:8px;font-size:14px}.docst progress{width:100%;height:8px}
+.fgrid .auto input,.fgrid .auto select,.fgrid .auto textarea{background:light-dark(#fff6d6,#3a3218);border-color:var(--gold)}
+.doclist{display:flex;flex-direction:column;gap:6px;margin-top:8px}.doci{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.doci .ic{font-size:22px}.doci .t{flex:1;min-width:160px}.doci .t span{display:block;font-size:13px;color:var(--mute)}
 .red{color:var(--red)}.grn{color:var(--ok)}
 </style>
 <section id="splash" class="hid">
@@ -325,6 +330,7 @@ const FB={on:false,user:null,admin:false,db:null,auth:null,f:null,unsub:[]};
 const COLS={clientes:"clientes",prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
+const privOf=()=>({msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||""});
 const pubOf=()=>({tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function net(t,c){const n=$("net");if(n){n.textContent=t;n.style.color=c}}
@@ -374,6 +380,8 @@ function syncAll(){
   LAST[k]=cur}
  const pub=pubOf();
  if(READY.pub&&stable(pub)!==LASTCFG.pub){LASTCFG.pub=stable(pub);setDoc(doc(FB.db,"config","publico"),pub).catch(err)}
+ const priv=privOf();
+ if(READY.priv&&FB.user&&stable(priv)!==LASTCFG.priv){LASTCFG.priv=stable(priv);setDoc(doc(FB.db,"config","privado"),priv).catch(err)}
  if(READY.cnt){const c={nextId:D.nextId,nextVenda:D.nextVenda,nextCaixa:D.nextCaixa},o=LASTCFG.cnt||{},d={};let ch=false;
   for(const x in c)if(c[x]!==(o[x]||0)){d[x]=increment(c[x]-(o[x]||0));ch=true}
   if(ch){LASTCFG.cnt=c;setDoc(doc(FB.db,"config","contadores"),d,{merge:true}).catch(err)}}
@@ -381,7 +389,7 @@ function syncAll(){
 function listen(){
  const {collection,doc,onSnapshot}=FB.f;
  FB.unsub.forEach(u=>u());FB.unsub=[];
- for(const k in COLS){READY[k]=false;LAST[k]=new Map()}READY.pub=READY.cnt=false;
+ for(const k in COLS){READY[k]=false;LAST[k]=new Map()}READY.pub=READY.cnt=READY.priv=false;
  const sorter={prods:(x,y)=>x.id-y.id,funcs:(x,y)=>String(x.mec).localeCompare(String(y.mec),undefined,{numeric:true}),caixas:(x,y)=>(y.abertura||0)-(x.abertura||0)};
  const sub=k=>FB.unsub.push(onSnapshot(collection(FB.db,COLS[k]),{includeMetadataChanges:true},s=>{
   const old=new Map((D[k]||[]).filter(r=>r._id).map(r=>[r._id,r]));
@@ -394,6 +402,7 @@ function listen(){
  FB.unsub.push(onSnapshot(doc(FB.db,"config","publico"),s=>{if(s.exists())Object.assign(D.loja,s.data());
   LASTCFG.pub=stable(pubOf());READY.pub=true;rerender()}));
  if(FB.user){for(const k in COLS)if(k!=="prods")sub(k);
+  FB.unsub.push(onSnapshot(doc(FB.db,"config","privado"),s=>{if(s.exists())Object.assign(D.loja,s.data());LASTCFG.priv=stable(privOf());READY.priv=true;rerender()},e=>console.error(e)));
   FB.unsub.push(onSnapshot(doc(FB.db,"config","contadores"),s=>{const c=s.exists()?s.data():{};
    LASTCFG.cnt={nextId:c.nextId||0,nextVenda:c.nextVenda||0,nextCaixa:c.nextCaixa||0};
    D.nextId=Math.max(c.nextId||1,...D.prods.map(p=>(+p.id||0)+1));D.nextVenda=Math.max(c.nextVenda||1,1);D.nextCaixa=Math.max(c.nextCaixa||1,1);READY.cnt=true}))}
@@ -685,7 +694,7 @@ function renderAdmin(){
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>${updPanel()}`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
+ const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",conta:"Contabilidade",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
@@ -694,8 +703,10 @@ function renderAdmin(){
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
  const body=$("adBody");body.onclick=null;
  if(!ST){const al=$("anivAl");if(al)al.onclick=e=>{const b=e.target.closest("[data-pb]");if(b)parabens(D.clientes.find(c=>c.id===b.dataset.pb));if(e.target.closest("[data-vc]")){admTab="clientes";renderAdmin()}};
-  const hj=new Date().toDateString();if(anivBreve().length&&window._anivAv!==hj){window._anivAv=hj;toast("🎂 Há clientes a fazer anos: veja o aviso no topo.")}}
- ({clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
+  const hj=new Date().toDateString();if(anivBreve().length&&window._anivAv!==hj){window._anivAv=hj;toast("🎂 Há clientes a fazer anos: veja o aviso no topo.")}
+  if(filaPend()&&window._filaAv!==hj){window._filaAv=hj;setTimeout(()=>toast("⏸️ Há um envio de mensagens por terminar em Clientes e aniversários."),1500)}
+  setTimeout(anivAuto,1200)}
+ ({conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
 function aCaixas(el){
@@ -825,8 +836,10 @@ const AJ={
   ["Gerir categorias",["Separador <b>Categorias</b>.","<b>+ Nova categoria</b>: nome, ícone 3D e cor. <b>Editar</b> muda o nome (os produtos acompanham).","<b>Apagar</b>: se tiver produtos, escolha para onde os mover.","Use as setas <b>↑ ↓</b> para mudar a ordem na montra."]]],
  admin2:[["Cadastrar um colaborador",["Separador <b>Recursos humanos</b> › <b>+ Cadastrar colaborador</b>.","Preencha a ficha (nome completo, BI, telefone, cargo, contrato…). O nº mecanográfico é automático.","Carregue em <b>Cadastrar</b>. O colaborador entra no caixa com o primeiro e o último nome e cria a senha no primeiro acesso."]],
   ["Restaurar a senha ou anular um colaborador",["Em <b>Recursos humanos</b>, carregue em <b>Ver perfil</b> do colaborador.","<b>Restaurar password</b>: no próximo acesso ele cria uma senha nova.","<b>Anular colaborador</b>: escreva o motivo; deixa de entrar no caixa e no ponto (o histórico fica)."]],
-  ["Clientes e aniversários",["Separador <b>Clientes e aniversários</b>: os clientes que se cadastraram na loja online aparecem sozinhos.","A tabela mostra <b>quem mais comprou</b> (🥇🥈🥉): compras no Caixa e pedidos no site.","No Caixa, escreva o <b>telefone do cliente</b> antes de finalizar a venda para a compra contar para ele.","<b>Um dia antes</b> do aniversário aparece um aviso 🎂 no topo. Carregue em <b>Enviar parabéns</b>, ajuste o texto e toque em <b>Abrir WhatsApp e enviar</b>.","Use <b>Mensagem</b> para escrever só a um cliente."]],
-  ["Mensagem para todos (promoção, Natal, feriado)",["Em <b>Clientes e aniversários</b> › <b>Mensagem para todos os clientes</b>.","Escolha o modelo (Promoção, Natal, Ano Novo, Feriado…) e ajuste o texto. <b>{nome}</b> é trocado pelo nome de cada cliente.","Carregue em <b>Enviar</b> em cada cliente; o WhatsApp abre com a mensagem pronta.","Com muitos clientes: <b>Copiar os números</b> e <b>Copiar mensagem</b>, e use uma Lista de transmissão no WhatsApp Business."],"Só aparecem os clientes que aceitaram receber mensagens."],
+  ["Ficha do colaborador com o B.I. (foto ou PDF)",["<b>Recursos humanos</b> › <b>+ Cadastrar colaborador</b> (ou <b>Ver perfil</b> de um colaborador).","No quadro <b>📄 Preencher com o B.I.</b>, carregue em <b>Escolher foto ou PDF do B.I.</b> e escolha o ficheiro (pode escolher a frente e o verso juntos).","Espere uns segundos: os campos encontrados ficam a amarelo (nome, nº do B.I., datas, filiação, morada…).","Confira com o documento, corrija o que for preciso e carregue em <b>Cadastrar</b> / <b>Guardar alterações</b>.","O documento fica no <b>🗂️ Documentos no arquivo</b>. Também pode juntar contrato, certificados, atestados, etc., e abrir ou apagar."],"A leitura precisa de internet na primeira vez. Fotografe o B.I. de frente, sem reflexos e com boa luz."],
+  ["Contabilidade (para o contabilista)",["Separador <b>Contabilidade</b>.","Escolha o período: mês, trimestre, ano ou de data a data.","Carregue em <b>⬇️ Exportar para o contabilista (Excel)</b>. O ficheiro tem várias folhas: resumo, vendas, artigos vendidos, pagamentos, anulações, caixas, movimentos de stock, inventário e colaboradores.","Envie o ficheiro por email ou WhatsApp (no telemóvel use <b>Partilhar</b>).","Em <b>Dados para a contabilidade</b> escreva o NIF da empresa e confirme a taxa de IVA com o contabilista."]],
+  ["Clientes e aniversários",["Separador <b>Clientes e aniversários</b>: os clientes que se cadastraram na loja online aparecem sozinhos.","A tabela mostra <b>quem mais comprou</b> (🥇🥈🥉): compras no Caixa e pedidos no site.","No Caixa, escreva o <b>telefone do cliente</b> antes de finalizar a venda para a compra contar para ele.","<b>Um dia antes</b> do aniversário aparece um aviso 🎂 no topo. Carregue em <b>Enviar parabéns</b>, ajuste o texto e toque em <b>Abrir WhatsApp e enviar</b>.","No dia do aniversário, <b>às 12h</b>, a mensagem de parabéns abre sozinha (escolha o modelo: Elegante, Com presente ou Carinhoso) e só tem de tocar em enviar. Se abrir a Administração depois das 12h, aparece logo.","Use <b>Mensagem</b> para escrever só a um cliente."]],
+  ["Mensagem para todos (promoção, Natal, feriado)",["Em <b>Clientes e aniversários</b> › <b>Mensagem para todos os clientes</b>.","Escolha o modelo (Promoção, Natal, Ano Novo, Feriado…) e ajuste o texto. <b>{nome}</b> é trocado pelo nome de cada cliente.","Em <b>Quem recebe</b> escolha <b>Todos os clientes</b> ou <b>Escolher os clientes</b> e marque quem vai receber.","Carregue em <b>📤 Enviar mensagem</b>, leia o aviso e confirme.","Aparece um cliente de cada vez: toque no botão verde, envie no WhatsApp e volte. Se for interrompida, carregue em <b>Continuar o envio</b>."],"Só aparecem os clientes que aceitaram receber mensagens."],
   ["Mensagens e pedidos dos clientes",["Separador <b>Mensagens</b>: mensagens do Contacto e pedidos feitos pelo carrinho (com a lista e o total)."]],
   ["Dados da loja e WhatsApp",["Separador <b>Loja</b>: telefone, email, morada e o <b>WhatsApp que recebe os pedidos</b>.","Carregue em <b>Guardar</b>."]],
   ["Instalar as apps",["<b>Android e PC:</b> descarregue em github.com/ffaustofortesKK/natula-ec-ap › Releases.","<b>iPhone:</b> abra o link no Safari › Partilhar › Adicionar ao ecrã principal.","<b>Clientes:</b> partilhe o link da loja https://ffaustoforteskk.github.io/Natula-ec/loja/ (ou a app Natula-ec Loja)."]],
@@ -1089,9 +1102,9 @@ function aArm(el){
   if(!p||q<1)return;if(t==="Saída"&&q>p.stock)return toast("Quantidade maior que o stock.");
   p.stock+=t==="Entrada"?q:-q;D.movs.unshift({ts:Date.now(),tipo:t,prod:p.nome,qtd:q,motivo:$("mvM").value||"—",por:"Administrador"});save();renderAdmin();toast(`${t} de ${q} × ${p.nome} registada.`)};
 }
-const FF=[["nome","Nome completo","text",1],["mec","Nº mecanográfico","text",1],["bi","Nº do Bilhete de Identidade","text"],["nif","NIF","text"],
+const FF=[["nome","Nome completo","text",1],["mec","Nº mecanográfico","text",1],["bi","Nº do Bilhete de Identidade","text"],["biEmi","B.I. emitido em","date"],["biVal","B.I. válido até","date"],["nif","NIF","text"],
  ["nasc","Data de nascimento","date"],["genero","Género","sel:,Feminino,Masculino"],["civil","Estado civil","sel:,Solteiro(a),Casado(a),União de facto,Divorciado(a),Viúvo(a)"],
- ["nacio","Nacionalidade","text"],["tel","Telefone","tel",1],["tel2","Telefone alternativo","tel"],["email","Email","email"],["morada","Morada","text"],
+ ["nacio","Nacionalidade","text"],["natural","Naturalidade","text"],["provincia","Província","text"],["pai","Nome do pai","text"],["mae","Nome da mãe","text"],["altura","Altura (m)","text"],["tel","Telefone","tel",1],["tel2","Telefone alternativo","tel"],["email","Email","email"],["morada","Morada","text"],
  ["cargo","Cargo","sel:Caixa,Vendedor(a),Gerente,Armazém,Limpeza,Segurança"],["admissao","Data de admissão","date"],["contrato","Tipo de contrato","sel:Efetivo,A prazo,Estágio,Prestação de serviços"],
  ["turno","Turno","sel:Manhã,Tarde,Dia inteiro"],["salario","Salário base (Kz)","number"],["habil","Habilitações literárias","text"],
  ["emergNome","Contacto de emergência: nome","text"],["emergTel","Contacto de emergência: telefone","tel"],["obs","Observações","area"]];
@@ -1107,22 +1120,184 @@ function funcForm(f){
  modal(`<h3>${n?"Cadastrar colaborador":"Perfil · "+esc(v.nome)}</h3>
  ${n?'<p class="note">O colaborador entra no caixa com o primeiro e o último nome. A senha é ele que cria no primeiro acesso.</p>':
  `<p class="note">Utilizador no caixa: <b>${esc(uname(v))}</b> · Senha: ${v.senha?"definida"+(v.senhaTs?" em "+dt(v.senhaTs):""):"<b>a aguardar o primeiro acesso</b>"}${v.resetTs?" · Última restauração: "+dt(v.resetTs):""}</p>`}
+ <div class="docbox"><h4>📄 Preencher com o B.I.</h4><p class="note" style="margin:0 0 8px">Escolha a fotografia ou o PDF do Bilhete de Identidade (pode escolher a frente e o verso juntos). Os campos são preenchidos sozinhos e o documento fica guardado no arquivo do colaborador.</p>
+ <label class="btnlike pri" for="ffDoc" style="display:inline-flex">Escolher foto ou PDF do B.I.</label><input type="file" id="ffDoc" accept="image/*,application/pdf" multiple hidden>
+ <div class="docst" id="ffDocSt"></div></div>
  <form id="fF"><div class="fgrid">${FF.map(fld).join("")}</div>
+ <div class="panel" style="margin:14px 0;padding:12px 14px"><div class="who"><h4 style="margin:0">🗂️ Documentos no arquivo</h4><span class="row"><select id="ffDT" aria-label="Tipo de documento">${DOCT.map(t=>`<option>${t}</option>`).join("")}</select><label class="btnlike" for="ffDA">+ Adicionar documento</label></span></div>
+ <input type="file" id="ffDA" accept="image/*,application/pdf" multiple hidden><div class="doclist" id="ffDL"><p class="note">A carregar…</p></div></div>
  <p class="note" id="ffU"></p>
  <p class="row">${n?"":`<button type="button" id="ffReset">Restaurar password</button><button type="button" class="${v.ativo?"dang":""}" id="ffAtv">${v.ativo?"Anular colaborador":"Reativar colaborador"}</button>`}
  <button type="button" data-close>Cancelar</button><button class="pri">${n?"Cadastrar":"Guardar alterações"}</button></p></form>`,true);
  const upd=()=>{$("ffU").textContent="Nome de entrada no caixa: "+uname({nome:$("ff_nome").value})};$("ff_nome").oninput=upd;upd();
+ const PEND=[];let LIST=[];
+ const mostrar=()=>{const l=[...LIST,...PEND];$("ffDL").innerHTML=l.length?l.map(d=>`<div class="doci"><span class="ic">${/pdf/.test(d.mime)?"📕":"🖼️"}</span><span class="t"><b>${esc(d.tipo)}</b><span>${esc(d.nome)} · ${dt(d.ts)} · ${Math.max(1,Math.round((d.tam||0)/1024))} KB${d.pend?" · grava ao carregar em Cadastrar":""}</span></span>
+  <button type="button" data-dv="${esc(d.id)}">Abrir</button><button type="button" class="dang" data-dx="${esc(d.id)}">Apagar</button></div>`).join(""):'<p class="note">Ainda não há documentos deste colaborador.</p>'};
+ const carregar=()=>{if(n){mostrar();return}docsLista(f.mec).then(l=>{LIST=l;mostrar()}).catch(e=>{console.error(e);$("ffDL").innerHTML='<p class="note red">Não foi possível ler os documentos (verifique a internet).</p>'})};carregar();
+ const juntar=async(files,tipo)=>{for(const file of files){const ds=await docPreparar(file,tipo);for(const d of ds){if(n){d.pend=true;PEND.push(d)}else{d.func=f.mec;d.funcNome=f.nome;await docGuardar(d);LIST.unshift(d)}}}mostrar()};
+ $("ffDL").onclick=e=>{const b=e.target.closest("[data-dv],[data-dx]");if(!b)return;const id=b.dataset.dv||b.dataset.dx,d=[...LIST,...PEND].find(x=>x.id===id);if(!d)return;
+  if(b.dataset.dv)return docAbrir(d);
+  if(!confirm(`Apagar o documento "${d.tipo} · ${d.nome}" do arquivo?`))return;
+  if(d.pend){PEND.splice(PEND.indexOf(d),1);mostrar()}else docApagar(d).then(()=>{LIST=LIST.filter(x=>x!==d);mostrar();toast("Documento apagado.")}).catch(()=>toast("Não foi possível apagar."))};
+ $("ffDA").onchange=async e=>{const fl=[...e.target.files];e.target.value="";if(!fl.length)return;try{await juntar(fl,$("ffDT").value);toast(fl.length>1?"Documentos guardados no arquivo.":"Documento guardado no arquivo.")}catch(err){console.error(err);toast(err.message||"Não foi possível guardar o documento.")}};
+ $("ffDoc").onchange=async e=>{const fl=[...e.target.files];e.target.value="";if(!fl.length)return;const st=$("ffDocSt");
+  try{st.innerHTML='<span id="ocrM">A preparar…</span><progress id="ocrP" max="1" value="0"></progress>';
+   const prog=(t,v)=>{const m=$("ocrM"),p=$("ocrP");if(m)m.textContent=t;if(p&&v!=null)p.value=v};
+   let txt="";for(let i=0;i<fl.length;i++){txt+="\n"+await ocrFicheiro(fl[i],(t,v)=>prog((fl.length>1?`Ficheiro ${i+1} de ${fl.length}: `:"")+t,v))}
+   const r=lerBI(txt),nomes={nome:"Nome",bi:"Nº do B.I.",biEmi:"Emitido em",biVal:"Válido até",nasc:"Data de nascimento",genero:"Género",civil:"Estado civil",nacio:"Nacionalidade",natural:"Naturalidade",provincia:"Província",pai:"Pai",mae:"Mãe",altura:"Altura",morada:"Morada"};
+   const feitos=[],dif=[];
+   for(const k in r){const el=$("ff_"+k);if(!el)continue;const atual=el.value.trim();
+    if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===r[k]))continue;
+    if(!atual||(n&&k==="nacio")){el.value=r[k];el.closest("div").classList.add("auto");feitos.push(nomes[k]||k)}
+    else if(atual!==r[k])dif.push(k)}
+   upd();
+   await juntar(fl,"Bilhete de Identidade");
+   st.innerHTML=(feitos.length?`<p style="margin:6px 0">✅ Preenchido: <b>${feitos.map(esc).join(", ")}</b>.</p><p class="note" style="margin:0">Os campos a amarelo vieram do documento. Confira com o B.I. antes de guardar.</p>`:`<p style="margin:6px 0">⚠️ Não consegui ler os dados ${Object.keys(r).length?"novos":"do documento"}. Tente uma foto mais nítida, de frente e com boa luz, ou preencha à mão.</p>`)
+    +(dif.length?`<p class="note">O B.I. tem dados diferentes da ficha em: ${dif.map(k=>esc(nomes[k]||k)).join(", ")}. <button type="button" id="ffUse">Usar os dados do B.I.</button></p>`:"")
+    +'<p class="note" style="margin:4px 0 0">O documento foi juntado ao arquivo do colaborador (em baixo).</p>';
+   if($("ffUse"))$("ffUse").onclick=()=>{dif.forEach(k=>{$("ff_"+k).value=r[k];$("ff_"+k).closest("div").classList.add("auto")});upd();$("ffUse").closest("p").remove();toast("Dados do B.I. aplicados. Confira e guarde.")};
+  }catch(err){console.error(err);st.innerHTML=`<p class="red" style="margin:6px 0">${esc(err.message||"Não foi possível ler o documento.")}</p>`}};
  $("fF").onsubmit=e=>{e.preventDefault();const o={};FF.forEach(([k,,t])=>{const x=$("ff_"+k).value.trim();o[k]=t==="number"&&x?+x:x});
   if(o.nome.split(/\s+/).length<2)return toast("Escreva pelo menos o primeiro e o último nome.");
   if(D.funcs.some(x=>x!==f&&x.mec===o.mec))return toast("Esse número mecanográfico já existe.");
   if(D.funcs.some(x=>x!==f&&norm(uname(x))===norm(uname(o))))return toast(`Já existe um colaborador "${uname(o)}". Acrescente outro apelido como último nome.`);
+  if(!n&&f.mec!==o.mec)docsMover(f.mec,o.mec).catch(console.error);
   if(n)D.funcs.push({...o,senha:"",ativo:true,criado:Date.now()});else Object.assign(f,o);
+  if(n&&PEND.length)(async()=>{for(const d of PEND){delete d.pend;d.func=o.mec;d.funcNome=o.nome;await docGuardar(d)}})().then(()=>toast("Documentos guardados no arquivo do colaborador.")).catch(err=>{console.error(err);toast("Atenção: os documentos não foram guardados.")});
   save();closeModal();renderAdmin();toast(n?"Colaborador cadastrado.":"Ficha atualizada.")};
  if(!n){
   $("ffReset").onclick=()=>confirmBox(`Restaurar a password de ${f.nome}? No próximo acesso ao caixa, ele cria uma senha nova.`,()=>{f.senha="";f.resetTs=Date.now();save();renderAdmin();toast("Password restaurada.")});
   $("ffAtv").onclick=()=>{if(f.ativo)motivoBox("Anular colaborador",`<p><b>${esc(f.nome)}</b> (nº ${esc(f.mec)})</p>`,m=>{f.ativo=false;f.motivo=m;f.anulTs=Date.now();save();renderAdmin();toast("Colaborador anulado.")});
    else{f.ativo=true;f.motivo="";save();closeModal();renderAdmin();toast("Colaborador reativado.")}}}
 }
+/* ---------- LEITURA DO B.I. (texto do OCR -> campos) ---------- */
+function lerBI(txt){
+ const r={},T=String(txt||"").replace(/\r/g,""),up=T.toUpperCase();
+ const semAc=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"");
+ const L=T.split("\n").map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean),LU=L.map(s=>semAc(s.toUpperCase()));
+ const LAB=/^(NOME|FILIA|FILH[OA] DE|E DE\b|RESID|MORADA|NATURAL|PROVIN|DATA|NASC|SEXO|ALTURA|ESTADO|EMITID|EMISS|VALID|BI\b|B\.I|N[º°O.]|REPUBLICA|BILHETE|ASSINATURA|IDENTIFICA)/;
+ const isLab=s=>LAB.test(s);
+ const valApos=(re,n=1)=>{const i=LU.findIndex(s=>re.test(s));if(i<0)return [];
+  const resto=L[i].slice(LU[i].search(re)).replace(/^[^:]*?(:|\s{1})/,"");const out=[];
+  const ix=LU[i].search(re);const mesmo=L[i].slice(ix).replace(/^\S+/,"").replace(/^\s*(completo|de|a|em|do|da)?\s*[:.\-]?\s*/i,"").replace(/^(de|da|do)\s*[:.\-]?\s*/i,"").trim();
+  if(mesmo&&mesmo.length>2&&!isLab(semAc(mesmo.toUpperCase())))out.push(mesmo);
+  for(let j=i+1;j<L.length&&out.length<n;j++){if(isLab(LU[j]))break;if(/[A-Za-zÀ-ÿ]{2}/.test(L[j]))out.push(L[j])}
+  return out};
+ const limpaNome=s=>s.replace(/[^A-Za-zÀ-ÿ' \-]/g,"").replace(/\s+/g," ").trim();
+ const tit=s=>s.toLowerCase().replace(/(^|[\s\-'])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g,m=>m.toLowerCase());
+ // nº do BI: 9 dígitos + 2 letras + 3 dígitos
+ const dig=s=>s.replace(/[OQD]/g,"0").replace(/[IL|]/g,"1").replace(/S/g,"5").replace(/B/g,"8").replace(/Z/g,"2").replace(/G/g,"6");
+ const comp=up.replace(/[ \t]/g,"");
+ let m=comp.match(/[0-9OQDILSBZG|]{9}[A-Z0-9]{2}[0-9OQDILSBZG|]{3}/g)||[];
+ for(const c of m){const n=dig(c.slice(0,9))+c.slice(9,11).replace(/0/g,"O").replace(/1/g,"I").replace(/8/g,"B").replace(/5/g,"S")+dig(c.slice(11));if(/^\d{9}[A-Z]{2}\d{3}$/.test(n)&&/\d{5}/.test(c.slice(0,9))){r.bi=n;break}}
+ // datas
+ const toISO=(d,mo,a)=>{a=+a;if(a<100)a+=a>40?1900:2000;d=+d;mo=+mo;if(!(d>=1&&d<=31&&mo>=1&&mo<=12&&a>=1900&&a<=2100))return null;return a+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0")};
+ const MES={JAN:1,FEV:2,MAR:3,ABR:4,MAI:5,JUN:6,JUL:7,AGO:8,SET:9,OUT:10,NOV:11,DEZ:12};
+ const datasEm=s=>{const o=[];s.replace(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})/g,(x,d,mo,a)=>{const v=toISO(d,mo,a);if(v)o.push(v)});
+  s.replace(/(\d{1,2})\s*(?:DE\s*)?(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)[A-Z]*\.?\s*(?:DE\s*)?(\d{4})/g,(x,d,mo,a)=>{const v=toISO(d,MES[mo],a);if(v)o.push(v)});return o};
+ const datas=datasEm(semAc(up));
+ const dataApos=re=>{const i=LU.findIndex(s=>re.test(s));if(i<0)return null;
+  // mesma linha (depois do rótulo) ou linha seguinte; se a linha de rótulos tem várias colunas, usa a posição do rótulo
+  const d0=datasEm(LU[i].slice(LU[i].search(re)));if(d0.length)return d0[0];
+  for(let j=i+1;j<Math.min(L.length,i+3);j++){const ds=datasEm(LU[j]);if(ds.length){const labs=LU[i].split(/(?=DATA|NASC|EMITID|EMISS|VALID|SEXO|ALTURA|ESTADO)/).filter(x=>x.trim());
+   const datLabs=labs.filter(x=>/NASC|EMITID|EMISS|VALID|DATA/.test(x));const k=datLabs.findIndex(x=>re.test(x));return ds[Math.max(0,Math.min(k,ds.length-1))]}}return null};
+ r.nasc=dataApos(/NASC/);r.biEmi=dataApos(/EMITID|EMISS/);r.biVal=dataApos(/VALID/);
+ const srt=[...new Set(datas)].sort();
+ if(!r.nasc&&srt.length)r.nasc=srt[0];if(!r.biVal&&srt.length>1)r.biVal=srt[srt.length-1];if(!r.biEmi&&srt.length>2)r.biEmi=srt[srt.length-2];
+ // sexo, estado civil, altura
+ const U=semAc(up);
+ if(/FEMININ/.test(U))r.genero="Feminino";else if(/MASCULIN/.test(U))r.genero="Masculino";
+ else{m=U.match(/SEXO[\s:]*([MF])\b/);if(m)r.genero=m[1]==="F"?"Feminino":"Masculino"}
+ m=U.match(/SOLTEIR|CASAD|DIVORCIAD|VIUV|UNIAO DE FACTO/);
+ if(m)r.civil={SOLTEIR:"Solteiro(a)",CASAD:"Casado(a)",DIVORCIAD:"Divorciado(a)",VIUV:"Viúvo(a)","UNIAO DE FACTO":"União de facto"}[m[0]];
+ m=U.match(/ALTURA[\s:]*(\d[,.]\d{2})/)||U.match(/\b(1[,.][4-9]\d)\s*M?\b/);if(m)r.altura=m[1].replace(".",",");
+ // nome, filiação, morada, naturalidade
+ let v=valApos(/^NOME|NOME COMPLETO/);if(v[0]){const n=limpaNome(v[0]);if(n.split(" ").length>=2)r.nome=tit(n)}
+ v=valApos(/FILIA|FILH[OA] DE/,2);if(v[0])r.pai=tit(limpaNome(v[0]));if(v[1])r.mae=tit(limpaNome(v[1]));
+ if(!r.mae){v=valApos(/^E DE\b/);if(v[0])r.mae=tit(limpaNome(v[0]))}
+ v=valApos(/RESID|MORADA/);if(v[0])r.morada=v[0].replace(/\s+/g," ").trim();
+ v=valApos(/NATURAL/);if(v[0])r.natural=tit(limpaNome(v[0]));
+ v=valApos(/PROVIN/);if(v[0])r.provincia=tit(limpaNome(v[0]));
+ if(/ANGOLA/.test(U))r.nacio="Angolana";
+ if(!r.nome){const c=L.find((s,i)=>{const u=LU[i];return !/REPUBLICA|BILHETE|ANGOLA|IDENTIDADE|EXEMPLO|DOCUMENTO|<|\d/.test(u)&&/^[A-Z' \-]+$/.test(u)&&u.split(" ").length>=3&&u.length>=12});if(c)r.nome=tit(limpaNome(c))}
+ // zona de leitura óptica (verso): IDAGO...
+ const mz=L.map(s=>s.replace(/\s/g,"").toUpperCase()).filter(s=>(s.match(/</g)||[]).length>=2||/^ID[A-Z<]{3}/.test(s));
+ for(const s of mz){
+  m=s.match(/^I[D0O]AG[O0]([0-9A-Z<]{9,14})/);if(m){const c=m[1].replace(/</g,""),q=s.slice(5).replace(/</g,"");const n=dig(q.slice(0,9))+q.slice(9,11)+dig(q.slice(11).replace(/^[QO](?=[0-9OQ]{3})/,"").slice(0,3));if(/^\d{9}[A-Z]{2}\d{3}$/.test(n))r.bi=n}
+  m=s.match(/^([0-9OIS]{6})[0-9OIS<]([MF<])([0-9OIS]{6})/);if(m){const d6=dig(m[1]),e6=dig(m[3]);
+   if(!r.nasc){const v2=toISO(d6.slice(4),d6.slice(2,4),d6.slice(0,2));if(v2)r.nasc=v2}
+   if(!r.biVal){const v2=toISO(e6.slice(4),e6.slice(2,4),"20"+e6.slice(0,2));if(v2)r.biVal=v2}
+   if(!r.genero&&m[2]!=="<")r.genero=m[2]==="F"?"Feminino":"Masculino"}
+  m=s.match(/^([A-Z]+(?:<[A-Z]+)*)<<([A-Z]+(?:<[A-Z]+)*)<*$/);if(m&&!r.nome&&!/^I[D0O]AGO/.test(s)){r.nome=tit((m[2].replace(/</g," ")+" "+m[1].replace(/</g," ")).trim())}
+ }
+ for(const k in r)if(!r[k])delete r[k];
+ return r}
+
+/* ---------- leitor de documentos: OCR no próprio aparelho (Tesseract.js) e PDF (pdf.js) ---------- */
+const DOCT=["Bilhete de Identidade","Contrato de trabalho","Certificado de habilitações","Atestado médico","NIF","Currículo","Declaração","Outro"];
+const scripts={};
+const carregarScript=url=>scripts[url]||(scripts[url]=new Promise((ok,ko)=>{const e=document.createElement("script");e.src=url;e.onload=ok;e.onerror=()=>{delete scripts[url];ko(new Error("Sem internet para carregar o leitor de documentos. Ligue a internet e tente de novo."))};document.head.appendChild(e)}));
+const PDFJS="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
+async function pdfLib(){await carregarScript(PDFJS+"pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js";return pdfjsLib}
+let OCRW=null;
+async function ocrWorker(prog){
+ await carregarScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+ if(!OCRW)OCRW=Tesseract.createWorker("por",1,{logger:m=>{const f=window._ocrProg;if(!f)return;
+  if(m.status==="recognizing text")f("A ler o texto…",m.progress);else if(/load|init/.test(m.status))f("A preparar o leitor (na primeira vez demora um pouco)…",m.progress)}}).catch(e=>{OCRW=null;throw e});
+ window._ocrProg=prog;return OCRW}
+async function imgCanvas(file,max=2200){
+ let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){bmp=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error("Não consegui abrir a imagem."));i.src=URL.createObjectURL(file)})}
+ const w=bmp.width,h=bmp.height,k=Math.min(1,max/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return c}
+function rodar(c,graus){const r=document.createElement("canvas"),q=graus%180!==0;r.width=q?c.height:c.width;r.height=q?c.width:c.height;const x=r.getContext("2d");x.translate(r.width/2,r.height/2);x.rotate(graus*Math.PI/180);x.drawImage(c,-c.width/2,-c.height/2);return r}
+async function pdfCanvases(file,maxP=2){
+ const lib=await pdfLib(),pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];let texto="";
+ for(let i=1;i<=Math.min(pdf.numPages,maxP);i++){const pg=await pdf.getPage(i);
+  const tc=await pg.getTextContent();let y=null;for(const it of tc.items){if(y!==null&&it.transform&&Math.abs(it.transform[5]-y)>3)texto+="\n";else texto+=" ";texto+=it.str;if(it.transform)y=it.transform[5]}texto+="\n";
+  const vp0=pg.getViewport({scale:1}),sc=Math.min(3,2200/Math.max(vp0.width,vp0.height)),vp=pg.getViewport({scale:sc});
+  const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:x,viewport:vp}).promise;out.push(c)}
+ return {canvases:out,texto}}
+async function ocrCanvas(c,prog){
+ const w=await ocrWorker(prog);
+ const go=async cv=>(await w.recognize(cv)).data.text||"";
+ let t=await go(c),sc=Object.keys(lerBI(t)).length;
+ if(sc<3){for(const g of [90,270,180]){prog&&prog("A tentar com a imagem rodada…",0);const t2=await go(rodar(c,g)),s2=Object.keys(lerBI(t2)).length;if(s2>sc){t=t2;sc=s2}if(sc>=4)break}}
+ return t}
+async function ocrFicheiro(file,prog){
+ if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){prog&&prog("A abrir o PDF…",0);const {canvases,texto}=await pdfCanvases(file);
+  if(texto.replace(/[^A-Za-zÀ-ÿ]/g,"").length>60&&Object.keys(lerBI(texto)).length>=3)return texto;
+  let t="";for(const c of canvases)t+="\n"+await ocrCanvas(c,prog);return t}
+ if(!/^image\//.test(file.type)&&!/\.(jpe?g|png|webp|heic|bmp)$/i.test(file.name))throw new Error("Escolha uma fotografia ou um PDF.");
+ prog&&prog("A abrir a imagem…",0);return ocrCanvas(await imgCanvas(file),prog)}
+/* ---------- arquivo de documentos (Firestore: coleção "documentos"; modo local: este aparelho) ---------- */
+const MAXDOC=900000,DOCKEY="natulaDocs";
+const lerURL=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=ko;r.readAsDataURL(blob)});
+const jpeg=(c,max,q)=>{const k=Math.min(1,max/Math.max(c.width,c.height)),r=document.createElement("canvas");r.width=Math.round(c.width*k);r.height=Math.round(c.height*k);const x=r.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,r.width,r.height);x.drawImage(c,0,0,r.width,r.height);return r.toDataURL("image/jpeg",q)};
+const docNovo=(tipo,nome,mime,data)=>({id:"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),tipo,nome:String(nome).slice(0,80),mime,data,tam:Math.round(data.length*0.75),ts:Date.now()});
+async function docPreparar(file,tipo){
+ const pdf=/pdf/i.test(file.type)||/\.pdf$/i.test(file.name);
+ if(pdf){if(file.size<=650000)return [docNovo(tipo,file.name,"application/pdf",await lerURL(file))];
+  const {canvases}=await pdfCanvases(file,3);return canvases.map((c,i)=>docNovo(tipo,file.name.replace(/\.pdf$/i,"")+(canvases.length>1?` (página ${i+1})`:"")+".jpg","image/jpeg",jpeg(c,1600,.72)))}
+ const c=await imgCanvas(file,2400);let d=jpeg(c,1600,.75);if(d.length>MAXDOC)d=jpeg(c,1200,.6);if(d.length>MAXDOC)d=jpeg(c,1000,.5);
+ return [docNovo(tipo,file.name.replace(/\.[^.]+$/,"")+".jpg","image/jpeg",d)]}
+const docsLocais=()=>{try{return JSON.parse(localStorage.getItem(DOCKEY))||[]}catch(e){return []}};
+const docsGravarLocal=l=>{try{localStorage.setItem(DOCKEY,JSON.stringify(l))}catch(e){throw new Error("Não há espaço neste aparelho para mais documentos. Ligue o Firebase ou apague documentos antigos.")}};
+async function docsLista(mec){
+ if(FB.on){const {collection,query,where,getDocs}=FB.f;const s=await getDocs(query(collection(FB.db,"documentos"),where("func","==",String(mec))));return s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.ts-a.ts)}
+ return docsLocais().filter(d=>d.func===String(mec)).sort((a,b)=>b.ts-a.ts)}
+async function docGuardar(d){d.func=String(d.func);const o={...d};delete o.pend;
+ if(o.data.length>MAXDOC)throw new Error("O documento é grande demais. Use uma foto ou um PDF mais pequeno.");
+ if(FB.on){const {doc,setDoc}=FB.f;await setDoc(doc(FB.db,"documentos",o.id),o);return}
+ const l=docsLocais();l.push(o);docsGravarLocal(l)}
+async function docApagar(d){if(FB.on){const {doc,deleteDoc}=FB.f;await deleteDoc(doc(FB.db,"documentos",d.id));return}docsGravarLocal(docsLocais().filter(x=>x.id!==d.id))}
+async function docsMover(de,para){const l=await docsLista(de);for(const d of l){d.func=String(para);if(FB.on){const {doc,setDoc}=FB.f;await setDoc(doc(FB.db,"documentos",d.id),d)}}
+ if(!FB.on){const a=docsLocais();a.forEach(d=>{if(d.func===String(de))d.func=String(para)});docsGravarLocal(a)}}
+function docAbrir(d){
+ const b64=d.data.split(",")[1],ext=/pdf/.test(d.mime)?".pdf":".jpg",nome=d.nome.endsWith(ext)?d.nome:d.nome+ext;
+ if(window.NatulaAndroid&&NatulaAndroid.saveBase64){NatulaAndroid.saveBase64(nome,d.mime,b64);return}
+ const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ const url=URL.createObjectURL(new Blob([u],{type:d.mime})),w=window.open(url,"_blank");
+ if(!w){const a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove()}setTimeout(()=>URL.revokeObjectURL(url),60000)}
 function aRH(el){
  el.innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Colaboradores</h3><button class="pri" id="fNew">+ Cadastrar colaborador</button></div>
  ${tbl("stack",["Nº","Nome completo","Entra no caixa como","Cargo","Telefone","Senha","Estado",""],D.funcs.map(f=>`<tr><td>${esc(f.mec)}</td><td>${esc(f.nome)}</td><td>${esc(uname(f))}</td><td>${esc(f.cargo)}</td><td>${esc(f.tel)}</td>
@@ -1178,6 +1353,94 @@ function aLoja(el){
  else $("lR").onclick=()=>confirmBox("Apagar tudo (vendas, caixas, anulações) e repor os dados de exemplo?",()=>{D=JSON.parse(JSON.stringify(SEED));save();adm=false;renderAdmin();toast("Dados repostos.")});
 }
 
+/* ================= CONTABILIDADE ================= */
+let cP="mes",cMes="",cAno=new Date().getFullYear(),cTri=Math.floor(new Date().getMonth()/3)+1,cDe="",cAte="";
+const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function contRange(){const h=new Date();if(!cMes)cMes=h.getFullYear()+"-"+pad(h.getMonth()+1);
+ if(cP==="mes"){const[y,m]=cMes.split("-").map(Number);return {a:+new Date(y,m-1,1),b:+new Date(y,m,1),txt:MESES[m-1]+" de "+y,f:cMes}}
+ if(cP==="tri")return {a:+new Date(cAno,(cTri-1)*3,1),b:+new Date(cAno,cTri*3,1),txt:`${cTri}º trimestre de ${cAno}`,f:`${cAno}-T${cTri}`};
+ if(cP==="ano")return {a:+new Date(cAno,0,1),b:+new Date(+cAno+1,0,1),txt:"ano de "+cAno,f:String(cAno)};
+ const de=cDe||isoD(h),ate=cAte||isoD(h),[y1,m1,d1]=de.split("-").map(Number),[y2,m2,d2]=ate.split("-").map(Number);
+ return {a:+new Date(y1,m1-1,d1),b:+new Date(y2,m2-1,d2+1),txt:`de ${dia(+new Date(y1,m1-1,d1))} a ${dia(+new Date(y2,m2-1,d2))}`,f:`${de}_a_${ate}`}}
+function contDados(){
+ const r=contRange(),inR=t=>t>=r.a&&t<r.b,iva=+(D.loja.iva??14)||0;
+ const vs=D.vendas.filter(v=>inR(v.ts)).sort((x,y)=>x.ts-y.ts),ok=vs.filter(v=>!v.anulada),an=vs.filter(v=>v.anulada);
+ const liq=ok.reduce((a,v)=>a+v.total,0),anV=an.reduce((a,v)=>a+v.total,0),bruto=liq+anV,ivaV=iva?Math.round(liq*iva/(100+iva)*100)/100:0;
+ const pag={};ok.forEach(v=>{const o=pag[v.pag]=pag[v.pag]||{n:0,t:0};o.n++;o.t+=v.total});
+ const mes={};ok.forEach(v=>{const d=new Date(v.ts),k=d.getFullYear()+"-"+pad(d.getMonth()+1);const o=mes[k]=mes[k]||{n:0,t:0};o.n++;o.t+=v.total});
+ const excl=D.anul.filter(a=>inR(a.ts)),movs=D.movs.filter(m=>inR(m.ts)),cx=D.caixas.filter(c=>inR(c.abertura));
+ const ent=movs.filter(m=>m.tipo==="Entrada").reduce((a,m)=>a+m.qtd,0),sai=movs.filter(m=>m.tipo==="Saída").reduce((a,m)=>a+m.qtd,0);
+ const ativos=D.funcs.filter(f=>f.ativo!==false),massa=ativos.reduce((a,f)=>a+(+f.salario||0),0);
+ const stockV=D.prods.reduce((a,p)=>a+p.stock*p.preco,0),difCx=cx.filter(c=>c.fecho).reduce((a,c)=>a+(c.dif||0),0);
+ return {r,iva,vs,ok,an,liq,anV,bruto,ivaV,pag,mes,excl,movs,cx,ent,sai,ativos,massa,stockV,difCx}}
+function aConta(el){
+ const c=contDados(),r=c.r,P=[["mes","Mês"],["tri","Trimestre"],["ano","Ano"],["intervalo","De data a data"]];
+ const anos=[...new Set([new Date().getFullYear(),...D.vendas.map(v=>new Date(v.ts).getFullYear())])].sort((a,b)=>b-a);
+ el.innerHTML=`<div class="panel noprint"><h3>📊 Contabilidade</h3><p class="note">Escolha o período e exporte. O contabilista recebe um ficheiro Excel com tudo: resumo, vendas, artigos vendidos, pagamentos, anulações, caixas, movimentos de stock, inventário e colaboradores.</p>
+ <div class="chips" id="cChips">${P.map(([k,t])=>`<button data-p="${k}" class="${k===cP?"on":""}">${t}</button>`).join("")}</div>
+ <div class="row" style="margin-top:10px">${cP==="mes"?`<div><label for="cM">Mês</label><input id="cM" type="month" value="${esc(cMes)}"></div>`:""}
+ ${cP==="tri"?`<div><label for="cT">Trimestre</label><select id="cT">${[1,2,3,4].map(t=>`<option value="${t}" ${t==cTri?"selected":""}>${t}º trimestre</option>`).join("")}</select></div>`:""}
+ ${cP==="tri"||cP==="ano"?`<div><label for="cA">Ano</label><select id="cA">${anos.map(a=>`<option ${a==cAno?"selected":""}>${a}</option>`).join("")}</select></div>`:""}
+ ${cP==="intervalo"?`<div><label for="cD">De</label><input id="cD" type="date" value="${esc(cDe||isoD(new Date()))}"></div><div><label for="cAt">Até</label><input id="cAt" type="date" value="${esc(cAte||isoD(new Date()))}"></div><button id="cOk" class="pri">Ver</button>`:""}</div>
+ <p class="row" style="margin-top:12px"><button class="pri" id="cXls">⬇️ Exportar para o contabilista (Excel)</button><button id="cShare" class="${navigator.canShare?"":"hid"}">Partilhar (WhatsApp / email)</button><button id="cPrint">Imprimir resumo</button></p></div>
+ <h3>Contabilidade · ${esc(r.txt)}</h3>
+ <div class="kpis"><div class="kpi"><b>${kz(c.liq)}</b><span>vendas líquidas (${c.ok.length})</span></div><div class="kpi"><b>${kz(c.bruto)}</b><span>vendas brutas</span></div>
+ <div class="kpi"><b class="${c.an.length?"red":""}">${kz(c.anV)}</b><span>vendas anuladas (${c.an.length})</span></div>
+ <div class="kpi"><b>${kz(c.ivaV)}</b><span>IVA incluído (${c.iva}%)</span></div><div class="kpi"><b>${kz(c.liq-c.ivaV)}</b><span>valor sem IVA</span></div></div>
+ <div class="bal2"><div class="panel"><h3>Recebimentos por forma de pagamento</h3>${tbl("",["Pagamento","#Vendas","#Total"],Object.entries(c.pag).sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${kz(o.t)}</td></tr>`),"Sem vendas no período.")}</div>
+ <div class="panel"><h3>Vendas por mês</h3>${tbl("",["Mês","#Vendas","#Total"],Object.entries(c.mes).sort().map(([k,o])=>{const[y,m]=k.split("-");return `<tr><td>${MESES[m-1]} ${y}</td><td class="n">${o.n}</td><td class="n">${kz(o.t)}</td></tr>`}),"Sem vendas no período.")}</div>
+ <div class="panel"><h3>Stock e caixas</h3>${tbl("",["Indicador","#Valor"],[["Entradas no armazém (unidades)",c.ent],["Saídas do armazém (unidades)",c.sai],["Valor do stock hoje (preço de venda)",kz(c.stockV)],["Caixas abertas no período",c.cx.length],["Diferenças de caixa (falta/sobra)",kz(c.difCx)],["Exclusões e anulações registadas",c.excl.length]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`),"")}</div>
+ <div class="panel"><h3>Pessoal</h3>${tbl("",["Indicador","#Valor"],[["Colaboradores ativos",c.ativos.length],["Soma dos salários base (por mês)",kz(c.massa)]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`),"")}<p class="note">A lista com nº mecanográfico, B.I., NIF, cargo e salário vai no ficheiro Excel.</p></div></div>
+ <form class="panel noprint" id="fCfg" style="max-width:560px"><h3>Dados para a contabilidade</h3><div class="two2"><div><label for="cfN">NIF da empresa</label><input id="cfN" value="${esc(D.loja.nif||"")}"></div>
+ <div><label for="cfI">Taxa de IVA nos preços (%)</label><input id="cfI" type="number" min="0" max="30" step="0.5" value="${esc(D.loja.iva??14)}"></div></div>
+ <p class="note">Os preços de venda já incluem o IVA. Confirme a taxa com o contabilista (14% no regime geral; use 0 se a loja não cobra IVA).</p><p><button class="pri">Guardar</button></p></form>`;
+ $("cChips").onclick=e=>{const b=e.target.closest("[data-p]");if(b){cP=b.dataset.p;renderAdmin()}};
+ if($("cM"))$("cM").onchange=e=>{if(e.target.value){cMes=e.target.value;renderAdmin()}};
+ if($("cT"))$("cT").onchange=e=>{cTri=+e.target.value;renderAdmin()};
+ if($("cA"))$("cA").onchange=e=>{cAno=+e.target.value;renderAdmin()};
+ if($("cOk"))$("cOk").onclick=()=>{cDe=$("cD").value;cAte=$("cAt").value;if(cDe&&cAte&&cAte<cDe)return toast("A data final é anterior à inicial.");renderAdmin()};
+ $("cPrint").onclick=()=>{if(window.NatulaAndroid)NatulaAndroid.print();else window.print()};
+ $("fCfg").onsubmit=e=>{e.preventDefault();const t=+$("cfI").value;if(!(t>=0&&t<=30))return toast("Taxa de IVA inválida.");D.loja.nif=$("cfN").value.trim();D.loja.iva=t;save();renderAdmin();toast("Dados guardados.")};
+ const nomeF=`contabilidade_natula-ec_${r.f}.xlsx`;
+ $("cXls").onclick=()=>{baixarBlob(contXlsx(),nomeF);toast("Ficheiro para o contabilista descarregado.")};
+ $("cShare").onclick=async()=>{const f=new File([contXlsx()],nomeF,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Contabilidade Natula-ec",text:"Contabilidade Natula-ec · "+r.txt})}catch(e){}}else{baixarBlob(f,nomeF);toast("Ficheiro descarregado. Envie-o ao contabilista por email ou WhatsApp.")}};
+}
+function contXlsx(){
+ const c=contDados(),r=c.r,base=v=>c.iva?Math.round(v*100/(100+c.iva)*100)/100:v;
+ const resumo=[["Natula-ec · Dados para a contabilidade",""],["NIF da empresa",D.loja.nif||"—"],["Período",r.txt],["Gerado em",dt(Date.now())],["",""],
+  ["Vendas brutas (Kz)",c.bruto],["Vendas anuladas (Kz)",c.anV],["Vendas líquidas (Kz)",c.liq],["Número de vendas válidas",c.ok.length],["Taxa de IVA incluída nos preços (%)",c.iva],["Valor sem IVA (Kz)",Math.round((c.liq-c.ivaV)*100)/100],["IVA incluído (Kz)",c.ivaV],["",""],
+  ...Object.entries(c.pag).map(([k,o])=>["Recebido em "+k+" (Kz)",o.t]),["",""],
+  ["Entradas no armazém (unidades)",c.ent],["Saídas do armazém (unidades)",c.sai],["Valor do stock à data da exportação (Kz, preço de venda)",c.stockV],
+  ["Caixas abertas no período",c.cx.length],["Diferenças de caixa (Kz)",c.difCx],["",""],["Colaboradores ativos",c.ativos.length],["Soma dos salários base mensais (Kz)",c.massa]];
+ return xlsxBook([
+  {nome:"Resumo",larg:[52,26],linhas:[["Indicador","Valor"],...resumo]},
+  {nome:"Vendas",larg:[12,8,9,24,8,16,14,14,12,12,30],linhas:[["Data","Hora","Nº venda","Funcionário","Caixa","Pagamento","Total (Kz)","Sem IVA (Kz)","IVA (Kz)","Estado","Motivo da anulação"],
+   ...c.vs.map(v=>[dia(v.ts),hm(v.ts),v.n,v.func,v.caixa,v.pag,v.total,base(v.total),Math.round((v.total-base(v.total))*100)/100,v.anulada?"Anulada":"Válida",v.motivo||""])]},
+  {nome:"Artigos vendidos",larg:[12,9,34,18,7,13,14],linhas:[["Data","Nº venda","Produto","Categoria","Qtd","Preço (Kz)","Subtotal (Kz)"],...c.ok.flatMap(v=>v.itens.map(i=>[dia(v.ts),v.n,i.nome,catOf(i.id),i.qtd,i.preco,i.qtd*i.preco]))]},
+  {nome:"Pagamentos",larg:[22,10,16],linhas:[["Forma de pagamento","Vendas","Total (Kz)"],...Object.entries(c.pag).map(([k,o])=>[k,o.n,o.t])]},
+  {nome:"Anulações e exclusões",larg:[17,14,34,7,13,24,8,34],linhas:[["Data","Tipo","Produto(s)","Qtd","Valor (Kz)","Funcionário","Caixa","Motivo"],...c.excl.map(a=>[dt(a.ts),a.tipo,a.prod,a.qtd,a.valor||0,a.func,a.caixa,a.motivo])]},
+  {nome:"Caixas",larg:[7,24,17,17,9,14,14,14,14,14],linhas:[["Caixa","Funcionário","Abertura","Fecho","Vendas","Total (Kz)","Fundo (Kz)","Contado (Kz)","Diferença (Kz)","Anulações"],...c.cx.map(x=>[x.id,x.nome,dt(x.abertura),x.fecho?dt(x.fecho):"Aberta",x.nVendas??"",x.total??"",x.fundo||0,x.contado??"",x.dif??"",x.nAnul??""])]},
+  {nome:"Movimentos de stock",larg:[17,10,34,7,30,18],linhas:[["Data","Tipo","Produto","Qtd","Motivo","Por"],...c.movs.slice().sort((a,b)=>a.ts-b.ts).map(m=>[dt(m.ts),m.tipo,m.prod,m.qtd,m.motivo,m.por])]},
+  {nome:"Inventário",larg:[34,18,13,9,15],linhas:[["Produto","Categoria","Preço (Kz)","Stock","Valor (Kz)"],...D.prods.map(p=>[p.nome,p.cat,p.preco,p.stock,p.stock*p.preco])]},
+  {nome:"Colaboradores",larg:[9,30,18,14,18,16,13,14,14],linhas:[["Nº mec.","Nome completo","Nº do B.I.","NIF","Cargo","Contrato","Admissão","Salário base (Kz)","Estado"],
+   ...D.funcs.map(f=>[f.mec,f.nome,f.bi||"",f.nif||"",f.cargo||"",f.contrato||"",f.admissao?dia(+new Date(f.admissao+"T12:00")):"",+f.salario||0,f.ativo!==false?"Ativo":"Anulado"])]}])}
+function xlsxBook(folhas){
+ const x=v=>String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
+ const col=i=>{let s="";i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+ const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',RNS='xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ const nm=folhas.map((f,i)=>(f.nome.replace(/[\[\]:*?\/\\]/g," ").slice(0,31))||"Folha"+(i+1));
+ const sheet=f=>{const sd=f.linhas.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>{const ref=col(j)+(i+1);if(v===""||v==null)return "";
+   if(typeof v==="number"&&isFinite(v))return `<c r="${ref}" s="${i===0?1:Number.isInteger(v)?2:3}"><v>${v}</v></c>`;
+   return `<c r="${ref}" t="inlineStr"${i===0?' s="1"':""}><is><t xml:space="preserve">${x(v)}</t></is></c>`}).join("")}</row>`).join("");
+  return `${H}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${(f.larg||[]).map((w,j)=>`<col min="${j+1}" max="${j+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${sd}</sheetData></worksheet>`};
+ const files=[["[Content_Types].xml",`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${folhas.map((f,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+  ["_rels/.rels",`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ["xl/workbook.xml",`${H}<workbook ${NS} ${RNS}><sheets>${nm.map((n,i)=>`<sheet name="${x(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`],
+  ["xl/_rels/workbook.xml.rels",`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${folhas.map((f,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${folhas.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ["xl/styles.xml",`${H}<styleSheet ${NS}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+  ...folhas.map((f,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheet(f)])];
+ return zipStore(files)}
 /* ================= CLIENTES E ANIVERSÁRIOS ================= */
 function procCad(){
  if(FB.on&&(!READY.msgs||!READY.clientes))return;let ch=false;
@@ -1205,14 +1468,64 @@ const aniTxt=d=>d===0?"hoje":d===1?"amanhã":`daqui a ${d} dias`;
 function anivAlerta(){const l=anivBreve();if(!l.length)return"";
  return `<div class="aniv" id="anivAl">🎂 ${l.map(({c,a})=>`<b>${esc(cliNome(c))}</b> faz ${a.idade} anos <b>${aniTxt(a.dias)}</b>${c.parabens===a.data.getFullYear()?" (parabéns já enviados)":""}`).join(" · ")}
  <div class="row">${l.map(({c})=>`<button data-pb="${esc(c.id)}">Enviar parabéns a ${esc(c.nome)}</button>`).join("")}<button data-vc="1">Ver clientes</button></div></div>`}
-const PARAB="Olá {nome}! 🎉🎂\nA família Natula-ec deseja-lhe um feliz aniversário, cheio de saúde, amor e alegria!\nPara celebrar, temos um presente especial à sua espera na loja. Passe por cá!\n\nNatula-ec · Rotunda do Camama";
-function parabens(c){if(!c)return;const a=proxAniv(c.nasc);
- modal(`<h3>Mensagem de aniversário</h3><p>Para <b>${esc(cliNome(c))}</b> · +${esc(c.tel)}${a?` · faz ${a.idade} anos ${aniTxt(a.dias)}`:""}</p>
- <label for="pbT">Mensagem pessoal (pode alterar)</label><textarea id="pbT" rows="7">${esc((D.loja.msgAniv||PARAB).replace(/\{nome\}/g,c.nome))}</textarea>
- <label class="chk"><input type="checkbox" id="pbG"><span>Guardar este texto como modelo para os próximos aniversários (o nome é trocado sozinho)</span></label>
- <p class="row"><button data-close>Cancelar</button><a class="wa" id="pbGo" href="#" target="_blank" rel="noopener">Abrir WhatsApp e enviar</a></p>`);
- const upd=()=>{$("pbGo").href=waLink(c.tel,$("pbT").value)};upd();$("pbT").oninput=upd;
- $("pbGo").onclick=()=>{if($("pbG").checked)D.loja.msgAniv=$("pbT").value.split(c.nome).join("{nome}");if(a)c.parabens=a.data.getFullYear();save();setTimeout(()=>{closeModal();renderAdmin()},300)}}
+const PARABS={
+ "Elegante":"🎉✨ Feliz aniversário, {nome}! ✨🎉\n\nHoje o dia é todo seu! 🎂\nA família *Natula-ec* deseja-lhe um novo ano cheio de saúde, amor, sucesso e momentos bonitos. 💐\n\nObrigado por fazer parte da nossa história. Que este ano seja tão especial como você! 💖\n\nCom carinho,\n*Natula-ec* 🌿",
+ "Com presente":"🎂 Parabéns, {nome}! 🎁\n\nNeste dia tão especial, a *Natula-ec* quer celebrar consigo! 🥂\nPasse pela nossa loja esta semana: tem um *mimo de aniversário* à sua espera. 💝\n\n📍 Rotunda do Camama\n🕘 Terça a domingo, 9h–18h\n\nMuitas felicidades! 🌸\n*Natula-ec* 🌿",
+ "Carinhoso":"🌸 Olá {nome}! 🌸\n\nQue a vida lhe sorria hoje e sempre! 😊\nDesejamos-lhe um aniversário maravilhoso, rodeado de quem mais ama, com muita paz, alegria e saúde. 🎈🎶\n\nUm grande abraço de toda a equipa *Natula-ec*! 💖🌿"};
+const parabModelos=()=>D.loja.msgAniv?{"O meu modelo":D.loja.msgAniv,...PARABS}:PARABS;
+const parabTxt=(c,mod)=>{const M=parabModelos(),k=mod&&M[mod]?mod:Object.keys(M)[0];return M[k].replace(/\{nome\}/g,c.nome)};
+const AVISO_ENVIO='<div class="aniv" style="margin:10px 0"><b>⚠️ Antes de enviar:</b> confirme que tem <b>internet</b> e <b>bateria</b>, não feche este programa e, quando o WhatsApp abrir, toque em <b>Enviar</b> e volte aqui.</div>';
+function parabens(c,auto){if(!c)return;const a=proxAniv(c.nasc),M=parabModelos();
+ modal(`<h3>${auto?"🎂 São horas dos parabéns!":"🎂 Mensagem de aniversário"}</h3><p>${auto?"Hoje é o aniversário de ":"Para "}<b>${esc(cliNome(c))}</b> · +${esc(c.tel)}${a?` · faz ${a.idade} anos ${aniTxt(a.dias)}`:""}</p>
+ <label for="pbM">Modelo</label><select id="pbM">${Object.keys(M).map(k=>`<option>${esc(k)}</option>`).join("")}</select>
+ <label for="pbT">Mensagem pessoal (pode alterar)</label><textarea id="pbT" rows="10">${esc(parabTxt(c))}</textarea>
+ <label class="chk"><input type="checkbox" id="pbG"><span>Guardar este texto como o meu modelo de aniversário (o nome é trocado sozinho)</span></label>
+ ${AVISO_ENVIO}
+ <p class="row"><button data-close>${auto?"Mais tarde":"Cancelar"}</button><a class="wa" id="pbGo" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a></p>`);
+ const upd=()=>{$("pbGo").href=waLink(c.tel,$("pbT").value)};upd();$("pbT").oninput=upd;$("pbM").onchange=e=>{$("pbT").value=parabTxt(c,e.target.value);upd()};
+ $("pbGo").onclick=()=>{if($("pbG").checked)D.loja.msgAniv=$("pbT").value.split(c.nome).join("{nome}");if(a)c.parabens=a.data.getFullYear();save();setTimeout(()=>{closeModal();renderAdmin();toast("Parabéns enviados a "+c.nome+".")},400)}}
+/* automação: às 12h (ou quando a Administração abrir depois das 12h) lembra e prepara os parabéns de cada aniversariante */
+const ANIV_HORA=12,snoozeAniv={};
+function anivAuto(){
+ if(MODE!=="admin"||!adm||!D.clientes.length)return;
+ const h=new Date();if(h.getHours()<ANIV_HORA)return;
+ const y=h.getFullYear(),l=D.clientes.filter(c=>c.tel&&c.parabens!==y&&(snoozeAniv[c.id]||0)<Date.now()&&(proxAniv(c.nasc)||{}).dias===0);
+ if(!l.length||!$("modal").classList.contains("hid"))return;
+ const c=l[0];snoozeAniv[c.id]=Date.now()+30*60e3;
+ try{if(window.Notification&&Notification.permission==="granted")new Notification("Natula-ec · Aniversário 🎂",{body:`Hoje é o aniversário de ${cliNome(c)}. Envie os parabéns.`})}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+ parabens(c,true)}
+setInterval(anivAuto,60e3);
+/* envio para vários clientes, um de cada vez, com retoma se for interrompido */
+const FKEY="natulaFila";
+const filaLer=()=>{try{return JSON.parse(localStorage.getItem(FKEY))}catch(e){return null}};
+const filaGravar=f=>{try{f?localStorage.setItem(FKEY,JSON.stringify(f)):localStorage.removeItem(FKEY)}catch(e){}};
+const filaPend=()=>{const f=filaLer();return f&&f.i<f.ids.length?f:null};
+function filaComecar(txt,ids){
+ if(!ids.length)return toast("Escolha pelo menos um cliente.");
+ if(!txt.trim())return toast("Escreva a mensagem.");
+ modal(`<h3>📣 Vai enviar a mensagem a ${ids.length} cliente${ids.length>1?"s":""}</h3>
+ <div class="aniv"><b>⚠️ Para não haver interrupções durante o envio:</b><ol style="margin:8px 0 0;padding-left:20px">
+ <li>Tenha a <b>internet ligada</b> e a <b>bateria carregada</b>.</li><li><b>Não feche este programa</b> até ao fim.</li>
+ <li>Para cada cliente, o WhatsApp abre com a mensagem pronta: toque em <b>Enviar</b> e volte aqui para o próximo.</li>
+ <li>Envie com calma (não muitos seguidos a desconhecidos), para o WhatsApp não bloquear o número.</li>
+ <li>Se for interrompida, pode <b>continuar depois</b> do ponto onde parou.</li></ol></div>
+ <p class="climsg" style="margin-top:12px">${esc(txt.replace(/\{nome\}/g,"[nome do cliente]"))}</p>
+ <label class="chk"><input type="checkbox" id="fqOk"><span>Li o aviso e estou pronta para enviar.</span></label>
+ <p class="row"><button data-close>Cancelar</button><button class="pri" id="fqGo">Começar o envio</button></p>`);
+ $("fqGo").onclick=()=>{if(!$("fqOk").checked)return toast("Confirme que leu o aviso.");filaGravar({txt,ids,i:0,env:0,ts:Date.now()});filaPasso()}}
+function filaPasso(){
+ const f=filaLer();if(!f)return closeModal();
+ while(f.i<f.ids.length&&!D.clientes.some(c=>c.id===f.ids[f.i]))f.i++;
+ if(f.i>=f.ids.length){filaGravar(null);modal(`<h3>✅ Envio terminado</h3><p>Mensagem enviada a <b>${f.env}</b> de ${f.ids.length} cliente${f.ids.length>1?"s":""}.</p><p><button class="pri" data-close>Fechar</button></p>`);renderAdmin();return}
+ filaGravar(f);const c=D.clientes.find(x=>x.id===f.ids[f.i]),txt=f.txt.replace(/\{nome\}/g,c.nome);
+ modal(`<h3>📣 A enviar · ${f.i+1} de ${f.ids.length}</h3><progress max="${f.ids.length}" value="${f.i}" style="width:100%"></progress>
+ <p style="margin-top:10px">Agora: <b>${esc(cliNome(c))}</b> · +${esc(c.tel)}</p><p class="climsg">${esc(txt)}</p>
+ <p class="note">Toque no botão verde, envie no WhatsApp e volte a este programa. O próximo cliente aparece sozinho.</p>
+ <p class="row"><a class="wa" id="fqW" href="${esc(waLink(c.tel,txt))}" target="_blank" rel="noopener">Enviar a ${esc(c.nome)} pelo WhatsApp</a><button id="fqS">Saltar</button><button id="fqP">Pausar e continuar depois</button></p>`);
+ $("fqW").onclick=()=>{f.i++;f.env++;filaGravar(f);setTimeout(filaPasso,900)};
+ $("fqS").onclick=()=>{f.i++;filaGravar(f);filaPasso()};
+ $("fqP").onclick=()=>{closeModal();renderAdmin();toast(`Envio em pausa (${f.i} de ${f.ids.length}). Continue em Clientes e aniversários.`)}}
 const MODELOS={
  "Promoção":"Olá {nome}! 🛍️\nTemos PROMOÇÃO na Natula-ec: descontos especiais em vestuário, bijuteria, relógios e perfumes.\nVenha ver antes que acabe!\n\nNatula-ec · Rotunda do Camama · Terça a domingo, 9h–18h",
  "Natal":"Olá {nome}! 🎄\nA Natula-ec deseja-lhe um Feliz Natal, com muita paz e alegria junto de quem mais ama.\nTemos presentes lindos à sua espera na loja!",
@@ -1223,7 +1536,7 @@ const MODELOS={
  "Dia dos Namorados":"Olá {nome}! ❤️\nDia dos Namorados na Natula-ec: fios, relógios e perfumes para oferecer a quem ama.",
  "Novidades":"Olá {nome}! ✨\nChegaram novidades à Natula-ec! Veja na nossa loja online: https://ffaustoforteskk.github.io/Natula-ec/loja/",
  "Personalizada":"Olá {nome}!\n"};
-let cliQ="",msgMod="Promoção",msgTxt="",enviados=new Set();
+let cliQ="",msgMod="Promoção",msgTxt="",mgModo="todos",mgSel=new Set();
 function aClientes(el){
  procCad();
  const rows=D.clientes.map(c=>({c,s:cliStats(c),a:proxAniv(c.nasc)})).sort((x,y)=>y.s.total-x.s.total||cliNome(x.c).localeCompare(cliNome(y.c)));
@@ -1235,7 +1548,8 @@ function aClientes(el){
  <div class="kpi"><b>${rows[0]&&rows[0].s.total?esc(rows[0].c.nome):"—"}</b><span>cliente que mais comprou${rows[0]&&rows[0].s.total?" · "+kz(rows[0].s.total):""}</span></div></div>
  <div class="panel"><h3>🎂 Próximos aniversários (30 dias)</h3>${prox.length?tbl("stack",["Cliente","Data","Faz","Quando",""],prox.map(({c,a})=>`<tr><td><b>${esc(cliNome(c))}</b><br><span class="cat">+${esc(c.tel)}</span></td><td>${dia(a.data)}</td><td>${a.idade} anos</td><td>${a.dias<=1?`<span class="tag no">${aniTxt(a.dias)}</span>`:aniTxt(a.dias)}</td>
   <td>${c.parabens===a.data.getFullYear()?'<span class="tag">✓ Enviado</span> ':""}<button data-pb="${esc(c.id)}">Enviar parabéns</button></td></tr>`)):'<p class="note">Nenhum aniversário nos próximos 30 dias.</p>'}
-  <p class="note">Um dia antes do aniversário aparece um aviso no topo da Administração.</p></div>
+  <p class="note">Um dia antes do aniversário aparece um aviso no topo. No dia, <b>às 12h</b> (ou quando abrir a Administração depois das 12h), o programa abre sozinho a mensagem de parabéns pronta: só tem de tocar em enviar.</p>
+  ${window.Notification&&Notification.permission!=="granted"?'<p><button type="button" id="ntOn">🔔 Ativar avisos neste computador</button></p>':""}</div>
  <div class="panel"><div class="who"><h3 style="margin:0">Clientes · quem mais comprou</h3><button class="pri" id="clNovo">+ Cadastrar cliente</button></div>
  <input id="clQ" placeholder="Procurar por nome ou telefone…" value="${esc(cliQ)}" style="margin:10px 0">
  ${tbl("stack",["#","Cliente","Aniversário","Compras na loja","Pedidos no site","#Total gasto",""],vis.map(({c,s,a})=>{const i=rows.findIndex(r=>r.c===c);return `<tr><td>${s.total&&i<3?`<span class="medal">${md[i]}</span>`:i+1}</td>
@@ -1243,22 +1557,33 @@ function aClientes(el){
   <td>${a?dia(a.data).slice(0,5)+` <span class="cat">(${a.idade-1} anos)</span>`:"—"}</td><td class="n">${s.nLoja} · ${kz(s.loja)}</td><td class="n">${s.nSite} · ${kz(s.site)}</td><td class="n"><b>${kz(s.total)}</b></td>
   <td><span class="row"><button data-pm="${esc(c.id)}">Mensagem</button><button data-ce="${esc(c.id)}">Editar</button><button class="dang" data-cd="${esc(c.id)}">Apagar</button></span></td></tr>`}),"Ainda não há clientes. Eles aparecem aqui quando se cadastram na loja online, ou carregue em + Cadastrar cliente.")}
  <p class="note">Compras na loja: vendas do Caixa onde o funcionário escreveu o telefone do cliente. Pedidos no site: pedidos enviados pelo carrinho.</p></div>
- <div class="panel"><h3>📣 Mensagem para todos os clientes</h3>
+ <div class="panel" id="mgP"><h3>📣 Mensagem para os clientes (promoção, Natal, feriado…)</h3>
+ ${(()=>{const f=filaPend();return f?`<div class="aniv">⏸️ Há um envio por terminar: <b>${f.i} de ${f.ids.length}</b> já feitos. <span class="row" style="margin-top:6px"><button class="pri" id="fqC">Continuar o envio</button><button id="fqX">Cancelar esse envio</button></span></div>`:""})()}
  <label for="mgM">Modelo</label><select id="mgM">${Object.keys(MODELOS).map(k=>`<option ${k===msgMod?"selected":""}>${k}</option>`).join("")}</select>
  <label for="mgT">Mensagem (<b>{nome}</b> é trocado pelo nome de cada cliente)</label><textarea id="mgT" rows="7">${esc(msgTxt)}</textarea>
- <p class="row"><button id="mgCp">Copiar mensagem</button><button id="mgNr">Copiar os ${dest.length} números</button></p>
- <p class="note">O WhatsApp não permite envios automáticos em massa. Carregue em <b>Enviar</b> em cada cliente: o WhatsApp abre com a mensagem já escrita, só tem de tocar em enviar. Com muitos clientes, no WhatsApp Business crie uma <b>Lista de transmissão</b> com os números copiados e cole a mensagem.</p>
- ${dest.length?`<div id="mgL">${tbl("stack",["Cliente","Telefone",""],dest.map(c=>`<tr><td>${esc(cliNome(c))}</td><td>+${esc(c.tel)}</td><td><a class="wa sm${enviados.has(c.id)?" ok":""}" data-mg="${esc(c.id)}" href="${esc(waLink(c.tel,msgTxt.replace(/\{nome\}/g,c.nome)))}" target="_blank" rel="noopener">${enviados.has(c.id)?"✓ Enviado":"Enviar"}</a></td></tr>`))}</div>`:'<p class="note">Nenhum cliente aceitou receber mensagens ainda.</p>'}</div>`;
+ <label>Quem recebe</label><div class="chips" id="mgModo"><button type="button" data-m="todos" class="${mgModo==="todos"?"on":""}">Todos os clientes (${dest.length})</button><button type="button" data-m="escolher" class="${mgModo==="escolher"?"on":""}">Escolher os clientes</button></div>
+ ${mgModo==="escolher"?(dest.length?`<p class="row" style="margin:10px 0 4px"><button type="button" id="mgAll">Selecionar todos</button><button type="button" id="mgNone">Limpar</button><span class="note" id="mgCnt">${[...mgSel].filter(id=>dest.some(c=>c.id===id)).length} selecionado(s)</span></p>
+ <div class="doclist" id="mgL">${dest.map(c=>`<label class="doci chk" style="margin:0"><input type="checkbox" data-sel="${esc(c.id)}" ${mgSel.has(c.id)?"checked":""}><span class="t"><b>${esc(cliNome(c))}</b><span>+${esc(c.tel)}</span></span></label>`).join("")}</div>`:""):""}
+ ${dest.length?`<p class="row" style="margin-top:12px"><button class="pri" id="mgGo">📤 Enviar mensagem</button><button id="mgCp">Copiar mensagem</button><button id="mgNr">Copiar números</button></p>`:'<p class="note">Nenhum cliente aceitou receber mensagens ainda.</p>'}
+ <p class="note">Antes de começar aparece sempre um aviso. Depois, o programa mostra um cliente de cada vez: toque no botão verde, envie no WhatsApp e volte para o próximo. Se for interrompida, continua de onde parou.</p></div>`;
  const qi=$("clQ");qi.oninput=()=>{cliQ=qi.value;aClientes(el);const n=$("clQ");n.focus();n.setSelectionRange(cliQ.length,cliQ.length)};
  $("clNovo").onclick=()=>cliForm();
- $("mgM").onchange=e=>{msgMod=e.target.value;msgTxt=MODELOS[msgMod];enviados.clear();aClientes(el)};
- $("mgT").oninput=e=>{msgTxt=e.target.value;el.querySelectorAll("[data-mg]").forEach(a=>{const c=D.clientes.find(x=>x.id===a.dataset.mg);if(c)a.href=waLink(c.tel,msgTxt.replace(/\{nome\}/g,c.nome))})};
+ if($("ntOn"))$("ntOn").onclick=()=>Notification.requestPermission().then(r=>{toast(r==="granted"?"Avisos ativados.":"Os avisos não foram autorizados.");aClientes(el)});
+ $("mgM").onchange=e=>{msgMod=e.target.value;msgTxt=MODELOS[msgMod];aClientes(el)};
+ $("mgT").oninput=e=>{msgTxt=e.target.value};
+ $("mgModo").onclick=e=>{const b=e.target.closest("[data-m]");if(b){mgModo=b.dataset.m;aClientes(el)}};
+ const cnt=()=>{if($("mgCnt"))$("mgCnt").textContent=[...mgSel].filter(id=>dest.some(c=>c.id===id)).length+" selecionado(s)"};
+ if($("mgL"))$("mgL").onchange=e=>{const id=e.target.dataset.sel;if(!id)return;e.target.checked?mgSel.add(id):mgSel.delete(id);cnt()};
+ if($("mgAll"))$("mgAll").onclick=()=>{dest.forEach(c=>mgSel.add(c.id));aClientes(el)};
+ if($("mgNone"))$("mgNone").onclick=()=>{mgSel.clear();aClientes(el)};
+ if($("mgGo"))$("mgGo").onclick=()=>filaComecar(msgTxt,(mgModo==="todos"?dest:dest.filter(c=>mgSel.has(c.id))).map(c=>c.id));
+ if($("fqC"))$("fqC").onclick=filaPasso;
+ if($("fqX"))$("fqX").onclick=()=>confirmBox("Cancelar o envio que ficou por terminar?",()=>{filaGravar(null);renderAdmin()});
  const cp=(t,ok)=>{(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(ok)).catch(()=>modal(`<h3>Copiar</h3><textarea rows="8" readonly>${esc(t)}</textarea><p><button data-close>Fechar</button></p>`))};
- $("mgCp").onclick=()=>cp(msgTxt.replace(/\{nome\}/g,"").replace("Olá !","Olá!"),"Mensagem copiada.");
- $("mgNr").onclick=()=>cp(dest.map(c=>"+"+c.tel).join("\n"),"Números copiados.");
- el.onclick=e=>{const b=e.target.closest("[data-pb],[data-pm],[data-ce],[data-cd],[data-mg]");if(!b)return;const id=b.dataset.pb||b.dataset.pm||b.dataset.ce||b.dataset.cd||b.dataset.mg,c=D.clientes.find(x=>x.id===id);if(!c)return;
+ if($("mgCp"))$("mgCp").onclick=()=>cp(msgTxt.replace(/\{nome\}/g,"").replace("Olá !","Olá!"),"Mensagem copiada.");
+ if($("mgNr"))$("mgNr").onclick=()=>cp((mgModo==="todos"?dest:dest.filter(c=>mgSel.has(c.id))).map(c=>"+"+c.tel).join("\n"),"Números copiados.");
+ el.onclick=e=>{const b=e.target.closest("[data-pb],[data-pm],[data-ce],[data-cd]");if(!b)return;const id=b.dataset.pb||b.dataset.pm||b.dataset.ce||b.dataset.cd,c=D.clientes.find(x=>x.id===id);if(!c)return;
   if(b.dataset.pb)parabens(c);
-  if(b.dataset.mg){enviados.add(c.id);b.classList.add("ok");b.textContent="✓ Enviado"}
   if(b.dataset.pm){modal(`<h3>Mensagem para ${esc(cliNome(c))}</h3><label for="pmT">Mensagem</label><textarea id="pmT" rows="6">Olá ${esc(c.nome)}!\n</textarea><p class="row"><button data-close>Cancelar</button><a class="wa" id="pmGo" href="#" target="_blank" rel="noopener">Abrir WhatsApp e enviar</a></p>`);
    const u=()=>{$("pmGo").href=waLink(c.tel,$("pmT").value)};u();$("pmT").oninput=u;$("pmGo").onclick=()=>setTimeout(closeModal,300)}
   if(b.dataset.ce)cliForm(c);
