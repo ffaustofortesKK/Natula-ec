@@ -181,6 +181,7 @@ textarea{min-height:90px}
 @keyframes bdg{50%{transform:scale(1.15);box-shadow:0 0 0 5px light-dark(#e5393530,#ff8a8040)}}@media (prefers-reduced-motion:reduce){.bdg{animation:none}}
 .tabs button.novo{border-color:var(--red);box-shadow:0 0 0 2px light-dark(#e5393533,#ff8a8040)}
 .row .wa.sm{flex:none;width:auto;display:inline-flex}
+.lowrow td{background:light-dark(#fff1f0,#3a1d1d)}.lowrow td:first-child{box-shadow:inset 4px 0 0 var(--red)}
 .msgn{background:light-dark(#fff1f0,#3a1d1d);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px!important}
 .red{color:var(--red)}.grn{color:var(--ok)}
 </style>
@@ -703,7 +704,7 @@ function renderAdmin(){
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
- <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}${k==="msgs"&&msgsNovas().length?" novo":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}${k==="clientes"&&anivBreve().length?" 🎂":""}${k==="msgs"&&msgsNovas().length?`<span class="bdg">${msgsNovas().length}</span>`:""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}${ST?"":anivAlerta()}<div id="adBody"></div>`;
+ <div class="tabs" id="adTabs">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" class="${k===admTab?"on":""}${k==="msgs"&&msgsNovas().length?" novo":""}${k==="stock"&&stockBaixo().length?" novo":""}">${v}${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}${k==="clientes"&&anivBreve().length?" 🎂":""}${k==="msgs"&&msgsNovas().length?`<span class="bdg">${msgsNovas().length}</span>`:""}${k==="stock"&&stockBaixo().length?`<span class="bdg" title="Produtos no stock mínimo ou abaixo">${stockBaixo().length}</span>`:""}</button>`).join("")}</div>${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}${ST?"":anivAlerta()}<div id="adBody"></div>`;
  $("adOut").onclick=()=>{adm=false;if(FB.on)FB.f.signOut(FB.auth);renderAdmin()};
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
  const body=$("adBody");body.onclick=null;
@@ -711,6 +712,7 @@ function renderAdmin(){
   const hj=new Date().toDateString();if(anivBreve().length&&window._anivAv!==hj){window._anivAv=hj;toast("🎂 Há clientes a fazer anos: veja o aviso no topo.")}
   if(filaPend()&&window._filaAv!==hj){window._filaAv=hj;setTimeout(()=>toast("⏸️ Há um envio de mensagens por terminar em Clientes e aniversários."),1500)}
   setTimeout(anivAuto,1200);msgsAvisar()}
+ stockAvisar();
  ({conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
@@ -802,18 +804,31 @@ function aAnul(el){
   D.excl.map((p,i)=>`<tr><td>${dt(p.exclTs)}</td><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td>${esc(p.motivo)}</td><td class="n"><button data-r="${i}">Repor</button></td></tr>`),"Nenhum produto foi apagado.")}</div>`;
  el.onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const p=D.excl.splice(+b.dataset.r,1)[0];delete p.exclTs;delete p.motivo;D.prods.push(p);save();toast("Produto reposto no catálogo.");renderAdmin()};
 }
+/* stock baixo: contador no separador Stock, aviso com som quando um produto chega ao mínimo */
+const stockBaixo=()=>D.prods.filter(p=>(+p.stock||0)<=(+p.min||0));
+let baixoAntes=null,armPre=null;
+function stockAvisar(){
+ const l=stockBaixo(),ids=new Set(l.map(p=>String(p.id)));
+ if(baixoAntes===null){baixoAntes=ids;if(l.length&&admTab!=="stock")setTimeout(()=>toast(`⚠️ ${l.length} produto${l.length>1?"s":""} no stock mínimo ou esgotado${l.length>1?"s":""}: veja Stock.`),1600);return}
+ const novos=l.filter(p=>!baixoAntes.has(String(p.id)));baixoAntes=ids;if(!novos.length)return;
+ const p=novos[0],txt=p.stock<=0?`${p.nome} esgotou`:`${p.nome}: restam ${p.stock} (mínimo ${p.min})`;
+ setTimeout(()=>toast(`⚠️ Stock baixo: ${txt}${novos.length>1?` e mais ${novos.length-1}`:""}. Veja Stock.`),1300);somAviso();
+ try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}
+ try{if(window.Notification&&Notification.permission==="granted")new Notification("Natula-ec · Stock baixo",{body:txt})}catch(e){}}
 function aStock(el){
- const low=D.prods.filter(p=>p.stock<=p.min);
+ const low=stockBaixo();
  const val=D.prods.reduce((s,p)=>s+p.stock*p.preco,0),un=D.prods.reduce((s,p)=>s+p.stock,0);
  el.innerHTML=`<div class="kpis"><div class="kpi"><b>${D.prods.length}</b><span>produtos</span></div><div class="kpi"><b>${un}</b><span>unidades em stock</span></div>
  <div class="kpi"><b>${kz(val)}</b><span>valor do stock</span></div><div class="kpi"><b class="${low.length?"red":""}">${low.length}</b><span>com stock baixo</span></div></div>
+ ${low.length?`<div class="aniv" id="lowAl"><b>⚠️ ${low.length} produto${low.length>1?"s":""} no stock mínimo ou abaixo</b> <span class="note">(o mínimo é o número programado em cada produto)</span>
+ <div class="doclist">${low.slice().sort((a,b)=>a.stock-b.stock).map(p=>`<div class="doci"><span class="t"><b>${esc(p.nome)}</b><span>${esc(p.cat)} · ${p.stock<=0?'<b class="red">esgotado</b>':`restam <b>${p.stock}</b>`} · mínimo ${p.min}</span></span><button data-ent="${p.id}">Registar entrada</button></div>`).join("")}</div></div>`:""}
  <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Produtos por grupo</h3><button id="pImp">Importar do Excel</button><button class="pri" id="pNew">+ Novo produto</button></div>
  ${CATS().map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<h3 style="margin-top:18px;color:${colOf(c)}">${esc(c)} <span class="note">(${ps.length})</span></h3>
- ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr><td><span class="pn">${thumb(p)}${esc(p.nome)}</span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
+ ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr class="${p.stock<=p.min?"lowrow":""}"><td><span class="pn">${thumb(p)}${esc(p.nome)}</span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
  <td class="n"><button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}`}).join("")}
  ${(()=>{const o=D.prods.filter(p=>!CATS().includes(p.cat));return o.length?`<h3 style="margin-top:18px" class="red">Sem categoria válida (${o.length})</h3><p class="note">Edite estes produtos e escolha uma categoria.</p>${tbl("stack",["Produto","Categoria antiga","#Stock",""],o.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${p.stock}</td><td class="n"><button data-e="${p.id}">Editar</button></td></tr>`),"")}`:""})()}</div>`;
  $("pNew").onclick=()=>prodForm();$("pImp").onclick=()=>impDialog();
- el.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.ent){armPre=b.dataset.ent;admTab="armazem";renderAdmin();return}
   if(b.dataset.e)prodForm(D.prods.find(p=>p.id==b.dataset.e));
   if(b.dataset.d){const p=D.prods.find(x=>x.id==b.dataset.d);motivoBox("Apagar produto",`<p><b>${esc(p.nome)}</b> sai do catálogo e fica em Anulações e exclusões, onde pode ser reposto.</p>`,m=>{
    D.prods=D.prods.filter(x=>x!==p);D.excl.unshift({...p,exclTs:Date.now(),motivo:m});save();renderAdmin();toast("Produto apagado e registado.")})}};
@@ -1103,6 +1118,7 @@ function aArm(el){
   const en=m.filter(x=>x.tipo==="Entrada").reduce((s,x)=>s+x.qtd,0),sa=m.filter(x=>x.tipo==="Saída").reduce((s,x)=>s+x.qtd,0);
   return `<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${en}</td><td class="n">${sa}</td><td class="n"><b>${p.stock}</b></td></tr>`}),"Sem produtos.")}</div>
  <div class="panel"><h3>Histórico de movimentos</h3>${tbl("stack",["Data","Tipo","Produto","#Qtd","Motivo","Por"],D.movs.slice(0,300).map(m=>`<tr><td>${dt(m.ts)}</td><td>${m.tipo==="Entrada"?'<span class="tag">Entrada</span>':'<span class="tag no">Saída</span>'}</td><td>${esc(m.prod)}</td><td class="n">${m.qtd}</td><td>${esc(m.motivo)}</td><td>${esc(m.por)}</td></tr>`),"Ainda não há movimentos.")}</div>`;
+ if(armPre){$("mvP").value=armPre;armPre=null;$("mvT").value="Entrada";$("mvQ").focus();$("mvQ").select()}
  $("fMv").onsubmit=e=>{e.preventDefault();const p=D.prods.find(x=>x.id==$("mvP").value),t=$("mvT").value,q=+$("mvQ").value;
   if(!p||q<1)return;if(t==="Saída"&&q>p.stock)return toast("Quantidade maior que o stock.");
   p.stock+=t==="Entrada"?q:-q;D.movs.unshift({ts:Date.now(),tipo:t,prod:p.nome,qtd:q,motivo:$("mvM").value||"—",por:"Administrador"});save();renderAdmin();toast(`${t} de ${q} × ${p.nome} registada.`)};
