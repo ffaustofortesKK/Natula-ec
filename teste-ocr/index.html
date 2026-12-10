@@ -1597,13 +1597,13 @@ if(document.documentElement.dataset.app==="loja"||(!document.documentElement.dat
 route();
 initFB();
 }
-</script>
-<script>
-(async()=>{const out=document.createElement("pre");out.id="RES";out.style.cssText="position:fixed;inset:0;z-index:99999;background:#fff;color:#000;padding:20px;white-space:pre-wrap;font-size:14px;overflow:auto";document.body.appendChild(out);
+
+setTimeout(async()=>{const out=document.createElement("pre");out.id="RES";out.style.cssText="position:fixed;inset:0;z-index:99999;background:#fff;color:#000;padding:20px;white-space:pre-wrap;font-size:14px;overflow:auto";document.body.appendChild(out);
 const log=t=>{out.textContent+=t+"\n"};
 for(const f of ["bi_frente.jpg","bi_frente.pdf","bi_verso.jpg"]){const t0=Date.now();try{const b=await (await fetch(f)).blob();const file=new File([b],f,{type:b.type});
  const txt=await ocrFicheiro(file,(m,v)=>{document.title=f+" "+m+" "+Math.round((v||0)*100)});log("== "+f+" ("+Math.round((Date.now()-t0)/1000)+"s)\n"+JSON.stringify(lerBI(txt)));
  const ds=await docPreparar(file,"BI");log("arquivo: "+ds.map(d=>d.mime+" "+Math.round(d.tam/1024)+"KB").join(", "))}catch(e){log("ERRO "+f+": "+e.message)}}
-log("FIM")})();
-</script></body>
+log("FIM")},500);
+</script>
+</body>
 </html>
