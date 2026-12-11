@@ -346,8 +346,8 @@ const FIREBASE_CONFIG={
 const ADMIN_EMAILS=["admin@natula-ec.ao"];
 const FBV="10.12.2";
 const FB={on:false,user:null,admin:false,db:null,auth:null,f:null,unsub:[]};
-const SO_ADMIN=["faltas","salarios"];
-const COLS={faltas:"faltas",salarios:"salarios",clientes:"clientes",prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
+const SO_ADMIN=["faltas","salarios","ferias"];
+const COLS={ferias:"ferias",faltas:"faltas",salarios:"salarios",clientes:"clientes",prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
 const privOf=()=>({msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||"",sal:D.loja.sal||null});
@@ -379,7 +379,7 @@ const SEED={
 };
 let D;
 const load=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!d||!d.prods)d=JSON.parse(JSON.stringify(SEED));
- for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl","clientes","faltas","salarios"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
+ for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl","clientes","faltas","salarios","ferias"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
 D=load();
 const save=()=>{if(!FB.on){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}else syncAll()};
 const LOCAL=JSON.parse(JSON.stringify(D));
@@ -714,7 +714,7 @@ function renderAdmin(){
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>${updPanel()}`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários e faltas",conta:"Contabilidade",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
+ const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários, faltas e férias",conta:"Contabilidade",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
@@ -874,8 +874,9 @@ const AJ={
  admin2:[["Cadastrar um colaborador",["Separador <b>Recursos humanos</b> › <b>+ Cadastrar colaborador</b>.","Preencha a ficha (nome completo, BI, telefone, cargo, contrato…). O nº mecanográfico é automático.","Carregue em <b>Cadastrar</b>. O colaborador entra no caixa com o primeiro e o último nome e cria a senha no primeiro acesso."]],
   ["Restaurar a senha ou anular um colaborador",["Em <b>Recursos humanos</b>, carregue em <b>Ver perfil</b> do colaborador.","<b>Restaurar password</b>: no próximo acesso ele cria uma senha nova.","<b>Anular colaborador</b>: escreva o motivo; deixa de entrar no caixa e no ponto (o histórico fica)."]],
   ["Ficha do colaborador com o B.I. (foto ou PDF)",["<b>Recursos humanos</b> › <b>+ Cadastrar colaborador</b> (ou <b>Ver perfil</b> de um colaborador).","No quadro <b>📄 Preencher com o B.I.</b>, carregue em <b>Escolher foto ou PDF do B.I.</b> e escolha o ficheiro (pode escolher a frente e o verso juntos).","Espere uns segundos: os campos encontrados ficam a amarelo (nome, nº do B.I., datas, filiação, morada…).","Confira com o documento, corrija o que for preciso e carregue em <b>Cadastrar</b> / <b>Guardar alterações</b>.","O documento fica no <b>🗂️ Documentos no arquivo</b>. Também pode juntar contrato, certificados, atestados, etc., e abrir ou apagar."],"A leitura precisa de internet na primeira vez. Fotografe o B.I. de frente, sem reflexos e com boa luz."],
-  ["Faltas dos colaboradores",["Separador <b>Salários e faltas</b> › <b>Registo de faltas</b>.","Escolha o colaborador, a data, os dias (pode ser 0,5) e o tipo: injustificada, justificada não remunerada ou justificada remunerada.","Carregue em <b>Registar falta</b>. As faltas que descontam entram sozinhas no salário desse mês."]],
-  ["Folha de salários e recibos",["Em <b>Recursos humanos</b>, preencha na ficha de cada colaborador o salário base, os subsídios, o nº INSS e o IBAN.","Em <b>Salários e faltas</b> escolha o mês. A folha global calcula faltas, INSS, IRT e o líquido de cada um.","Escreva horas extra, prémios, adiantamentos ou outros descontos do mês, se houver.","<b>Recibo</b> mostra e imprime a folha de salário individual; <b>Imprimir todos os recibos</b> imprime um por página.","<b>Imprimir folha global</b> ou <b>Excel</b> dá a lista para pagar a todos. Depois de pagar, carregue em <b>Pagar</b> ou <b>Marcar todos como pagos</b>."],"Confirme com o contabilista as regras de cálculo (no fundo do separador)."],
+  ["Férias dos colaboradores",["Separador <b>Salários, faltas e férias</b> › <b>🏖️ Férias</b> (ou <b>Marcar férias</b> no perfil do colaborador).","Escolha o colaborador e as datas de início e fim; os dias úteis são contados sozinhos (segunda a sexta).","Se quiser, marque <b>Pagar o subsídio de férias</b> e o mês: entra sozinho no salário desse mês.","O <b>Plano de férias</b> mostra para cada um o direito (22 dias úteis), os dias marcados e o saldo. Pode imprimi-lo."],"Quem está de férias aparece com 🏖️ em Recursos humanos."],
+  ["Faltas dos colaboradores",["Separador <b>Salários, faltas e férias</b> › <b>Registo de faltas</b>.","Escolha o colaborador, a data, os dias (pode ser 0,5) e o tipo: injustificada, justificada não remunerada ou justificada remunerada.","Carregue em <b>Registar falta</b>. As faltas que descontam entram sozinhas no salário desse mês."]],
+  ["Folha de salários e recibos",["Em <b>Recursos humanos</b>, preencha na ficha de cada colaborador o salário base, os subsídios, o nº INSS e o IBAN.","Em <b>Salários, faltas e férias</b> escolha o mês. A folha global calcula faltas, INSS, IRT e o líquido de cada um.","Escreva horas extra, prémios, adiantamentos ou outros descontos do mês, se houver.","<b>Recibo</b> mostra e imprime a folha de salário individual; <b>Imprimir todos os recibos</b> imprime um por página.","<b>Imprimir folha global</b> ou <b>Excel</b> dá a lista para pagar a todos. Depois de pagar, carregue em <b>Pagar</b> ou <b>Marcar todos como pagos</b>."],"Confirme com o contabilista as regras de cálculo (no fundo do separador)."],
   ["Contabilidade (para o contabilista)",["Separador <b>Contabilidade</b>.","Escolha o período: mês, trimestre, ano ou de data a data.","Carregue em <b>⬇️ Exportar para o contabilista (Excel)</b>. O ficheiro tem várias folhas: resumo, vendas, artigos vendidos, pagamentos, anulações, caixas, movimentos de stock, inventário, salários e colaboradores.","Envie o ficheiro por email ou WhatsApp (no telemóvel use <b>Partilhar</b>).","Em <b>Dados para a contabilidade</b> escreva o NIF da empresa e confirme a taxa de IVA com o contabilista."]],
   ["Clientes e aniversários",["Separador <b>Clientes e aniversários</b>: os clientes que se cadastraram na loja online aparecem sozinhos.","A tabela mostra <b>quem mais comprou</b> (🥇🥈🥉): compras no Caixa e pedidos no site.","No Caixa, escreva o <b>telefone do cliente</b> antes de finalizar a venda para a compra contar para ele.","<b>Um dia antes</b> do aniversário aparece um aviso 🎂 no topo. Carregue em <b>Enviar parabéns</b>, ajuste o texto e toque em <b>Abrir WhatsApp e enviar</b>.","No dia do aniversário, <b>às 12h</b>, a mensagem de parabéns abre sozinha (escolha o modelo: Elegante, Com presente ou Carinhoso) e só tem de tocar em enviar. Se abrir a Administração depois das 12h, aparece logo.","Use <b>Mensagem</b> para escrever só a um cliente."]],
   ["Mensagem para todos (promoção, Natal, feriado)",["Em <b>Clientes e aniversários</b> › <b>Mensagem para todos os clientes</b>.","Escolha o modelo (Promoção, Natal, Ano Novo, Feriado…) e ajuste o texto. <b>{nome}</b> é trocado pelo nome de cada cliente.","Em <b>Quem recebe</b> escolha <b>Todos os clientes</b> ou <b>Escolher os clientes</b> e marque quem vai receber.","Carregue em <b>📤 Enviar mensagem</b>, leia o aviso e confirme.","Aparece um cliente de cada vez: toque no botão verde, envie no WhatsApp e volte. Se for interrompida, carregue em <b>Continuar o envio</b>."],"Só aparecem os clientes que aceitaram receber mensagens."],
@@ -1168,6 +1169,9 @@ function funcForm(f){
  <label class="btnlike pri" for="ffDoc" style="display:inline-flex">Escolher foto ou PDF do B.I.</label><input type="file" id="ffDoc" accept="image/*,application/pdf" multiple hidden>
  <div class="docst" id="ffDocSt"></div></div>
  <form id="fF"><div class="fgrid">${FF.map(fld).join("")}</div>
+ ${n?"":(()=>{const y=new Date().getFullYear(),l=ferDoAno(v.mec,y),u=l.reduce((a,r)=>a+(+r.dias||0),0),dir=ferDireito(v,y),ho=ferHoje(v.mec);
+  return `<div class="panel" style="margin:14px 0;padding:12px 14px"><div class="who"><h4 style="margin:0">🏖️ Férias de ${y}${ho?' <span class="tag no">de férias hoje</span>':""}</h4><button type="button" id="ffFer">Marcar férias</button></div>
+  <p style="margin:8px 0 4px">Direito <b>${dir}</b> dias úteis · marcados <b>${u}</b> · saldo <b class="${dir-u<0?"red":""}">${dir-u}</b></p>${l.length?`<p class="note" style="margin:0">${l.map(r=>`${dia(+new Date(r.inicio+"T12:00"))} a ${dia(+new Date(r.fim+"T12:00"))} (${r.dias} d, ${ferEstado(r)[0].toLowerCase()})`).join(" · ")}</p>`:'<p class="note" style="margin:0">Ainda não tem férias marcadas este ano.</p>'}</div>`})()}
  <div class="panel" style="margin:14px 0;padding:12px 14px"><div class="who"><h4 style="margin:0">🗂️ Documentos no arquivo</h4><span class="row"><select id="ffDT" aria-label="Tipo de documento">${DOCT.map(t=>`<option>${t}</option>`).join("")}</select><label class="btnlike" for="ffDA">+ Adicionar documento</label></span></div>
  <input type="file" id="ffDA" accept="image/*,application/pdf" multiple hidden><div class="doclist" id="ffDL"><p class="note">A carregar…</p></div></div>
  <p class="note" id="ffU"></p>
@@ -1175,6 +1179,7 @@ function funcForm(f){
  <button type="button" data-close>Cancelar</button><button class="pri">${n?"Cadastrar":"Guardar alterações"}</button></p></form>`,true);
  const upd=()=>{$("ffU").textContent="Nome de entrada no caixa: "+uname({nome:$("ff_nome").value})};$("ff_nome").oninput=upd;upd();
  const PEND=[];let LIST=[];
+ if($("ffFer"))$("ffFer").onclick=()=>{ferPre=v.mec;closeModal();admTab="sal";renderAdmin()};
  const mostrar=()=>{const l=[...LIST,...PEND];$("ffDL").innerHTML=l.length?l.map(d=>`<div class="doci"><span class="ic">${/pdf/.test(d.mime)?"📕":"🖼️"}</span><span class="t"><b>${esc(d.tipo)}</b><span>${esc(d.nome)} · ${dt(d.ts)} · ${Math.max(1,Math.round((d.tam||0)/1024))} KB${d.pend?" · grava ao carregar em Cadastrar":""}</span></span>
   <button type="button" data-dv="${esc(d.id)}">Abrir</button><button type="button" class="dang" data-dx="${esc(d.id)}">Apagar</button></div>`).join(""):'<p class="note">Ainda não há documentos deste colaborador.</p>'};
  const carregar=()=>{if(n){mostrar();return}docsLista(f.mec).then(l=>{LIST=l;mostrar()}).catch(e=>{console.error(e);$("ffDL").innerHTML='<p class="note red">Não foi possível ler os documentos (verifique a internet).</p>'})};carregar();
@@ -1346,7 +1351,7 @@ function aRH(el){
  el.innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Colaboradores</h3><button class="pri" id="fNew">+ Cadastrar colaborador</button></div>
  ${tbl("stack",["Nº","Nome completo","Entra no caixa como","Cargo","Telefone","Senha","Estado",""],D.funcs.map(f=>`<tr><td>${esc(f.mec)}</td><td>${esc(f.nome)}</td><td>${esc(uname(f))}</td><td>${esc(f.cargo)}</td><td>${esc(f.tel)}</td>
  <td>${f.senha?'<span class="tag">Definida</span>':'<span class="tag low">1º acesso</span>'}</td>
- <td>${f.ativo?'<span class="tag">Ativo</span>':`<span class="tag no">Anulado</span>${f.motivo?`<br><span class="cat">${esc(f.motivo)}</span>`:""}`}</td>
+ <td>${f.ativo&&ferHoje(f.mec)?'<span class="tag low">🏖️ De férias</span>':f.ativo?'<span class="tag">Ativo</span>':`<span class="tag no">Anulado</span>${f.motivo?`<br><span class="cat">${esc(f.motivo)}</span>`:""}`}</td>
  <td class="n"><button data-pf="${esc(f.mec)}">Ver perfil</button></td></tr>`),"Sem colaboradores.")}
  <p class="note">No perfil: ver e editar a ficha completa, restaurar password ou anular o colaborador. Um colaborador anulado deixa de entrar no caixa e no ponto; o histórico fica guardado.</p></div>
  <div class="panel"><h3>Registo de entradas e saídas</h3>${tbl("stack",["Data","Hora","Nº","Nome","Tipo"],pontoRows(D.ponto.slice(0,300)),"Sem registos.")}</div>`;
@@ -1421,7 +1426,7 @@ function aLoja(el){
 /* IRT Grupo A: tabela do Anexo I da Lei n.º 14/25 (OGE 2026): isento até 150 000 Kz; parcela fixa + taxa sobre o excesso */
 const IRT_TAB=[[150000,12500,.16],[200000,31250,.18],[300000,49250,.19],[500000,87250,.20],[1000000,187250,.21],[1500000,292250,.22],[2000000,402250,.23],[2500000,517250,.24],[5000000,1117250,.245],[10000000,2342250,.25]];
 function irtCalc(mc){if(mc<=150000)return 0;let r=IRT_TAB[0];for(const t of IRT_TAB)if(mc>t[0])r=t;return Math.round(r[1]+(mc-r[0])*r[2])}
-const salCfg=()=>({dias:22,inss:3,inssEmp:8,isen:30000,inssSubs:true,...(D.loja.sal||{})});
+const salCfg=()=>({dias:22,inss:3,inssEmp:8,isen:30000,inssSubs:true,subFer:50,...(D.loja.sal||{})});
 const TFALTA=["Injustificada","Justificada (não remunerada)","Justificada (remunerada)"];
 const mesTxt=m=>{const[y,mm]=m.split("-");return MESES[+mm-1]+" de "+y};
 const salReg=(mes,mec)=>D.salarios.find(x=>x.mes===mes&&x.mec===mec);
@@ -1431,12 +1436,67 @@ function calcSal(f,mes){
  const diasF=fl.reduce((a,x)=>a+(+x.dias||0),0),diasDesc=fl.filter(x=>x.tipo!=="Justificada (remunerada)").reduce((a,x)=>a+(+x.dias||0),0);
  const base=+f.salario||0,descF=Math.min(base,Math.round(base/(+c.dias||22)*diasDesc));
  const sa=+f.subAlim||0,st=+f.subTransp||0,so=+f.subOutros||0,he=+r.he||0,pr=+r.premio||0,ad=+r.adiant||0,od=+r.desc||0;
- const bruto=base-descF+sa+st+so+he+pr,inssBase=c.inssSubs?bruto:bruto-sa-st;
+ const sf=D.ferias.some(x=>x.mec===f.mec&&x.subMes===mes)?Math.round(base*(+c.subFer||0)/100):0;
+ const bruto=base-descF+sa+st+so+sf+he+pr,inssBase=c.inssSubs?bruto:bruto-sa-st;
  const inss=Math.round(inssBase*c.inss/100),isento=Math.min(sa,c.isen)+Math.min(st,c.isen),mc=Math.max(0,bruto-isento-inss),irt=irtCalc(mc);
  return {mes,mec:f.mec,nome:f.nome,cargo:f.cargo||"",bi:f.bi||"",nif:f.nif||"",inssN:f.inssN||"",iban:f.iban||"",admissao:f.admissao||"",
-  base,diasF,diasDesc,descF,sa,st,so,he,pr,ad,od,bruto,inssBase,inss,mc,irt,liq:bruto-inss-irt-ad-od,inssEmp:Math.round(inssBase*c.inssEmp/100),cfg:c}}
+  base,diasF,diasDesc,descF,sa,st,so,sf,he,pr,ad,od,bruto,inssBase,inss,mc,irt,liq:bruto-inss-irt-ad-od,inssEmp:Math.round(inssBase*c.inssEmp/100),cfg:c}}
 let salMes="";
 const salFuncs=mes=>D.funcs.filter(f=>f.ativo!==false||D.salarios.some(x=>x.mes===mes&&x.mec===f.mec&&x.pago));
+/* ---------- FÉRIAS: 22 dias úteis por ano; no 1.º ano, 2 dias por mês completo (Lei Geral do Trabalho, Lei n.º 12/23) ---------- */
+const dISO=t=>{const d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+function diasUteis(a,b){if(!a||!b||b<a)return 0;let n=0;const d=new Date(a+"T12:00"),e=new Date(b+"T12:00");while(d<=e){const w=d.getDay();if(w&&w<6)n++;d.setDate(d.getDate()+1)}return n}
+function ferDireito(f,ano){const a=f.admissao;if(!a)return 22;const y=+a.slice(0,4);if(y>ano)return 0;if(y<ano)return 22;
+ const d=new Date(a+"T12:00"),meses=Math.max(0,12-d.getMonth()-(d.getDate()>1?1:0));return Math.min(22,meses*2)}
+const ferEstado=r=>{const h=dISO(Date.now());return h<r.inicio?["Marcadas","low"]:h>r.fim?["Gozadas",""]:["Em gozo","no"]};
+const ferHoje=mec=>{const h=dISO(Date.now());return D.ferias.find(r=>r.mec===mec&&r.inicio<=h&&h<=r.fim)};
+const ferDoAno=(mec,ano)=>D.ferias.filter(r=>r.mec===mec&&+r.ano===+ano).sort((a,b)=>a.inicio<b.inicio?-1:1);
+let ferPre=null,ferAno=new Date().getFullYear();
+function ferPainel(m){
+ const h=dISO(Date.now()),em7=dISO(Date.now()+7*864e5),ativos=D.funcs.filter(f=>f.ativo!==false),c=salCfg();
+ const hoje=D.ferias.filter(r=>r.inicio<=h&&h<=r.fim),breve=D.ferias.filter(r=>r.inicio>h&&r.inicio<=em7);
+ const anos=[...new Set([new Date().getFullYear(),new Date().getFullYear()+1,...D.ferias.map(r=>+r.ano)])].sort();
+ const lista=D.ferias.filter(r=>+r.ano===+ferAno).sort((a,b)=>a.inicio<b.inicio?-1:1);
+ return `<div class="panel" id="ferP"><div class="who"><h3 style="margin:0">🏖️ Férias</h3><span class="row noprint"><select id="ferA" aria-label="Ano das férias">${anos.map(a=>`<option ${a==ferAno?"selected":""}>${a}</option>`).join("")}</select><button id="ferPr">🖨️ Imprimir plano de férias</button></span></div>
+ ${hoje.length||breve.length?`<div class="aniv" style="margin-top:10px">${hoje.length?`🏖️ <b>Hoje de férias:</b> ${hoje.map(r=>`${esc(r.nome)} (até ${dia(+new Date(r.fim+"T12:00"))})`).join(", ")}.`:""}${hoje.length&&breve.length?"<br>":""}${breve.length?`📅 <b>Começam nos próximos 7 dias:</b> ${breve.map(r=>`${esc(r.nome)} (${dia(+new Date(r.inicio+"T12:00"))})`).join(", ")}.`:""}</div>`:""}
+ <form id="fFer" class="row noprint" style="margin-top:10px">
+ <div><label for="ferF">Colaborador</label><select id="ferF" required>${ativos.map(f=>`<option value="${esc(f.mec)}" ${ferPre===f.mec?"selected":""}>${esc(f.nome)} (${esc(f.mec)})</option>`).join("")}</select></div>
+ <div><label for="ferI">Início</label><input id="ferI" type="date" required></div><div><label for="ferE">Fim</label><input id="ferE" type="date" required></div>
+ <div><label for="ferD">Dias úteis</label><input id="ferD" type="number" min="1" max="60" required style="width:90px"></div>
+ <div><label for="ferY">Férias do ano</label><input id="ferY" type="number" min="2000" max="2100" value="${ferAno}" style="width:100px"></div>
+ <div style="flex:1;min-width:200px"><label class="chk" style="margin:26px 0 0"><input type="checkbox" id="ferS"><span>Pagar o subsídio de férias (${c.subFer}% do salário base) no salário de <input id="ferSM" type="month" style="width:auto;min-height:32px;padding:2px 6px" aria-label="Mês do subsídio"></span></label></div>
+ <div style="flex:1;min-width:180px"><label for="ferO">Observação</label><input id="ferO" placeholder="1.º período, viagem…"></div><button class="pri">Marcar férias</button></form>
+ <p class="note" id="ferInfo">Direito: 22 dias úteis por ano (no ano de admissão, 2 dias por mês completo). Podem ser divididas em dois períodos, um deles com pelo menos 15 dias úteis.</p>
+ <h4>Plano de férias de ${ferAno}</h4>
+ ${tbl("stack",["Colaborador","#Direito","#Marcados","#Saldo","Períodos"],ativos.map(f=>{const l=ferDoAno(f.mec,ferAno),u=l.reduce((a,r)=>a+(+r.dias||0),0),dir=ferDireito(f,ferAno),sal=dir-u;
+  return `<tr><td><b>${esc(f.nome)}</b><br><span class="cat">${esc(f.mec)}${ferHoje(f.mec)?" · 🏖️ de férias hoje":""}</span></td><td class="n">${dir}</td><td class="n">${u}</td><td class="n"><b class="${sal<0?"red":""}">${sal}</b></td>
+  <td>${l.length?l.map(r=>`${dia(+new Date(r.inicio+"T12:00"))} a ${dia(+new Date(r.fim+"T12:00"))} (${r.dias} d)`).join("<br>"):'<span class="note">Por marcar</span>'}</td></tr>`}),"Sem colaboradores ativos.")}
+ <h4>Períodos marcados em ${ferAno}</h4>
+ ${tbl("stack",["Colaborador","Início","Fim","#Dias úteis","Estado","Subsídio de férias","Observação",""],lista.map(r=>{const [e,cl]=ferEstado(r);return `<tr><td>${esc(r.nome)}</td><td>${dia(+new Date(r.inicio+"T12:00"))}</td><td>${dia(+new Date(r.fim+"T12:00"))}</td><td class="n">${r.dias}</td><td><span class="tag ${cl}">${e}</span></td><td>${r.subMes?"no salário de "+esc(mesTxt(r.subMes)):"—"}</td><td>${esc(r.obs||"")}</td><td><button class="dang" data-frx="${esc(r.id)}">Apagar</button></td></tr>`}),"Ainda não há férias marcadas em "+ferAno+".")}</div>`}
+function ferLigar(el,m){
+ const upd=()=>{const a=$("ferI").value,b=$("ferE").value;if(a&&b){$("ferD").value=diasUteis(a,b);if(!$("ferSM").value)$("ferSM").value=a.slice(0,7);$("ferY").value=$("ferY").value||a.slice(0,4)}
+  const f=D.funcs.find(x=>x.mec===$("ferF").value);if(f){const y=+$("ferY").value||ferAno,u=ferDoAno(f.mec,y).reduce((s,r)=>s+(+r.dias||0),0),dir=ferDireito(f,y),pedidos=+$("ferD").value||0;
+   $("ferInfo").innerHTML=`${esc(f.nome)} · férias de ${y}: direito <b>${dir}</b> dias úteis, já marcados <b>${u}</b>, saldo <b>${dir-u}</b>${pedidos?`, depois desta marcação fica com <b class="${dir-u-pedidos<0?"red":""}">${dir-u-pedidos}</b>`:""}. Pode dividir em dois períodos, um com pelo menos 15 dias úteis.`}};
+ ["ferI","ferE","ferF","ferY","ferD"].forEach(id=>$(id).addEventListener("change",upd));upd();
+ if(ferPre){ferPre=null;setTimeout(()=>{$("ferP").scrollIntoView({behavior:"smooth",block:"start"});$("ferI").focus()},100)}
+ $("ferA").onchange=e=>{ferAno=+e.target.value;renderAdmin()};
+ $("ferPr").onclick=()=>{const ativos=D.funcs.filter(f=>f.ativo!==false);imprimir(`<div class="slip" style="max-width:none"><div class="cab"><div><h2>Natula-ec</h2></div><div style="text-align:right"><b>PLANO DE FÉRIAS</b><br>${ferAno}</div></div>
+  <table><tr><th>Nº</th><th>Colaborador</th><th>Cargo</th><th class="n">Direito</th><th>Períodos</th><th class="n">Dias</th><th class="n">Saldo</th><th>Assinatura</th></tr>${ativos.map(f=>{const l=ferDoAno(f.mec,ferAno),u=l.reduce((a,r)=>a+(+r.dias||0),0),dir=ferDireito(f,ferAno);
+  return `<tr><td>${esc(f.mec)}</td><td>${esc(f.nome)}</td><td>${esc(f.cargo||"")}</td><td class="n">${dir}</td><td>${l.map(r=>`${dia(+new Date(r.inicio+"T12:00"))} a ${dia(+new Date(r.fim+"T12:00"))}`).join("<br>")||"—"}</td><td class="n">${u}</td><td class="n">${dir-u}</td><td style="min-width:110px"></td></tr>`}).join("")}</table>
+  <div class="ass"><div>Elaborado por</div><div>Aprovado (Administração)</div></div></div>`)};
+ $("fFer").onsubmit=e=>{e.preventDefault();const f=D.funcs.find(x=>x.mec===$("ferF").value),a=$("ferI").value,b=$("ferE").value,d=+$("ferD").value,y=+$("ferY").value;
+  if(!f||!a||!b)return toast("Escolha o colaborador e as datas.");if(b<a)return toast("A data de fim é anterior ao início.");if(!(d>0))return toast("Indique os dias úteis.");
+  const sob=D.ferias.find(r=>r.mec===f.mec&&!(b<r.inicio||a>r.fim));if(sob)return toast(`Já tem férias marcadas de ${dia(+new Date(sob.inicio+"T12:00"))} a ${dia(+new Date(sob.fim+"T12:00"))}.`);
+  const subMes=$("ferS").checked?($("ferSM").value||a.slice(0,7)):"";
+  if(subMes&&D.ferias.some(r=>r.mec===f.mec&&r.subMes===subMes))return toast("O subsídio de férias desse mês já está marcado para este colaborador.");
+  if(subMes&&D.salarios.some(x=>x.mes===subMes&&x.mec===f.mec&&x.pago))return toast("O salário desse mês já está pago. Escolha outro mês para o subsídio.");
+  const u=ferDoAno(f.mec,y).reduce((s,r)=>s+(+r.dias||0),0),dir=ferDireito(f,y);
+  const gravar=()=>{D.ferias.push({id:newId(),mec:f.mec,nome:f.nome,inicio:a,fim:b,dias:d,ano:y,subMes,obs:$("ferO").value.trim(),ts:Date.now()});ferAno=y;save();renderAdmin();toast(`Férias de ${f.nome} marcadas (${d} dias úteis).`)};
+  if(u+d>dir)return confirmBox(`${f.nome} só tem ${Math.max(0,dir-u)} dia(s) úteis de saldo em ${y}. Marcar ${d} dias na mesma?`,gravar);gravar()};
+ el._fer=e=>{const b=e.target.closest("[data-frx]");if(!b)return;const r=D.ferias.find(x=>x.id===b.dataset.frx);if(!r)return;
+  if(r.subMes&&D.salarios.some(x=>x.mes===r.subMes&&x.mec===r.mec&&x.pago))return toast("O subsídio destas férias já foi pago no salário. Desfaça esse pagamento primeiro.");
+  confirmBox(`Apagar as férias de ${r.nome} (${dia(+new Date(r.inicio+"T12:00"))} a ${dia(+new Date(r.fim+"T12:00"))})?`,()=>{D.ferias=D.ferias.filter(x=>x!==r);save();renderAdmin()})};
+}
 function aSal(el){
  if(!salMes){const h=new Date();salMes=h.getFullYear()+"-"+pad(h.getMonth()+1)}
  const m=salMes,fs=salFuncs(m),L=fs.map(f=>calcSal(f,m)),tot=k=>L.reduce((a,x)=>a+(+x[k]||0),0),c=salCfg();
@@ -1450,13 +1510,14 @@ function aSal(el){
  <div class="panel"><div class="who"><h3 style="margin:0">Folha de salários global</h3><span class="row noprint"><button id="slPrint">🖨️ Imprimir folha global</button><button id="slRec">🖨️ Imprimir todos os recibos</button><button id="slXls">⬇️ Excel</button><button class="pri" id="slPayAll">Marcar todos como pagos</button></span></div>
  <p class="note">Escreva horas extra, prémios, adiantamentos ou outros descontos do mês; o resto é calculado sozinho a partir da ficha do colaborador e das faltas.</p>
  ${tbl("stack",["Colaborador","#Salário base","#Faltas","#Subsídios","#Horas extra","#Prémio","#Adiant. / descontos","#Ilíquido","#INSS "+c.inss+"%","#IRT","#Líquido",""],L.map(x=>{const lk=x.pago?"disabled":"";return `<tr class="${x.pago?"":""}"><td><b>${esc(x.nome)}</b><br><span class="cat">${esc(x.mec)} · ${esc(x.cargo)}</span></td><td class="n">${kz(x.base)}</td>
-  <td class="n">${x.diasF?`${x.diasF} d${x.descF?`<br><span class="red">−${kz(x.descF)}</span>`:""}`:"—"}</td><td class="n">${kz(x.sa+x.st+x.so)}</td>
+  <td class="n">${x.diasF?`${x.diasF} d${x.descF?`<br><span class="red">−${kz(x.descF)}</span>`:""}`:"—"}</td><td class="n">${kz(x.sa+x.st+x.so+(x.sf||0))}${x.sf?`<br><span class="cat">🏖️ férias ${kz(x.sf)}</span>`:""}</td>
   <td class="n"><input class="salin" type="number" min="0" data-k="he" data-m="${esc(x.mec)}" value="${x.he||""}" ${lk} aria-label="Horas extra de ${esc(x.nome)}"></td>
   <td class="n"><input class="salin" type="number" min="0" data-k="premio" data-m="${esc(x.mec)}" value="${x.pr||""}" ${lk} aria-label="Prémio de ${esc(x.nome)}"></td>
   <td class="n"><input class="salin" type="number" min="0" data-k="adiant" data-m="${esc(x.mec)}" value="${x.ad||""}" ${lk} aria-label="Adiantamento de ${esc(x.nome)}" title="Adiantamento"><br><input class="salin" type="number" min="0" data-k="desc" data-m="${esc(x.mec)}" value="${x.od||""}" ${lk} aria-label="Outros descontos de ${esc(x.nome)}" title="Outros descontos"></td>
   <td class="n">${kz(x.bruto)}</td><td class="n">${kz(x.inss)}</td><td class="n">${kz(x.irt)}</td><td class="n"><b>${kz(x.liq)}</b></td>
-  <td><span class="row">${x.pago?`<span class="tag">✓ Pago ${dia(x.pagoTs)}</span><button data-np="${esc(x.mec)}">Desfazer</button>`:`<button class="pri" data-pg="${esc(x.mec)}">Pagar</button>`}<button data-rc="${esc(x.mec)}">Recibo</button></span></td></tr>`}).concat(L.length?[`<tr><td><b>Total</b></td><td class="n"><b>${kz(tot("base"))}</b></td><td class="n">${tot("diasF")||""}</td><td class="n">${kz(tot("sa")+tot("st")+tot("so"))}</td><td class="n">${kz(tot("he"))}</td><td class="n">${kz(tot("pr"))}</td><td class="n">${kz(tot("ad")+tot("od"))}</td><td class="n"><b>${kz(tot("bruto"))}</b></td><td class="n"><b>${kz(tot("inss"))}</b></td><td class="n"><b>${kz(tot("irt"))}</b></td><td class="n"><b>${kz(tot("liq"))}</b></td><td></td></tr>`]:[]),"Não há colaboradores ativos.")}
+  <td><span class="row">${x.pago?`<span class="tag">✓ Pago ${dia(x.pagoTs)}</span><button data-np="${esc(x.mec)}">Desfazer</button>`:`<button class="pri" data-pg="${esc(x.mec)}">Pagar</button>`}<button data-rc="${esc(x.mec)}">Recibo</button></span></td></tr>`}).concat(L.length?[`<tr><td><b>Total</b></td><td class="n"><b>${kz(tot("base"))}</b></td><td class="n">${tot("diasF")||""}</td><td class="n">${kz(tot("sa")+tot("st")+tot("so")+tot("sf"))}</td><td class="n">${kz(tot("he"))}</td><td class="n">${kz(tot("pr"))}</td><td class="n">${kz(tot("ad")+tot("od"))}</td><td class="n"><b>${kz(tot("bruto"))}</b></td><td class="n"><b>${kz(tot("inss"))}</b></td><td class="n"><b>${kz(tot("irt"))}</b></td><td class="n"><b>${kz(tot("liq"))}</b></td><td></td></tr>`]:[]),"Não há colaboradores ativos.")}
  <p class="note">Adiant. / descontos: em cima o adiantamento, em baixo outros descontos. Quando marca como pago, os valores desse mês ficam fechados.</p></div>
+ ${ferPainel(m)}
  <div class="panel"><h3>📅 Registo de faltas</h3><form id="fFl" class="row">
  <div><label for="flF">Colaborador</label><select id="flF" required>${D.funcs.filter(f=>f.ativo!==false).map(f=>`<option value="${esc(f.mec)}">${esc(f.nome)} (${esc(f.mec)})</option>`).join("")}</select></div>
  <div><label for="flD">Data</label><input id="flD" type="date" required value="${esc(m===isoD(new Date()).slice(0,7)?isoD(new Date()):m+"-01")}"></div>
@@ -1471,7 +1532,8 @@ function aSal(el){
  <div><label for="scD">Dias de trabalho por mês (para descontar faltas)</label><input id="scD" type="number" min="20" max="31" value="${c.dias}"></div>
  <div><label for="scI">Limite isento de IRT por subsídio (alimentação / transporte, Kz)</label><input id="scI" type="number" min="0" value="${c.isen}"></div>
  <div><label for="scS">INSS do colaborador (%)</label><input id="scS" type="number" min="0" max="20" step="0.5" value="${c.inss}"></div>
- <div><label for="scE">INSS da empresa (%)</label><input id="scE" type="number" min="0" max="30" step="0.5" value="${c.inssEmp}"></div></div>
+ <div><label for="scE">INSS da empresa (%)</label><input id="scE" type="number" min="0" max="30" step="0.5" value="${c.inssEmp}"></div>
+ <div><label for="scF">Subsídio de férias (% do salário base)</label><input id="scF" type="number" min="0" max="200" step="1" value="${c.subFer}"></div></div>
  <label class="chk"><input type="checkbox" id="scB" ${c.inssSubs?"checked":""}><span>O INSS incide também sobre os subsídios de alimentação e transporte</span></label>
  <p class="note">IRT pela tabela do Grupo A da Lei n.º 14/25 (OGE 2026): isento até 150 000 Kz, depois parcela fixa + 16% a 25% do excesso, sobre o ilíquido menos o INSS e menos a parte isenta dos subsídios. Confirme estas regras com o contabilista.</p>
  <p><button class="pri">Guardar regras</button></p></form>`;
@@ -1479,7 +1541,7 @@ function aSal(el){
  const reg=mec=>{let r=salReg(m,mec);if(!r){r={mes:m,mec};D.salarios.push(r)}return r};
  el.querySelectorAll(".salin").forEach(i=>i.onchange=()=>{const r=reg(i.dataset.m);r[i.dataset.k]=Math.max(0,+i.value||0);save();renderAdmin()});
  const pagar=x=>{const f=D.funcs.find(y=>y.mec===x.mec);const c2=calcSal(f,m);delete c2.pago;const r=reg(x.mec);r.pago=true;r.pagoTs=Date.now();r.calc=c2};
- el.onclick=e=>{const b=e.target.closest("[data-pg],[data-np],[data-rc],[data-fx]");if(!b)return;
+ el.onclick=e=>{if(el._fer&&e.target.closest("[data-frx]"))return el._fer(e);const b=e.target.closest("[data-pg],[data-np],[data-rc],[data-fx]");if(!b)return;
   if(b.dataset.pg){const x=L.find(y=>y.mec===b.dataset.pg);confirmBox(`Marcar o salário de ${mesTxt(m)} de ${x.nome} como pago (${kz(x.liq)})?`,()=>{pagar(x);save();renderAdmin();toast("Salário marcado como pago.")})}
   if(b.dataset.np)confirmBox("Desfazer o pagamento? Os valores voltam a ser calculados.",()=>{const r=salReg(m,b.dataset.np);if(r){r.pago=false;delete r.calc;delete r.pagoTs}save();renderAdmin()});
   if(b.dataset.rc){const x=L.find(y=>y.mec===b.dataset.rc);modal(`<div class="slip" style="background:transparent;color:inherit">${recibo(x)}</div><p class="row"><button data-close>Fechar</button><button class="pri" id="rcP">🖨️ Imprimir recibo</button></p>`,true);$("rcP").onclick=()=>imprimir(`<div class="slip">${recibo(x)}</div>`)}
@@ -1487,20 +1549,21 @@ function aSal(el){
  $("slPayAll").onclick=()=>{const np=L.filter(x=>!x.pago);if(!np.length)return toast("Todos já estão pagos.");confirmBox(`Marcar ${np.length} salário(s) de ${mesTxt(m)} como pagos (${kz(np.reduce((a,x)=>a+x.liq,0))})?`,()=>{np.forEach(pagar);save();renderAdmin();toast("Salários marcados como pagos.")})};
  $("slPrint").onclick=()=>imprimir(folhaGlobal(L,m));
  $("slRec").onclick=()=>{if(!L.length)return;imprimir(L.map((x,i)=>`<div class="slip${i<L.length-1?" pb":""}">${recibo(x)}</div>`).join(""))};
- $("slXls").onclick=()=>{baixarBlob(xlsxBook([{nome:"Folha "+m,larg:[9,30,16,14,13,9,13,13,13,12,12,13,14,14,12,12,14,12,26],linhas:[["Nº mec.","Nome","Cargo","Salário base","Faltas (dias)","Desc. faltas","Sub. alimentação","Sub. transporte","Outros subsídios","Horas extra","Prémio","Ilíquido","INSS "+c.inss+"%","Matéria colectável","IRT","Adiantamento","Outros descontos","Líquido","IBAN"],
-  ...L.map(x=>[x.mec,x.nome,x.cargo,x.base,x.diasF,x.descF,x.sa,x.st,x.so,x.he,x.pr,x.bruto,x.inss,x.mc,x.irt,x.ad,x.od,x.liq,x.iban]),["","TOTAL","",tot("base"),tot("diasF"),tot("descF"),tot("sa"),tot("st"),tot("so"),tot("he"),tot("pr"),tot("bruto"),tot("inss"),tot("mc"),tot("irt"),tot("ad"),tot("od"),tot("liq"),""],
+ $("slXls").onclick=()=>{baixarBlob(xlsxBook([{nome:"Folha "+m,larg:[9,30,16,14,13,9,13,13,13,13,12,12,13,14,14,12,12,14,12,26],linhas:[["Nº mec.","Nome","Cargo","Salário base","Faltas (dias)","Desc. faltas","Sub. alimentação","Sub. transporte","Outros subsídios","Sub. férias","Horas extra","Prémio","Ilíquido","INSS "+c.inss+"%","Matéria colectável","IRT","Adiantamento","Outros descontos","Líquido","IBAN"],
+  ...L.map(x=>[x.mec,x.nome,x.cargo,x.base,x.diasF,x.descF,x.sa,x.st,x.so,x.sf||0,x.he,x.pr,x.bruto,x.inss,x.mc,x.irt,x.ad,x.od,x.liq,x.iban]),["","TOTAL","",tot("base"),tot("diasF"),tot("descF"),tot("sa"),tot("st"),tot("so"),tot("sf"),tot("he"),tot("pr"),tot("bruto"),tot("inss"),tot("mc"),tot("irt"),tot("ad"),tot("od"),tot("liq"),""],
   [],["INSS da empresa ("+c.inssEmp+"%)",tot("inssEmp")],["Total INSS a entregar",tot("inss")+tot("inssEmp")],["Total IRT a entregar",tot("irt")]]}]),`folha_salarios_natula-ec_${m}.xlsx`);toast("Folha de salários descarregada.")};
  $("fFl").onsubmit=e=>{e.preventDefault();const f=D.funcs.find(x=>x.mec===$("flF").value),d=$("flD").value,n=+$("flN").value;if(!f||!d||!(n>0))return toast("Preencha o colaborador, a data e os dias.");
   if(D.salarios.some(x=>x.mes===d.slice(0,7)&&x.mec===f.mec&&x.pago))return toast("O salário desse mês já está pago. Desfaça o pagamento primeiro.");
   D.faltas.push({id:newId(),mec:f.mec,nome:f.nome,data:d,dias:n,tipo:$("flT").value,motivo:$("flMo").value.trim(),ts:Date.now()});salMes=d.slice(0,7);save();renderAdmin();toast("Falta registada.")};
- $("fSc").onsubmit=e=>{e.preventDefault();D.loja.sal={dias:+$("scD").value||22,isen:+$("scI").value||0,inss:+$("scS").value||0,inssEmp:+$("scE").value||0,inssSubs:$("scB").checked};save();renderAdmin();toast("Regras guardadas.")};
+ ferLigar(el,m);
+ $("fSc").onsubmit=e=>{e.preventDefault();D.loja.sal={dias:+$("scD").value||22,isen:+$("scI").value||0,inss:+$("scS").value||0,inssEmp:+$("scE").value||0,inssSubs:$("scB").checked,subFer:+$("scF").value||0};save();renderAdmin();toast("Regras guardadas.")};
 }
 function recibo(x){
  const lin=(a,b)=>b?`<tr><td>${a}</td><td class="n">${kz(b)}</td></tr>`:"";
  return `<div class="cab"><div><h2>Natula-ec</h2><div>Rotunda do Camama, Luanda${D.loja.nif?" · NIF "+esc(D.loja.nif):""}</div></div><div style="text-align:right"><b>RECIBO DE VENCIMENTO</b><br>${esc(mesTxt(x.mes))}${x.pago?"<br>Pago em "+dia(x.pagoTs):""}</div></div>
  <table><tr><th>Colaborador</th><td>${esc(x.nome)}</td><th>Nº mec.</th><td>${esc(x.mec)}</td></tr><tr><th>Cargo</th><td>${esc(x.cargo)}</td><th>Admissão</th><td>${x.admissao?dia(+new Date(x.admissao+"T12:00")):""}</td></tr>
  <tr><th>B.I.</th><td>${esc(x.bi)}</td><th>NIF</th><td>${esc(x.nif)}</td></tr><tr><th>Nº INSS</th><td>${esc(x.inssN)}</td><th>IBAN</th><td>${esc(x.iban)}</td></tr></table>
- <table><tr><th>Abonos</th><th class="n">Valor</th></tr>${lin("Salário base",x.base)}${x.descF?`<tr><td>Faltas não remuneradas (${x.diasDesc} dia${x.diasDesc!=1?"s":""})</td><td class="n">−${kz(x.descF)}</td></tr>`:""}${lin("Subsídio de alimentação",x.sa)}${lin("Subsídio de transporte",x.st)}${lin("Outros subsídios",x.so)}${lin("Horas extra",x.he)}${lin("Prémio",x.pr)}
+ <table><tr><th>Abonos</th><th class="n">Valor</th></tr>${lin("Salário base",x.base)}${x.descF?`<tr><td>Faltas não remuneradas (${x.diasDesc} dia${x.diasDesc!=1?"s":""})</td><td class="n">−${kz(x.descF)}</td></tr>`:""}${lin("Subsídio de alimentação",x.sa)}${lin("Subsídio de transporte",x.st)}${lin("Outros subsídios",x.so)}${lin("Subsídio de férias",x.sf)}${lin("Horas extra",x.he)}${lin("Prémio",x.pr)}
  <tr class="tot"><td>Total ilíquido</td><td class="n">${kz(x.bruto)}</td></tr></table>
  <table><tr><th>Descontos</th><th class="n">Valor</th></tr><tr><td>Segurança Social (INSS ${x.cfg?x.cfg.inss:3}%)</td><td class="n">${kz(x.inss)}</td></tr><tr><td>IRT (matéria colectável ${kz(x.mc)})</td><td class="n">${kz(x.irt)}</td></tr>${lin("Adiantamento",x.ad)}${lin("Outros descontos",x.od)}
  <tr class="tot"><td>Total de descontos</td><td class="n">${kz(x.inss+x.irt+x.ad+x.od)}</td></tr></table>
@@ -1510,8 +1573,8 @@ function recibo(x){
 function folhaGlobal(L,m){const t=k=>L.reduce((a,x)=>a+(+x[k]||0),0),c=salCfg();
  return `<div class="slip" style="max-width:none"><div class="cab"><div><h2>Natula-ec</h2><div>${D.loja.nif?"NIF "+esc(D.loja.nif):""}</div></div><div style="text-align:right"><b>FOLHA DE SALÁRIOS</b><br>${esc(mesTxt(m))}</div></div>
  <table><tr><th>Nº</th><th>Colaborador</th><th class="n">Base</th><th class="n">Desc. faltas</th><th class="n">Subsídios</th><th class="n">Extras/prémio</th><th class="n">Ilíquido</th><th class="n">INSS ${c.inss}%</th><th class="n">IRT</th><th class="n">Adiant./desc.</th><th class="n">Líquido</th><th>IBAN</th><th>Assinatura</th></tr>
- ${L.map(x=>`<tr><td>${esc(x.mec)}</td><td>${esc(x.nome)}</td><td class="n">${kz(x.base)}</td><td class="n">${x.descF?kz(x.descF):""}</td><td class="n">${kz(x.sa+x.st+x.so)}</td><td class="n">${x.he+x.pr?kz(x.he+x.pr):""}</td><td class="n">${kz(x.bruto)}</td><td class="n">${kz(x.inss)}</td><td class="n">${kz(x.irt)}</td><td class="n">${x.ad+x.od?kz(x.ad+x.od):""}</td><td class="n"><b>${kz(x.liq)}</b></td><td>${esc(x.iban)}</td><td style="min-width:110px"></td></tr>`).join("")}
- <tr class="tot"><td></td><td>TOTAL</td><td class="n">${kz(t("base"))}</td><td class="n">${kz(t("descF"))}</td><td class="n">${kz(t("sa")+t("st")+t("so"))}</td><td class="n">${kz(t("he")+t("pr"))}</td><td class="n">${kz(t("bruto"))}</td><td class="n">${kz(t("inss"))}</td><td class="n">${kz(t("irt"))}</td><td class="n">${kz(t("ad")+t("od"))}</td><td class="n">${kz(t("liq"))}</td><td></td><td></td></tr></table>
+ ${L.map(x=>`<tr><td>${esc(x.mec)}</td><td>${esc(x.nome)}</td><td class="n">${kz(x.base)}</td><td class="n">${x.descF?kz(x.descF):""}</td><td class="n">${kz(x.sa+x.st+x.so+(x.sf||0))}</td><td class="n">${x.he+x.pr?kz(x.he+x.pr):""}</td><td class="n">${kz(x.bruto)}</td><td class="n">${kz(x.inss)}</td><td class="n">${kz(x.irt)}</td><td class="n">${x.ad+x.od?kz(x.ad+x.od):""}</td><td class="n"><b>${kz(x.liq)}</b></td><td>${esc(x.iban)}</td><td style="min-width:110px"></td></tr>`).join("")}
+ <tr class="tot"><td></td><td>TOTAL</td><td class="n">${kz(t("base"))}</td><td class="n">${kz(t("descF"))}</td><td class="n">${kz(t("sa")+t("st")+t("so")+t("sf"))}</td><td class="n">${kz(t("he")+t("pr"))}</td><td class="n">${kz(t("bruto"))}</td><td class="n">${kz(t("inss"))}</td><td class="n">${kz(t("irt"))}</td><td class="n">${kz(t("ad")+t("od"))}</td><td class="n">${kz(t("liq"))}</td><td></td><td></td></tr></table>
  <table style="max-width:420px"><tr><td>INSS da empresa (${c.inssEmp}%)</td><td class="n">${kz(t("inssEmp"))}</td></tr><tr><td>Total INSS a entregar</td><td class="n">${kz(t("inss")+t("inssEmp"))}</td></tr><tr><td>Total IRT a entregar</td><td class="n">${kz(t("irt"))}</td></tr><tr class="tot"><td>Total líquido a pagar</td><td class="n">${kz(t("liq"))}</td></tr></table>
  <div class="ass"><div>Elaborado por</div><div>Aprovado (Administração)</div></div></div>`}
 function imprimir(html){let a=$("printArea");if(!a){a=document.createElement("div");a.id="printArea";document.body.appendChild(a)}
