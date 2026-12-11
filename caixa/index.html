@@ -164,6 +164,10 @@ textarea{min-height:90px}
 .bars{display:grid;gap:6px}.bar{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .bar i{display:block;height:14px;border-radius:7px;background:var(--gold);min-width:2px}.bar span{white-space:nowrap}
 .bal2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:0 18px}
+#printArea{display:none}
+@media print{body.printOnly>*:not(#printArea){display:none!important}body.printOnly #printArea{display:block}}
+.slip{font-size:13px;color:#111;background:#fff;max-width:760px;margin:0 auto}.slip h2{margin:0;font-size:20px}.slip table{width:100%;border-collapse:collapse;margin:8px 0}.slip th,.slip td{border:1px solid #bbb;padding:5px 7px;text-align:left}.slip td.n,.slip th.n{text-align:right}.slip .cab{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #7b2d5c;padding-bottom:8px;margin-bottom:8px}.slip .tot td{font-weight:700;background:#f3ece4}.slip .ass{display:flex;gap:40px;margin-top:40px}.slip .ass div{flex:1;border-top:1px solid #333;text-align:center;padding-top:4px}.slip .pb{break-after:page}
+.salin{width:96px;min-height:36px;padding:4px 6px;text-align:right}
 @media print{header,#adTabs,.who,.noprint,#toast,#cartBar{display:none!important}body{background:#fff;color:#000}.panel{break-inside:avoid;border-color:#ccc}main{padding:0}}
 #modal>div.wide{width:min(860px,100%)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:0 16px}.fgrid .full{grid-column:1/-1}
@@ -342,10 +346,11 @@ const FIREBASE_CONFIG={
 const ADMIN_EMAILS=["admin@natula-ec.ao"];
 const FBV="10.12.2";
 const FB={on:false,user:null,admin:false,db:null,auth:null,f:null,unsub:[]};
-const COLS={clientes:"clientes",prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
+const SO_ADMIN=["faltas","salarios"];
+const COLS={faltas:"faltas",salarios:"salarios",clientes:"clientes",prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
-const privOf=()=>({msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||""});
+const privOf=()=>({msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||"",sal:D.loja.sal||null});
 const pubOf=()=>({tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function net(t,c){const n=$("net");if(n){n.textContent=t;n.style.color=c}}
@@ -374,7 +379,7 @@ const SEED={
 };
 let D;
 const load=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!d||!d.prods)d=JSON.parse(JSON.stringify(SEED));
- for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl","clientes"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
+ for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl","clientes","faltas","salarios"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
 D=load();
 const save=()=>{if(!FB.on){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}else syncAll()};
 const LOCAL=JSON.parse(JSON.stringify(D));
@@ -416,7 +421,7 @@ function listen(){
  sub("prods");
  FB.unsub.push(onSnapshot(doc(FB.db,"config","publico"),s=>{if(s.exists())Object.assign(D.loja,s.data());
   LASTCFG.pub=stable(pubOf());READY.pub=true;rerender()}));
- if(FB.user){for(const k in COLS)if(k!=="prods")sub(k);
+ if(FB.user){for(const k in COLS)if(k!=="prods"&&(FB.admin||!SO_ADMIN.includes(k)))sub(k);
   FB.unsub.push(onSnapshot(doc(FB.db,"config","privado"),s=>{if(s.exists())Object.assign(D.loja,s.data());LASTCFG.priv=stable(privOf());READY.priv=true;rerender()},e=>console.error(e)));
   FB.unsub.push(onSnapshot(doc(FB.db,"config","contadores"),s=>{const c=s.exists()?s.data():{};
    LASTCFG.cnt={nextId:c.nextId||0,nextVenda:c.nextVenda||0,nextCaixa:c.nextCaixa||0};
@@ -709,7 +714,7 @@ function renderAdmin(){
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>${updPanel()}`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",conta:"Contabilidade",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
+ const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários e faltas",conta:"Contabilidade",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
@@ -722,7 +727,7 @@ function renderAdmin(){
   if(filaPend()&&window._filaAv!==hj){window._filaAv=hj;setTimeout(()=>toast("⏸️ Há um envio de mensagens por terminar em Clientes e aniversários."),1500)}
   setTimeout(anivAuto,1200);msgsAvisar()}
  stockAvisar();
- ({conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
+ ({sal:aSal,conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
 function aCaixas(el){
@@ -805,13 +810,16 @@ function aVendas(el){
   D.vendas.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${dt(v.ts)}</td><td>${esc(v.func)}</td><td>${v.caixa}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${esc(v.pag)}</td><td class="n">${kz(v.total)}</td>
   <td>${v.anulada?`<span class="tag no">Anulada ${hm(v.anulTs)}</span><br><span class="cat">${esc(v.motivo)}</span>`:'<span class="tag">Válida</span>'}</td></tr>`),"Ainda não há vendas.")}</div>`;
 }
+function reporExcl(p){const i=D.excl.indexOf(p);if(i<0)return;D.excl.splice(i,1);delete p.exclTs;delete p.motivo;D.prods.push(p);save();toast("Produto reposto no catálogo.");renderAdmin()}
 function aAnul(el){
  el.innerHTML=`<div class="panel"><h3>Excluídos e anulados no caixa</h3><p class="note">Cada exclusão de produto ou anulação de venda, com quem fez, quando e a justificação.</p>
  ${tbl("stack",["Data","Tipo","Produto(s)","#Qtd","#Valor","Funcionário","Caixa","Motivo"],
   D.anul.map(a=>`<tr><td>${dt(a.ts)}</td><td><span class="badge">${esc(a.tipo)}</span></td><td>${esc(a.prod)}</td><td class="n">${a.qtd}</td><td class="n">${kz(a.valor)}</td><td>${esc(a.func)} <span class="cat">(${esc(a.mec)})</span></td><td>${a.caixa}</td><td>${esc(a.motivo)}</td></tr>`),"Sem anulações nem exclusões registadas.")}</div>
  <div class="panel"><h3>Produtos apagados do catálogo</h3>${tbl("stack",["Apagado em","Produto","Grupo","#Preço","#Stock na altura","Motivo",""],
-  D.excl.map((p,i)=>`<tr><td>${dt(p.exclTs)}</td><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td>${esc(p.motivo)}</td><td class="n"><button data-r="${i}">Repor</button></td></tr>`),"Nenhum produto foi apagado.")}</div>`;
- el.onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const p=D.excl.splice(+b.dataset.r,1)[0];delete p.exclTs;delete p.motivo;D.prods.push(p);save();toast("Produto reposto no catálogo.");renderAdmin()};
+  D.excl.map((p,i)=>`<tr><td>${dt(p.exclTs)}</td><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td>${esc(p.motivo)}</td><td class="n"><span class="row" style="justify-content:flex-end"><button data-ed="${i}">Editar</button><button class="pri" data-r="${i}">Repor</button></span></td></tr>`),"Nenhum produto foi apagado.")}</div>`;
+ el.onclick=e=>{const b=e.target.closest("[data-r],[data-ed]");if(!b)return;
+  if(b.dataset.ed){const p=D.excl[+b.dataset.ed];if(p)prodForm(p,{excl:true});return}
+  reporExcl(D.excl[+b.dataset.r])};
 }
 /* stock baixo: contador no separador Stock, aviso com som quando um produto chega ao mínimo */
 const stockBaixo=()=>D.prods.filter(p=>(+p.stock||0)<=(+p.min||0));
@@ -866,7 +874,9 @@ const AJ={
  admin2:[["Cadastrar um colaborador",["Separador <b>Recursos humanos</b> › <b>+ Cadastrar colaborador</b>.","Preencha a ficha (nome completo, BI, telefone, cargo, contrato…). O nº mecanográfico é automático.","Carregue em <b>Cadastrar</b>. O colaborador entra no caixa com o primeiro e o último nome e cria a senha no primeiro acesso."]],
   ["Restaurar a senha ou anular um colaborador",["Em <b>Recursos humanos</b>, carregue em <b>Ver perfil</b> do colaborador.","<b>Restaurar password</b>: no próximo acesso ele cria uma senha nova.","<b>Anular colaborador</b>: escreva o motivo; deixa de entrar no caixa e no ponto (o histórico fica)."]],
   ["Ficha do colaborador com o B.I. (foto ou PDF)",["<b>Recursos humanos</b> › <b>+ Cadastrar colaborador</b> (ou <b>Ver perfil</b> de um colaborador).","No quadro <b>📄 Preencher com o B.I.</b>, carregue em <b>Escolher foto ou PDF do B.I.</b> e escolha o ficheiro (pode escolher a frente e o verso juntos).","Espere uns segundos: os campos encontrados ficam a amarelo (nome, nº do B.I., datas, filiação, morada…).","Confira com o documento, corrija o que for preciso e carregue em <b>Cadastrar</b> / <b>Guardar alterações</b>.","O documento fica no <b>🗂️ Documentos no arquivo</b>. Também pode juntar contrato, certificados, atestados, etc., e abrir ou apagar."],"A leitura precisa de internet na primeira vez. Fotografe o B.I. de frente, sem reflexos e com boa luz."],
-  ["Contabilidade (para o contabilista)",["Separador <b>Contabilidade</b>.","Escolha o período: mês, trimestre, ano ou de data a data.","Carregue em <b>⬇️ Exportar para o contabilista (Excel)</b>. O ficheiro tem várias folhas: resumo, vendas, artigos vendidos, pagamentos, anulações, caixas, movimentos de stock, inventário e colaboradores.","Envie o ficheiro por email ou WhatsApp (no telemóvel use <b>Partilhar</b>).","Em <b>Dados para a contabilidade</b> escreva o NIF da empresa e confirme a taxa de IVA com o contabilista."]],
+  ["Faltas dos colaboradores",["Separador <b>Salários e faltas</b> › <b>Registo de faltas</b>.","Escolha o colaborador, a data, os dias (pode ser 0,5) e o tipo: injustificada, justificada não remunerada ou justificada remunerada.","Carregue em <b>Registar falta</b>. As faltas que descontam entram sozinhas no salário desse mês."]],
+  ["Folha de salários e recibos",["Em <b>Recursos humanos</b>, preencha na ficha de cada colaborador o salário base, os subsídios, o nº INSS e o IBAN.","Em <b>Salários e faltas</b> escolha o mês. A folha global calcula faltas, INSS, IRT e o líquido de cada um.","Escreva horas extra, prémios, adiantamentos ou outros descontos do mês, se houver.","<b>Recibo</b> mostra e imprime a folha de salário individual; <b>Imprimir todos os recibos</b> imprime um por página.","<b>Imprimir folha global</b> ou <b>Excel</b> dá a lista para pagar a todos. Depois de pagar, carregue em <b>Pagar</b> ou <b>Marcar todos como pagos</b>."],"Confirme com o contabilista as regras de cálculo (no fundo do separador)."],
+  ["Contabilidade (para o contabilista)",["Separador <b>Contabilidade</b>.","Escolha o período: mês, trimestre, ano ou de data a data.","Carregue em <b>⬇️ Exportar para o contabilista (Excel)</b>. O ficheiro tem várias folhas: resumo, vendas, artigos vendidos, pagamentos, anulações, caixas, movimentos de stock, inventário, salários e colaboradores.","Envie o ficheiro por email ou WhatsApp (no telemóvel use <b>Partilhar</b>).","Em <b>Dados para a contabilidade</b> escreva o NIF da empresa e confirme a taxa de IVA com o contabilista."]],
   ["Clientes e aniversários",["Separador <b>Clientes e aniversários</b>: os clientes que se cadastraram na loja online aparecem sozinhos.","A tabela mostra <b>quem mais comprou</b> (🥇🥈🥉): compras no Caixa e pedidos no site.","No Caixa, escreva o <b>telefone do cliente</b> antes de finalizar a venda para a compra contar para ele.","<b>Um dia antes</b> do aniversário aparece um aviso 🎂 no topo. Carregue em <b>Enviar parabéns</b>, ajuste o texto e toque em <b>Abrir WhatsApp e enviar</b>.","No dia do aniversário, <b>às 12h</b>, a mensagem de parabéns abre sozinha (escolha o modelo: Elegante, Com presente ou Carinhoso) e só tem de tocar em enviar. Se abrir a Administração depois das 12h, aparece logo.","Use <b>Mensagem</b> para escrever só a um cliente."]],
   ["Mensagem para todos (promoção, Natal, feriado)",["Em <b>Clientes e aniversários</b> › <b>Mensagem para todos os clientes</b>.","Escolha o modelo (Promoção, Natal, Ano Novo, Feriado…) e ajuste o texto. <b>{nome}</b> é trocado pelo nome de cada cliente.","Em <b>Quem recebe</b> escolha <b>Todos os clientes</b> ou <b>Escolher os clientes</b> e marque quem vai receber.","Carregue em <b>📤 Enviar mensagem</b>, leia o aviso e confirme.","Aparece um cliente de cada vez: toque no botão verde, envie no WhatsApp e volte. Se for interrompida, carregue em <b>Continuar o envio</b>."],"Só aparecem os clientes que aceitaram receber mensagens."],
   ["Mensagens e pedidos dos clientes",["Separador <b>Mensagens</b>: mensagens do Contacto e pedidos feitos pelo carrinho (com a lista e o total)."]],
@@ -1096,24 +1106,28 @@ function catForm(i){
   if(n)cats.push(nova);else{const old=cats[i].nome;cats[i]=nova;if(old!==nome){D.prods.forEach(p=>{if(p.cat===old)p.cat=nome});D.excl.forEach(p=>{if(p.cat===old)p.cat=nome})}}
   save();closeModal();renderAdmin();renderShop();toast(n?"Categoria criada.":"Categoria atualizada.")};
 }
-function prodForm(p){
- const n=!p;p=p||{nome:"",cat:CATS()[0],preco:"",stock:0,min:3};
- modal(`<h3>${n?"Novo produto":"Editar produto"}</h3><form id="fP"><label for="pN">Nome</label><input id="pN" required value="${esc(p.nome)}">
+function prodForm(p,op={}){
+ const n=!p,ex=!!op.excl;p=p||{nome:"",cat:CATS()[0],preco:"",stock:0,min:3};
+ modal(`<h3>${n?"Novo produto":ex?"Editar produto apagado":"Editar produto"}</h3>${ex?'<p class="note" style="margin-top:0">Este produto está fora do catálogo. Corrija o que for preciso e carregue em <b>Guardar e repor</b> para voltar a vendê-lo.</p>':""}<form id="fP"><label for="pN">Nome</label><input id="pN" required value="${esc(p.nome)}">
  <label for="pC">Grupo / categoria</label><select id="pC">${CATS().map(c=>`<option ${c===p.cat?"selected":""}>${esc(c)}</option>`).join("")}</select>
  <div class="row"><div><label for="pPr">Preço (Kz)</label><input id="pPr" type="number" min="0" required value="${esc(p.preco)}"></div>
- ${n?`<div><label for="pS">Stock inicial</label><input id="pS" type="number" min="0" value="0"></div>`:""}
+ ${n?`<div><label for="pS">Stock inicial</label><input id="pS" type="number" min="0" value="0"></div>`:ex?`<div><label for="pS">Stock</label><input id="pS" type="number" min="0" value="${esc(p.stock)}"></div>`:""}
  <div><label for="pM">Stock mínimo</label><input id="pM" type="number" min="0" value="${esc(p.min)}"></div></div>
  <label>Foto do produto</label><div class="fotobox"><div id="pFv" class="fotoprev"></div>
  <div class="fotobt"><label class="btnlike" for="pF">${fotoOk(p.foto)?"Trocar foto":"Escolher foto"}</label><input id="pF" type="file" accept="image/*" class="hid">
  <button type="button" id="pFx" class="dang">Remover foto</button><span class="note">Foto quadrada e com boa luz fica melhor. É reduzida automaticamente.</span></div></div>
- <p class="note">${n?"":"Para alterar a quantidade use o Armazém (entrada / saída)."}</p>
- <p class="row"><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></p></form>`,true);
+ <p class="note">${n||ex?"":"Para alterar a quantidade use o Armazém (entrada / saída)."}</p>
+ <p class="row"><button type="button" data-close>Cancelar</button>${ex?'<button type="submit" data-so="1">Só guardar</button><button class="pri" type="submit">Guardar e repor</button>':'<button class="pri">Guardar</button>'}</p></form>`,true);
  let foto=fotoOk(p.foto)?p.foto:"";
  const vf=()=>{$("pFv").innerHTML=foto?`<img src="${foto}" alt="">`:`<span class="note">Sem foto: aparece o ícone da categoria.</span>`;$("pFx").classList.toggle("hid",!foto)};vf();
  $("pF").onchange=async()=>{const f=$("pF").files[0];if(!f)return;try{$("pFv").innerHTML='<span class="note">A preparar a foto…</span>';foto=await reduzirFoto(f);vf()}catch(err){toast(err.message);vf()}};
  $("pFx").onclick=()=>{foto="";vf()};
  $("fP").onsubmit=e=>{e.preventDefault();const o={nome:$("pN").value.trim(),cat:$("pC").value,preco:+$("pPr").value,min:+$("pM").value,foto};
   if(n){const s=+$("pS").value||0;D.prods.push({id:D.nextId++,...o,stock:s});if(s)D.movs.unshift({ts:Date.now(),tipo:"Entrada",prod:o.nome,qtd:s,motivo:"Stock inicial",por:"Administrador"})}
+  else if(ex){const s0=+p.stock||0,s1=Math.max(0,+$("pS").value||0);Object.assign(p,o,{stock:s1});
+   if(s1!==s0)D.movs.unshift({ts:Date.now(),tipo:s1>s0?"Entrada":"Saída",prod:o.nome,qtd:Math.abs(s1-s0),motivo:"Acerto ao editar produto apagado",por:"Administrador"});
+   if(e.submitter&&e.submitter.dataset.so){save();closeModal();renderAdmin();toast("Produto guardado (continua fora do catálogo).");return}
+   closeModal();reporExcl(p);return}
   else Object.assign(p,o);save();closeModal();renderAdmin();toast("Produto guardado.")};
 }
 function aArm(el){
@@ -1136,7 +1150,7 @@ const FF=[["nome","Nome completo","text",1],["mec","Nº mecanográfico","text",1
  ["nasc","Data de nascimento","date"],["genero","Género","sel:,Feminino,Masculino"],["civil","Estado civil","sel:,Solteiro(a),Casado(a),União de facto,Divorciado(a),Viúvo(a)"],
  ["nacio","Nacionalidade","text"],["natural","Naturalidade","text"],["provincia","Província","text"],["pai","Nome do pai","text"],["mae","Nome da mãe","text"],["altura","Altura (m)","text"],["tel","Telefone","tel",1],["tel2","Telefone alternativo","tel"],["email","Email","email"],["morada","Morada","text"],
  ["cargo","Cargo","sel:Caixa,Vendedor(a),Gerente,Armazém,Limpeza,Segurança"],["admissao","Data de admissão","date"],["contrato","Tipo de contrato","sel:Efetivo,A prazo,Estágio,Prestação de serviços"],
- ["turno","Turno","sel:Manhã,Tarde,Dia inteiro"],["salario","Salário base (Kz)","number"],["habil","Habilitações literárias","text"],
+ ["turno","Turno","sel:Manhã,Tarde,Dia inteiro"],["salario","Salário base (Kz)","number"],["subAlim","Subsídio de alimentação (Kz/mês)","number"],["subTransp","Subsídio de transporte (Kz/mês)","number"],["subOutros","Outros subsídios fixos (Kz/mês)","number"],["inssN","Nº de Segurança Social (INSS)","text"],["iban","IBAN (para o pagamento)","text"],["habil","Habilitações literárias","text"],
  ["emergNome","Contacto de emergência: nome","text"],["emergTel","Contacto de emergência: telefone","tel"],["obs","Observações","area"]];
 const pad=n=>String(n).padStart(2,"0");
 const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
@@ -1403,6 +1417,106 @@ function aLoja(el){
  else $("lR").onclick=()=>confirmBox("Apagar tudo (vendas, caixas, anulações) e repor os dados de exemplo?",()=>{D=JSON.parse(JSON.stringify(SEED));save();adm=false;renderAdmin();toast("Dados repostos.")});
 }
 
+/* ================= SALÁRIOS E FALTAS ================= */
+/* IRT Grupo A: tabela do Anexo I da Lei n.º 14/25 (OGE 2026): isento até 150 000 Kz; parcela fixa + taxa sobre o excesso */
+const IRT_TAB=[[150000,12500,.16],[200000,31250,.18],[300000,49250,.19],[500000,87250,.20],[1000000,187250,.21],[1500000,292250,.22],[2000000,402250,.23],[2500000,517250,.24],[5000000,1117250,.245],[10000000,2342250,.25]];
+function irtCalc(mc){if(mc<=150000)return 0;let r=IRT_TAB[0];for(const t of IRT_TAB)if(mc>t[0])r=t;return Math.round(r[1]+(mc-r[0])*r[2])}
+const salCfg=()=>({dias:22,inss:3,inssEmp:8,isen:30000,inssSubs:true,...(D.loja.sal||{})});
+const TFALTA=["Injustificada","Justificada (não remunerada)","Justificada (remunerada)"];
+const mesTxt=m=>{const[y,mm]=m.split("-");return MESES[+mm-1]+" de "+y};
+const salReg=(mes,mec)=>D.salarios.find(x=>x.mes===mes&&x.mec===mec);
+function calcSal(f,mes){
+ const r=salReg(mes,f.mec)||{};if(r.pago&&r.calc)return {...r.calc,pago:true,pagoTs:r.pagoTs};
+ const c=salCfg(),fl=D.faltas.filter(x=>x.mec===f.mec&&String(x.data).startsWith(mes));
+ const diasF=fl.reduce((a,x)=>a+(+x.dias||0),0),diasDesc=fl.filter(x=>x.tipo!=="Justificada (remunerada)").reduce((a,x)=>a+(+x.dias||0),0);
+ const base=+f.salario||0,descF=Math.min(base,Math.round(base/(+c.dias||22)*diasDesc));
+ const sa=+f.subAlim||0,st=+f.subTransp||0,so=+f.subOutros||0,he=+r.he||0,pr=+r.premio||0,ad=+r.adiant||0,od=+r.desc||0;
+ const bruto=base-descF+sa+st+so+he+pr,inssBase=c.inssSubs?bruto:bruto-sa-st;
+ const inss=Math.round(inssBase*c.inss/100),isento=Math.min(sa,c.isen)+Math.min(st,c.isen),mc=Math.max(0,bruto-isento-inss),irt=irtCalc(mc);
+ return {mes,mec:f.mec,nome:f.nome,cargo:f.cargo||"",bi:f.bi||"",nif:f.nif||"",inssN:f.inssN||"",iban:f.iban||"",admissao:f.admissao||"",
+  base,diasF,diasDesc,descF,sa,st,so,he,pr,ad,od,bruto,inssBase,inss,mc,irt,liq:bruto-inss-irt-ad-od,inssEmp:Math.round(inssBase*c.inssEmp/100),cfg:c}}
+let salMes="";
+const salFuncs=mes=>D.funcs.filter(f=>f.ativo!==false||D.salarios.some(x=>x.mes===mes&&x.mec===f.mec&&x.pago));
+function aSal(el){
+ if(!salMes){const h=new Date();salMes=h.getFullYear()+"-"+pad(h.getMonth()+1)}
+ const m=salMes,fs=salFuncs(m),L=fs.map(f=>calcSal(f,m)),tot=k=>L.reduce((a,x)=>a+(+x[k]||0),0),c=salCfg();
+ const fm=D.faltas.filter(x=>String(x.data).startsWith(m)).sort((a,b)=>a.data<b.data?1:-1),semSal=fs.filter(f=>!(+f.salario));
+ el.innerHTML=`<div class="panel noprint"><div class="who"><h3 style="margin:0">💰 Salários e faltas</h3><div><label for="slM">Mês</label><input id="slM" type="month" value="${esc(m)}"></div></div>
+ ${semSal.length?`<p class="note red">Sem salário base na ficha: ${semSal.map(f=>esc(f.nome)).join(", ")}. Preencha em Recursos humanos › Ver perfil.</p>`:""}</div>
+ <h3>Folha de ${esc(mesTxt(m))}</h3>
+ <div class="kpis"><div class="kpi"><b>${kz(tot("liq"))}</b><span>líquido a pagar (${L.length})</span></div><div class="kpi"><b>${kz(tot("bruto"))}</b><span>total ilíquido</span></div>
+ <div class="kpi"><b>${kz(tot("irt"))}</b><span>IRT a entregar (AGT)</span></div><div class="kpi"><b>${kz(tot("inss")+tot("inssEmp"))}</b><span>INSS a entregar (${c.inss}% + ${c.inssEmp}%)</span></div>
+ <div class="kpi"><b>${kz(tot("bruto")+tot("inssEmp"))}</b><span>custo total da empresa</span></div><div class="kpi"><b>${L.filter(x=>x.pago).length} / ${L.length}</b><span>colaboradores pagos</span></div></div>
+ <div class="panel"><div class="who"><h3 style="margin:0">Folha de salários global</h3><span class="row noprint"><button id="slPrint">🖨️ Imprimir folha global</button><button id="slRec">🖨️ Imprimir todos os recibos</button><button id="slXls">⬇️ Excel</button><button class="pri" id="slPayAll">Marcar todos como pagos</button></span></div>
+ <p class="note">Escreva horas extra, prémios, adiantamentos ou outros descontos do mês; o resto é calculado sozinho a partir da ficha do colaborador e das faltas.</p>
+ ${tbl("stack",["Colaborador","#Salário base","#Faltas","#Subsídios","#Horas extra","#Prémio","#Adiant. / descontos","#Ilíquido","#INSS "+c.inss+"%","#IRT","#Líquido",""],L.map(x=>{const lk=x.pago?"disabled":"";return `<tr class="${x.pago?"":""}"><td><b>${esc(x.nome)}</b><br><span class="cat">${esc(x.mec)} · ${esc(x.cargo)}</span></td><td class="n">${kz(x.base)}</td>
+  <td class="n">${x.diasF?`${x.diasF} d${x.descF?`<br><span class="red">−${kz(x.descF)}</span>`:""}`:"—"}</td><td class="n">${kz(x.sa+x.st+x.so)}</td>
+  <td class="n"><input class="salin" type="number" min="0" data-k="he" data-m="${esc(x.mec)}" value="${x.he||""}" ${lk} aria-label="Horas extra de ${esc(x.nome)}"></td>
+  <td class="n"><input class="salin" type="number" min="0" data-k="premio" data-m="${esc(x.mec)}" value="${x.pr||""}" ${lk} aria-label="Prémio de ${esc(x.nome)}"></td>
+  <td class="n"><input class="salin" type="number" min="0" data-k="adiant" data-m="${esc(x.mec)}" value="${x.ad||""}" ${lk} aria-label="Adiantamento de ${esc(x.nome)}" title="Adiantamento"><br><input class="salin" type="number" min="0" data-k="desc" data-m="${esc(x.mec)}" value="${x.od||""}" ${lk} aria-label="Outros descontos de ${esc(x.nome)}" title="Outros descontos"></td>
+  <td class="n">${kz(x.bruto)}</td><td class="n">${kz(x.inss)}</td><td class="n">${kz(x.irt)}</td><td class="n"><b>${kz(x.liq)}</b></td>
+  <td><span class="row">${x.pago?`<span class="tag">✓ Pago ${dia(x.pagoTs)}</span><button data-np="${esc(x.mec)}">Desfazer</button>`:`<button class="pri" data-pg="${esc(x.mec)}">Pagar</button>`}<button data-rc="${esc(x.mec)}">Recibo</button></span></td></tr>`}).concat(L.length?[`<tr><td><b>Total</b></td><td class="n"><b>${kz(tot("base"))}</b></td><td class="n">${tot("diasF")||""}</td><td class="n">${kz(tot("sa")+tot("st")+tot("so"))}</td><td class="n">${kz(tot("he"))}</td><td class="n">${kz(tot("pr"))}</td><td class="n">${kz(tot("ad")+tot("od"))}</td><td class="n"><b>${kz(tot("bruto"))}</b></td><td class="n"><b>${kz(tot("inss"))}</b></td><td class="n"><b>${kz(tot("irt"))}</b></td><td class="n"><b>${kz(tot("liq"))}</b></td><td></td></tr>`]:[]),"Não há colaboradores ativos.")}
+ <p class="note">Adiant. / descontos: em cima o adiantamento, em baixo outros descontos. Quando marca como pago, os valores desse mês ficam fechados.</p></div>
+ <div class="panel"><h3>📅 Registo de faltas</h3><form id="fFl" class="row">
+ <div><label for="flF">Colaborador</label><select id="flF" required>${D.funcs.filter(f=>f.ativo!==false).map(f=>`<option value="${esc(f.mec)}">${esc(f.nome)} (${esc(f.mec)})</option>`).join("")}</select></div>
+ <div><label for="flD">Data</label><input id="flD" type="date" required value="${esc(m===isoD(new Date()).slice(0,7)?isoD(new Date()):m+"-01")}"></div>
+ <div><label for="flN">Dias</label><input id="flN" type="number" min="0.5" max="31" step="0.5" value="1" required style="width:90px"></div>
+ <div><label for="flT">Tipo</label><select id="flT">${TFALTA.map(t=>`<option>${t}</option>`).join("")}</select></div>
+ <div style="flex:1;min-width:180px"><label for="flMo">Motivo / observação</label><input id="flMo" placeholder="Doença, assunto pessoal…"></div><button class="pri">Registar falta</button></form>
+ <p class="note">Faltas injustificadas e justificadas não remuneradas descontam no salário: salário base ÷ ${c.dias} dias × dias de falta.</p>
+ ${tbl("stack",["Data","Colaborador","#Dias","Tipo","Motivo","Registada",""],fm.map(x=>`<tr><td>${dia(+new Date(x.data+"T12:00"))}</td><td>${esc(x.nome)} <span class="cat">(${esc(x.mec)})</span></td><td class="n">${x.dias}</td><td>${x.tipo==="Justificada (remunerada)"?`<span class="tag">${esc(x.tipo)}</span>`:`<span class="tag no">${esc(x.tipo)}</span>`}</td><td>${esc(x.motivo||"")}</td><td>${dt(x.ts)}</td><td><button class="dang" data-fx="${esc(x.id)}">Apagar</button></td></tr>`),"Sem faltas registadas em "+esc(mesTxt(m))+".")}
+ ${(()=>{const res=D.funcs.filter(f=>f.ativo!==false).map(f=>{const a=D.faltas.filter(x=>x.mec===f.mec&&String(x.data).startsWith(m.slice(0,4)));return [f,a.reduce((s,x)=>s+(+x.dias||0),0),a.filter(x=>x.tipo==="Injustificada").reduce((s,x)=>s+(+x.dias||0),0)]}).filter(r=>r[1]);
+  return res.length?`<h4>Total de faltas em ${m.slice(0,4)}</h4>${tbl("",["Colaborador","#Total de dias","#Injustificadas"],res.map(([f,t,i])=>`<tr><td>${esc(f.nome)}</td><td class="n">${t}</td><td class="n">${i}</td></tr>`),"")}`:""})()}</div>
+ <form class="panel noprint" id="fSc" style="max-width:640px"><h3>Regras de cálculo</h3><div class="two2">
+ <div><label for="scD">Dias de trabalho por mês (para descontar faltas)</label><input id="scD" type="number" min="20" max="31" value="${c.dias}"></div>
+ <div><label for="scI">Limite isento de IRT por subsídio (alimentação / transporte, Kz)</label><input id="scI" type="number" min="0" value="${c.isen}"></div>
+ <div><label for="scS">INSS do colaborador (%)</label><input id="scS" type="number" min="0" max="20" step="0.5" value="${c.inss}"></div>
+ <div><label for="scE">INSS da empresa (%)</label><input id="scE" type="number" min="0" max="30" step="0.5" value="${c.inssEmp}"></div></div>
+ <label class="chk"><input type="checkbox" id="scB" ${c.inssSubs?"checked":""}><span>O INSS incide também sobre os subsídios de alimentação e transporte</span></label>
+ <p class="note">IRT pela tabela do Grupo A da Lei n.º 14/25 (OGE 2026): isento até 150 000 Kz, depois parcela fixa + 16% a 25% do excesso, sobre o ilíquido menos o INSS e menos a parte isenta dos subsídios. Confirme estas regras com o contabilista.</p>
+ <p><button class="pri">Guardar regras</button></p></form>`;
+ $("slM").onchange=e=>{if(e.target.value){salMes=e.target.value;renderAdmin()}};
+ const reg=mec=>{let r=salReg(m,mec);if(!r){r={mes:m,mec};D.salarios.push(r)}return r};
+ el.querySelectorAll(".salin").forEach(i=>i.onchange=()=>{const r=reg(i.dataset.m);r[i.dataset.k]=Math.max(0,+i.value||0);save();renderAdmin()});
+ const pagar=x=>{const f=D.funcs.find(y=>y.mec===x.mec);const c2=calcSal(f,m);delete c2.pago;const r=reg(x.mec);r.pago=true;r.pagoTs=Date.now();r.calc=c2};
+ el.onclick=e=>{const b=e.target.closest("[data-pg],[data-np],[data-rc],[data-fx]");if(!b)return;
+  if(b.dataset.pg){const x=L.find(y=>y.mec===b.dataset.pg);confirmBox(`Marcar o salário de ${mesTxt(m)} de ${x.nome} como pago (${kz(x.liq)})?`,()=>{pagar(x);save();renderAdmin();toast("Salário marcado como pago.")})}
+  if(b.dataset.np)confirmBox("Desfazer o pagamento? Os valores voltam a ser calculados.",()=>{const r=salReg(m,b.dataset.np);if(r){r.pago=false;delete r.calc;delete r.pagoTs}save();renderAdmin()});
+  if(b.dataset.rc){const x=L.find(y=>y.mec===b.dataset.rc);modal(`<div class="slip" style="background:transparent;color:inherit">${recibo(x)}</div><p class="row"><button data-close>Fechar</button><button class="pri" id="rcP">🖨️ Imprimir recibo</button></p>`,true);$("rcP").onclick=()=>imprimir(`<div class="slip">${recibo(x)}</div>`)}
+  if(b.dataset.fx)confirmBox("Apagar esta falta?",()=>{D.faltas=D.faltas.filter(x=>x.id!==b.dataset.fx);save();renderAdmin()})};
+ $("slPayAll").onclick=()=>{const np=L.filter(x=>!x.pago);if(!np.length)return toast("Todos já estão pagos.");confirmBox(`Marcar ${np.length} salário(s) de ${mesTxt(m)} como pagos (${kz(np.reduce((a,x)=>a+x.liq,0))})?`,()=>{np.forEach(pagar);save();renderAdmin();toast("Salários marcados como pagos.")})};
+ $("slPrint").onclick=()=>imprimir(folhaGlobal(L,m));
+ $("slRec").onclick=()=>{if(!L.length)return;imprimir(L.map((x,i)=>`<div class="slip${i<L.length-1?" pb":""}">${recibo(x)}</div>`).join(""))};
+ $("slXls").onclick=()=>{baixarBlob(xlsxBook([{nome:"Folha "+m,larg:[9,30,16,14,13,9,13,13,13,12,12,13,14,14,12,12,14,12,26],linhas:[["Nº mec.","Nome","Cargo","Salário base","Faltas (dias)","Desc. faltas","Sub. alimentação","Sub. transporte","Outros subsídios","Horas extra","Prémio","Ilíquido","INSS "+c.inss+"%","Matéria colectável","IRT","Adiantamento","Outros descontos","Líquido","IBAN"],
+  ...L.map(x=>[x.mec,x.nome,x.cargo,x.base,x.diasF,x.descF,x.sa,x.st,x.so,x.he,x.pr,x.bruto,x.inss,x.mc,x.irt,x.ad,x.od,x.liq,x.iban]),["","TOTAL","",tot("base"),tot("diasF"),tot("descF"),tot("sa"),tot("st"),tot("so"),tot("he"),tot("pr"),tot("bruto"),tot("inss"),tot("mc"),tot("irt"),tot("ad"),tot("od"),tot("liq"),""],
+  [],["INSS da empresa ("+c.inssEmp+"%)",tot("inssEmp")],["Total INSS a entregar",tot("inss")+tot("inssEmp")],["Total IRT a entregar",tot("irt")]]}]),`folha_salarios_natula-ec_${m}.xlsx`);toast("Folha de salários descarregada.")};
+ $("fFl").onsubmit=e=>{e.preventDefault();const f=D.funcs.find(x=>x.mec===$("flF").value),d=$("flD").value,n=+$("flN").value;if(!f||!d||!(n>0))return toast("Preencha o colaborador, a data e os dias.");
+  if(D.salarios.some(x=>x.mes===d.slice(0,7)&&x.mec===f.mec&&x.pago))return toast("O salário desse mês já está pago. Desfaça o pagamento primeiro.");
+  D.faltas.push({id:newId(),mec:f.mec,nome:f.nome,data:d,dias:n,tipo:$("flT").value,motivo:$("flMo").value.trim(),ts:Date.now()});salMes=d.slice(0,7);save();renderAdmin();toast("Falta registada.")};
+ $("fSc").onsubmit=e=>{e.preventDefault();D.loja.sal={dias:+$("scD").value||22,isen:+$("scI").value||0,inss:+$("scS").value||0,inssEmp:+$("scE").value||0,inssSubs:$("scB").checked};save();renderAdmin();toast("Regras guardadas.")};
+}
+function recibo(x){
+ const lin=(a,b)=>b?`<tr><td>${a}</td><td class="n">${kz(b)}</td></tr>`:"";
+ return `<div class="cab"><div><h2>Natula-ec</h2><div>Rotunda do Camama, Luanda${D.loja.nif?" · NIF "+esc(D.loja.nif):""}</div></div><div style="text-align:right"><b>RECIBO DE VENCIMENTO</b><br>${esc(mesTxt(x.mes))}${x.pago?"<br>Pago em "+dia(x.pagoTs):""}</div></div>
+ <table><tr><th>Colaborador</th><td>${esc(x.nome)}</td><th>Nº mec.</th><td>${esc(x.mec)}</td></tr><tr><th>Cargo</th><td>${esc(x.cargo)}</td><th>Admissão</th><td>${x.admissao?dia(+new Date(x.admissao+"T12:00")):""}</td></tr>
+ <tr><th>B.I.</th><td>${esc(x.bi)}</td><th>NIF</th><td>${esc(x.nif)}</td></tr><tr><th>Nº INSS</th><td>${esc(x.inssN)}</td><th>IBAN</th><td>${esc(x.iban)}</td></tr></table>
+ <table><tr><th>Abonos</th><th class="n">Valor</th></tr>${lin("Salário base",x.base)}${x.descF?`<tr><td>Faltas não remuneradas (${x.diasDesc} dia${x.diasDesc!=1?"s":""})</td><td class="n">−${kz(x.descF)}</td></tr>`:""}${lin("Subsídio de alimentação",x.sa)}${lin("Subsídio de transporte",x.st)}${lin("Outros subsídios",x.so)}${lin("Horas extra",x.he)}${lin("Prémio",x.pr)}
+ <tr class="tot"><td>Total ilíquido</td><td class="n">${kz(x.bruto)}</td></tr></table>
+ <table><tr><th>Descontos</th><th class="n">Valor</th></tr><tr><td>Segurança Social (INSS ${x.cfg?x.cfg.inss:3}%)</td><td class="n">${kz(x.inss)}</td></tr><tr><td>IRT (matéria colectável ${kz(x.mc)})</td><td class="n">${kz(x.irt)}</td></tr>${lin("Adiantamento",x.ad)}${lin("Outros descontos",x.od)}
+ <tr class="tot"><td>Total de descontos</td><td class="n">${kz(x.inss+x.irt+x.ad+x.od)}</td></tr></table>
+ <table><tr class="tot"><td>LÍQUIDO A RECEBER</td><td class="n" style="font-size:16px">${kz(x.liq)}</td></tr></table>
+ <p>Faltas no mês: ${x.diasF||0} dia(s)${x.diasF?`, das quais ${x.diasDesc} descontada(s)`:""}.</p>
+ <div class="ass"><div>A entidade empregadora</div><div>O colaborador</div></div>`}
+function folhaGlobal(L,m){const t=k=>L.reduce((a,x)=>a+(+x[k]||0),0),c=salCfg();
+ return `<div class="slip" style="max-width:none"><div class="cab"><div><h2>Natula-ec</h2><div>${D.loja.nif?"NIF "+esc(D.loja.nif):""}</div></div><div style="text-align:right"><b>FOLHA DE SALÁRIOS</b><br>${esc(mesTxt(m))}</div></div>
+ <table><tr><th>Nº</th><th>Colaborador</th><th class="n">Base</th><th class="n">Desc. faltas</th><th class="n">Subsídios</th><th class="n">Extras/prémio</th><th class="n">Ilíquido</th><th class="n">INSS ${c.inss}%</th><th class="n">IRT</th><th class="n">Adiant./desc.</th><th class="n">Líquido</th><th>IBAN</th><th>Assinatura</th></tr>
+ ${L.map(x=>`<tr><td>${esc(x.mec)}</td><td>${esc(x.nome)}</td><td class="n">${kz(x.base)}</td><td class="n">${x.descF?kz(x.descF):""}</td><td class="n">${kz(x.sa+x.st+x.so)}</td><td class="n">${x.he+x.pr?kz(x.he+x.pr):""}</td><td class="n">${kz(x.bruto)}</td><td class="n">${kz(x.inss)}</td><td class="n">${kz(x.irt)}</td><td class="n">${x.ad+x.od?kz(x.ad+x.od):""}</td><td class="n"><b>${kz(x.liq)}</b></td><td>${esc(x.iban)}</td><td style="min-width:110px"></td></tr>`).join("")}
+ <tr class="tot"><td></td><td>TOTAL</td><td class="n">${kz(t("base"))}</td><td class="n">${kz(t("descF"))}</td><td class="n">${kz(t("sa")+t("st")+t("so"))}</td><td class="n">${kz(t("he")+t("pr"))}</td><td class="n">${kz(t("bruto"))}</td><td class="n">${kz(t("inss"))}</td><td class="n">${kz(t("irt"))}</td><td class="n">${kz(t("ad")+t("od"))}</td><td class="n">${kz(t("liq"))}</td><td></td><td></td></tr></table>
+ <table style="max-width:420px"><tr><td>INSS da empresa (${c.inssEmp}%)</td><td class="n">${kz(t("inssEmp"))}</td></tr><tr><td>Total INSS a entregar</td><td class="n">${kz(t("inss")+t("inssEmp"))}</td></tr><tr><td>Total IRT a entregar</td><td class="n">${kz(t("irt"))}</td></tr><tr class="tot"><td>Total líquido a pagar</td><td class="n">${kz(t("liq"))}</td></tr></table>
+ <div class="ass"><div>Elaborado por</div><div>Aprovado (Administração)</div></div></div>`}
+function imprimir(html){let a=$("printArea");if(!a){a=document.createElement("div");a.id="printArea";document.body.appendChild(a)}
+ a.innerHTML=html;document.body.classList.add("printOnly");const fim=()=>{document.body.classList.remove("printOnly");a.innerHTML=""};
+ if(window.NatulaAndroid&&NatulaAndroid.print){NatulaAndroid.print();setTimeout(fim,10000)}else{window.addEventListener("afterprint",fim,{once:true});setTimeout(()=>window.print(),50)}}
 /* ================= CONTABILIDADE ================= */
 let cP="mes",cMes="",cAno=new Date().getFullYear(),cTri=Math.floor(new Date().getMonth()/3)+1,cDe="",cAte="";
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
@@ -1456,6 +1570,7 @@ function aConta(el){
  $("cShare").onclick=async()=>{const f=new File([contXlsx()],nomeF,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Contabilidade Natula-ec",text:"Contabilidade Natula-ec · "+r.txt})}catch(e){}}else{baixarBlob(f,nomeF);toast("Ficheiro descarregado. Envie-o ao contabilista por email ou WhatsApp.")}};
 }
+function contMeses(r){const o=[];const d=new Date(r.a);d.setDate(1);while(+d<r.b&&o.length<24){o.push(d.getFullYear()+"-"+pad(d.getMonth()+1));d.setMonth(d.getMonth()+1)}return o}
 function contXlsx(){
  const c=contDados(),r=c.r,base=v=>c.iva?Math.round(v*100/(100+c.iva)*100)/100:v;
  const resumo=[["Natula-ec · Dados para a contabilidade",""],["NIF da empresa",D.loja.nif||"—"],["Período",r.txt],["Gerado em",dt(Date.now())],["",""],
@@ -1473,6 +1588,7 @@ function contXlsx(){
   {nome:"Caixas",larg:[7,24,17,17,9,14,14,14,14,14],linhas:[["Caixa","Funcionário","Abertura","Fecho","Vendas","Total (Kz)","Fundo (Kz)","Contado (Kz)","Diferença (Kz)","Anulações"],...c.cx.map(x=>[x.id,x.nome,dt(x.abertura),x.fecho?dt(x.fecho):"Aberta",x.nVendas??"",x.total??"",x.fundo||0,x.contado??"",x.dif??"",x.nAnul??""])]},
   {nome:"Movimentos de stock",larg:[17,10,34,7,30,18],linhas:[["Data","Tipo","Produto","Qtd","Motivo","Por"],...c.movs.slice().sort((a,b)=>a.ts-b.ts).map(m=>[dt(m.ts),m.tipo,m.prod,m.qtd,m.motivo,m.por])]},
   {nome:"Inventário",larg:[34,18,13,9,15],linhas:[["Produto","Categoria","Preço (Kz)","Stock","Valor (Kz)"],...D.prods.map(p=>[p.nome,p.cat,p.preco,p.stock,p.stock*p.preco])]},
+  {nome:"Salários",larg:[10,9,30,14,12,14,14,13,12,14,13,12],linhas:[["Mês","Nº mec.","Nome","Salário base","Desc. faltas","Subsídios","Ilíquido","INSS colab.","IRT","Líquido","INSS empresa","Estado"],...contMeses(r).flatMap(mm=>salFuncs(mm).map(f=>{const x=calcSal(f,mm);return [mm,x.mec,x.nome,x.base,x.descF,x.sa+x.st+x.so,x.bruto,x.inss,x.irt,x.liq,x.inssEmp,x.pago?"Pago":"Por pagar"]}))]},
   {nome:"Colaboradores",larg:[9,30,18,14,18,16,13,14,14],linhas:[["Nº mec.","Nome completo","Nº do B.I.","NIF","Cargo","Contrato","Admissão","Salário base (Kz)","Estado"],
    ...D.funcs.map(f=>[f.mec,f.nome,f.bi||"",f.nif||"",f.cargo||"",f.contrato||"",f.admissao?dia(+new Date(f.admissao+"T12:00")):"",+f.salario||0,f.ativo!==false?"Ativo":"Anulado"])]}])}
 function xlsxBook(folhas){

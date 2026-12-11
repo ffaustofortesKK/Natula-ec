@@ -28,7 +28,12 @@ service cloud.firestore {
       allow read, update, delete: if equipa();
     }
 
-    // Documentos dos colaboradores (B.I., contratos...): só o administrador.
+    // Documentos, faltas e salários dos colaboradores: só o administrador.
+    match /{col}/{id} {
+      allow read, write: if col in ['documentos', 'faltas', 'salarios']
+        && request.auth != null
+        && request.auth.token.email == 'admin@natula-ec.ao';
+    }
     match /documentos/{id} {
       allow read, write: if request.auth != null
         && request.auth.token.email == 'admin@natula-ec.ao';
@@ -36,7 +41,7 @@ service cloud.firestore {
 
     // Tudo o resto (vendas, caixas, stock, colaboradores, anulações...): só a equipa.
     match /{colecao}/{id} {
-      allow read, write: if equipa() && colecao != 'documentos';
+      allow read, write: if equipa() && !(colecao in ['documentos', 'faltas', 'salarios']);
     }
   }
 }
