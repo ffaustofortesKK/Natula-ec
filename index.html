@@ -165,6 +165,17 @@ textarea{min-height:90px}
 .req{color:var(--red)}
 .who h2{color:var(--ink)}
 .badge{display:inline-block;font-size:13px;padding:2px 10px;border-radius:12px;background:light-dark(#efe7f0,#33202f);color:var(--ink)}
+.op{display:flex;gap:18px;flex-wrap:wrap;align-items:center;background:var(--plum);color:#f4ece0;border-radius:16px;padding:16px 20px;margin-bottom:16px}
+.op .av{width:92px;height:92px;border-radius:50%;flex:none;object-fit:cover;border:3px solid var(--gold);background:#f4ece0;display:grid;place-items:center;font-size:34px;font-weight:700;color:var(--plum);overflow:hidden}
+.op .av img{width:100%;height:100%;object-fit:cover}.op .nm{flex:1 1 240px;min-width:0}.op .nm b{display:block;font-size:clamp(24px,4.5vw,36px);line-height:1.15;font-family:Georgia,serif}.op .nm span{font-size:14px;opacity:.85}
+.op .st{display:flex;gap:22px;flex-wrap:wrap}.op .st div span{display:block;font-size:13px;opacity:.8}.op .st div b{font-size:24px}
+.op button{background:var(--gold);color:#22141f;border-color:var(--gold);font-weight:600}
+@media(max-width:600px){.op .av{width:72px;height:72px;font-size:26px}.op .st{gap:16px;width:100%}}
+.ctiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.ctile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);min-height:0;font-weight:600;text-align:center}
+.ctile .ni{width:56px;height:56px}.ctile .ni img{width:40px;height:40px}.ctile em{font-style:normal;font-size:13px;color:var(--mute);font-weight:400}
+.ctile:hover,.ctile:focus-visible{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
+.cxback{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
 .sess{display:flex;gap:18px;flex-wrap:wrap;align-items:center;background:var(--plum);color:#f4ece0;border-radius:14px;padding:14px 18px;margin-bottom:16px}
 .sess b{font-size:20px}.sess span{font-size:13px;opacity:.8;display:block}
 .sess button{margin-left:auto;background:var(--gold);color:#22141f;border-color:var(--gold);font-weight:600}
@@ -572,9 +583,11 @@ function stats(s){
  const total=ok.reduce((a,v)=>a+v.total,0),din=ok.filter(v=>v.pag==="Dinheiro").reduce((a,v)=>a+v.total,0);
  return{vs,ok,n:ok.length,total,din,esperado:(s.fundo||0)+din,nAnul:D.anul.filter(a=>a.caixa===s.id).length,vendAnul:vs.length-ok.length}
 }
-let cxU=null,cart=[],cq="",cxTab="caixa",cxCli="";
+let cxU=null,cart=[],cq="",cxTab="caixa",cxCli="",cxCat=null;
 const cliByTel=t=>{const n=normTel(t);return n?D.clientes.find(c=>c.tel===n):null};
 const cliNome=c=>c?(c.nome+" "+(c.sobrenome||"")).trim():"";
+const iniciais=n=>String(n||"").trim().split(/\s+/).filter(Boolean).map(x=>x[0]).filter((x,i,a)=>i===0||i===a.length-1).join("").toUpperCase();
+const avatar=f=>{const g=f&&D.funcs.find(x=>x.mec===f.mec)||f||{};return `<span class="av">${fotoOk(g.foto)?`<img src="${g.foto}" alt="">`:esc(iniciais(g.nome))}</span>`};
 function renderCaixa(){
  const el=$("v-caixa");
  if(FB.on&&!FB.user){el.innerHTML=`<h2>Caixa</h2><form class="panel" id="fDev" style="max-width:440px"><h3>Ligar este aparelho à loja</h3>
@@ -592,24 +605,28 @@ function renderCaixa(){
   $("fCx").onsubmit=e=>{e.preventDefault();auth($("cxM").value,$("cxS").value,f=>{cxU=f;cart=[];renderCaixa()})};return}
  const s=openSess(cxU.mec);
  if(!s){
-  el.innerHTML=`<h2>Caixa</h2>${tabs}<div class="who"><span>Funcionário: <b>${esc(cxU.nome)}</b> (nº ${esc(cxU.mec)})</span><button id="cxOut">Sair</button></div>
+  el.innerHTML=`<h2>Caixa</h2>${tabs}<div class="op">${avatar(cxU)}<div class="nm"><b>${esc(cxU.nome)}</b><span>Nº ${esc(cxU.mec)}${cxU.cargo?" · "+esc(cxU.cargo):""} · caixa fechada</span></div><button id="cxOut">Sair</button></div>
   <form class="panel" id="fAb" style="max-width:420px"><h3>Abrir caixa</h3><p class="note">A hora de abertura fica registada para o administrador.</p>
   <label for="abF">Fundo de caixa inicial (Kz)</label><input id="abF" type="number" min="0" value="0">
   <p><button class="pri">Abrir caixa agora</button></p></form>${updPanel()}`;bindTabs();
   $("cxOut").onclick=()=>{cxU=null;renderCaixa()};
   $("fAb").onsubmit=e=>{e.preventDefault();D.caixas.unshift({id:D.nextCaixa++,mec:cxU.mec,nome:cxU.nome,abertura:Date.now(),fundo:+$("abF").value||0,fecho:null});save();toast("Caixa aberta às "+hm(Date.now()));renderCaixa()};return}
  const st=stats(s);
- const list=D.prods.filter(p=>p.nome.toLowerCase().includes(cq.toLowerCase()));
+ const q=norm(cq.trim()),modoCat=!q&&!cxCat;
+ const list=q?D.prods.filter(p=>norm(p.nome+" "+p.cat).includes(q)):cxCat?D.prods.filter(p=>p.cat===cxCat):[];
+ const cats=CATS().map(c=>[c,D.prods.filter(p=>p.cat===c).length]).filter(x=>x[1]);
  const tot=cart.reduce((a,i)=>a+i.qtd*i.preco,0);
  el.innerHTML=`<h2>Caixa</h2>${tabs}
- <div class="sess"><div><span>Caixa nº ${s.id} · ${esc(s.nome)}</span><b>Aberta às ${hm(s.abertura)}</b></div>
- <div><span>Vendas</span><b>${st.n}</b></div><div><span>Total vendido</span><b>${kz(st.total)}</b></div><div><span>Anulações</span><b>${st.nAnul}</b></div>
+ <div class="op">${avatar(cxU)}<div class="nm"><b>${esc(cxU.nome)}</b><span>Nº ${esc(cxU.mec)} · Caixa nº ${s.id} · aberta às ${hm(s.abertura)}</span></div>
+ <div class="st"><div><span>Vendas</span><b>${st.n}</b></div><div><span>Total vendido</span><b>${kz(st.total)}</b></div><div><span>Anulações</span><b>${st.nAnul}</b></div></div>
  <button id="cxFecho">Fechar caixa</button></div>
  <div class="who"><span>Pode sair sem fechar; a caixa continua aberta em seu nome.</span><button id="cxOut">Sair</button></div>
- <div class="two"><div class="panel"><h3>Produtos</h3><input id="cxQ" placeholder="Procurar…" value="${esc(cq)}">
- <div class="scroll"><table><thead><tr><th>Produto</th><th class="n">Preço</th><th class="n">Stock</th><th></th></tr></thead><tbody id="cxList">
+ <div class="two"><div class="panel"><h3>Produtos</h3><input id="cxQ" placeholder="Procurar produto em todas as categorias…" value="${esc(cq)}" aria-label="Procurar produto">
+ ${modoCat?`<p class="note" style="margin:8px 0 0">Escolha a categoria:</p><div class="ctiles" id="cxCats">${cats.map(([c,n])=>`<button class="ctile" data-cc="${esc(c)}"><span class="ni" style="--c:${esc(colOf(c))}"><img class="pk" src="${emoUrl(catInfo(c).emo)}" alt="" loading="lazy"></span>${esc(c)}<em>${n} produto${n>1?"s":""}</em></button>`).join("")||'<p class="note">Ainda não há produtos.</p>'}</div>`:
+ `<div class="cxback"><button id="cxBack">← Categorias</button><b>${q?`Resultados para “${esc(cq.trim())}” (${list.length})`:esc(cxCat)+` (${list.length})`}</b></div>`}
+ <div class="scroll${modoCat?" hid":""}"><table><thead><tr><th>Produto</th><th class="n">Preço</th><th class="n">Stock</th><th></th></tr></thead><tbody id="cxList">
  ${list.map(p=>`<tr><td><span class="pn">${thumb(p)}<span>${esc(p.nome)}<br><span class="cat">${esc(p.cat)}</span></span></span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td>
- <td class="n"><button data-add="${p.id}" ${p.stock<=0?"disabled":""}>+ Adicionar</button></td></tr>`).join("")}</tbody></table></div></div>
+ <td class="n"><button data-add="${p.id}" ${p.stock<=0?"disabled":""}>+ Adicionar</button></td></tr>`).join("")||`<tr><td colspan="4" class="note">Nenhum produto encontrado.</td></tr>`}</tbody></table></div></div>
  <div class="panel cart" id="cxCart"><h3>Venda em curso</h3>${cart.length?`<ul>${cart.map(i=>`<li><span>${esc(i.nome)}<br><span class="cat">${i.qtd} × ${kz(i.preco)}</span></span>
  <span class="qty"><button data-p="${i.id}" aria-label="Mais um">+</button><button class="dang" data-x="${i.id}">Excluir</button></span></li>`).join("")}</ul>`:'<p class="note">Adicione produtos à venda.</p>'}
  <div class="total"><span>Total</span><span>${kz(tot)}</span></div>
@@ -621,8 +638,10 @@ function renderCaixa(){
   st.vs.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${hm(v.ts)}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${esc(v.pag)}</td><td class="n">${kz(v.total)}</td>
   <td>${v.anulada?'<span class="tag no">Anulada</span>':`<button class="dang" data-av="${v.n}">Anular venda</button>`}</td></tr>`),"Ainda não há vendas nesta caixa.")}</div>`;
  bindTabs();
- $("cxOut").onclick=()=>{cxU=null;cart=[];renderCaixa()};
+ $("cxOut").onclick=()=>{cxU=null;cart=[];cxCat=null;cq="";renderCaixa()};
  const qi=$("cxQ");qi.oninput=()=>{cq=qi.value;renderCaixa();const n=$("cxQ");n.focus();n.setSelectionRange(cq.length,cq.length)};
+ if($("cxCats"))$("cxCats").onclick=e=>{const b=e.target.closest("[data-cc]");if(b){cxCat=b.dataset.cc;renderCaixa()}};
+ if($("cxBack"))$("cxBack").onclick=()=>{cxCat=null;cq="";renderCaixa()};
  $("cxList").onclick=e=>{const b=e.target.closest("[data-add]");if(!b)return;const p=D.prods.find(x=>x.id==b.dataset.add);addCart(p)};
  $("cxCart").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.p)addCart(D.prods.find(x=>x.id==b.dataset.p));
@@ -848,7 +867,7 @@ const AJ={
  caixa:[["Ligar este aparelho (só a primeira vez)",["Abra a app ou o link do Caixa.","Escreva o email da conta da loja (<b>caixa@natula-ec.ao</b>) e a senha dessa conta.","Carregue em <b>Ligar aparelho</b>. O aparelho fica ligado; não é preciso repetir."],"Quem tem a senha da conta da loja é o administrador."],
   ["Entrar no caixa (cada colaborador)",["Escreva o seu <b>primeiro e último nome</b>, como está na ficha (ex.: Ana Domingos).","Escreva a sua senha e carregue em <b>Entrar</b>.","<b>Primeira vez?</b> Deixe a senha vazia, carregue em Entrar e crie a sua senha (2 vezes igual)."],"Esqueceu a senha? Peça ao administrador para fazer <b>Restaurar password</b>; depois cria uma nova."],
   ["Abrir a caixa",["Depois de entrar, escreva o <b>fundo de caixa inicial</b> (dinheiro que está na gaveta).","Carregue em <b>Abrir caixa agora</b>. A hora fica registada para o administrador."]],
-  ["Fazer uma venda",["Procure o produto na lista (pode escrever o nome em <b>Procurar</b>).","Carregue em <b>+ Adicionar</b>. Para mais unidades, carregue outra vez ou no <b>+</b> da venda em curso.","Escolha a forma de <b>Pagamento</b> (Dinheiro, Multicaixa ou Transferência).","Carregue em <b>Finalizar venda</b>. Aparece o recibo e o stock baixa sozinho."]],
+  ["Fazer uma venda",["Toque na <b>categoria</b> (Vestuário, Relógios…) e escolha o produto; ou escreva o nome em <b>Procurar</b>. Para voltar às categorias, toque em <b>← Categorias</b>.","Carregue em <b>+ Adicionar</b>. Para mais unidades, carregue outra vez ou no <b>+</b> da venda em curso.","Escolha a forma de <b>Pagamento</b> (Dinheiro, Multicaixa ou Transferência).","Carregue em <b>Finalizar venda</b>. Aparece o recibo e o stock baixa sozinho."]],
   ["Tirar um produto da venda (excluir)",["Na venda em curso, carregue em <b>Excluir</b> no produto.","Escolha a quantidade e escreva o <b>motivo</b> (obrigatório).","Carregue em <b>Confirmar</b>. Fica registado para o administrador."]],
   ["Anular uma venda já feita",["Em baixo, em <b>Vendas desta caixa</b>, carregue em <b>Anular venda</b>.","Escreva o motivo e confirme. Os produtos voltam ao stock."],"Só se anulam vendas da caixa que está aberta."],
   ["Fechar a caixa",["Carregue em <b>Fechar caixa</b> (barra de cima).","Veja o resumo: vendas, total e dinheiro esperado na gaveta.","Conte o dinheiro da gaveta e escreva o valor.","Carregue em <b>Fechar caixa agora</b>. A diferença (falta ou sobra) fica registada."],"Pode carregar em <b>Sair</b> sem fechar: a caixa continua aberta no seu nome."],
@@ -1159,7 +1178,10 @@ function funcForm(f){
  <div class="docbox"><h4>📄 Preencher com o B.I.</h4><p class="note" style="margin:0 0 8px">Escolha a fotografia ou o PDF do Bilhete de Identidade (pode escolher a frente e o verso juntos). Os campos são preenchidos sozinhos e o documento fica guardado no arquivo do colaborador.</p>
  <label class="btnlike pri" for="ffDoc" style="display:inline-flex">Escolher foto ou PDF do B.I.</label><input type="file" id="ffDoc" accept="image/*,application/pdf" multiple hidden>
  <div class="docst" id="ffDocSt"></div></div>
- <form id="fF"><div class="fgrid">${FF.map(fld).join("")}</div>
+ <form id="fF"><label>Fotografia do colaborador</label><div class="fotobox" style="margin-bottom:12px"><div id="ffFv" class="fotoprev" style="border-radius:50%"></div>
+ <div class="fotobt"><label class="btnlike" for="ffFo">${fotoOk(v.foto)?"Trocar fotografia":"Escolher fotografia"}</label><input id="ffFo" type="file" accept="image/*" class="hid">
+ <button type="button" id="ffFx" class="dang">Remover fotografia</button><span class="note">Aparece em ponto grande no Caixa quando o colaborador entra. Foto de frente, só o rosto.</span></div></div>
+ <div class="fgrid">${FF.map(fld).join("")}</div>
  ${n?"":(()=>{const y=new Date().getFullYear(),l=ferDoAno(v.mec,y),u=l.reduce((a,r)=>a+(+r.dias||0),0),dir=ferDireito(v,y),ho=ferHoje(v.mec);
   return `<div class="panel" style="margin:14px 0;padding:12px 14px"><div class="who"><h4 style="margin:0">🏖️ Férias de ${y}${ho?' <span class="tag no">de férias hoje</span>':""}</h4><button type="button" id="ffFer">Marcar férias</button></div>
   <p style="margin:8px 0 4px">Direito <b>${dir}</b> dias úteis · marcados <b>${u}</b> · saldo <b class="${dir-u<0?"red":""}">${dir-u}</b></p>${l.length?`<p class="note" style="margin:0">${l.map(r=>`${dia(+new Date(r.inicio+"T12:00"))} a ${dia(+new Date(r.fim+"T12:00"))} (${r.dias} d, ${ferEstado(r)[0].toLowerCase()})`).join(" · ")}</p>`:'<p class="note" style="margin:0">Ainda não tem férias marcadas este ano.</p>'}</div>`})()}
@@ -1170,6 +1192,10 @@ function funcForm(f){
  <button type="button" data-close>Cancelar</button><button class="pri">${n?"Cadastrar":"Guardar alterações"}</button></p></form>`,true);
  const upd=()=>{$("ffU").textContent="Nome de entrada no caixa: "+uname({nome:$("ff_nome").value})};$("ff_nome").oninput=upd;upd();
  const PEND=[];let LIST=[];
+ let fotoF=fotoOk(v.foto)?v.foto:"";
+ const vff=()=>{$("ffFv").innerHTML=fotoF?`<img src="${fotoF}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<span class="note">Sem foto: aparecem as iniciais.</span>`;$("ffFx").classList.toggle("hid",!fotoF)};vff();
+ $("ffFo").onchange=async()=>{const fl=$("ffFo").files[0];if(!fl)return;try{$("ffFv").innerHTML='<span class="note">A preparar…</span>';fotoF=await reduzirFoto(fl,360);vff()}catch(err){toast(err.message);vff()}};
+ $("ffFx").onclick=()=>{fotoF="";vff()};
  if($("ffFer"))$("ffFer").onclick=()=>{ferPre=v.mec;closeModal();admTab="sal";renderAdmin()};
  const mostrar=()=>{const l=[...LIST,...PEND];$("ffDL").innerHTML=l.length?l.map(d=>`<div class="doci"><span class="ic">${/pdf/.test(d.mime)?"📕":"🖼️"}</span><span class="t"><b>${esc(d.tipo)}</b><span>${esc(d.nome)} · ${dt(d.ts)} · ${Math.max(1,Math.round((d.tam||0)/1024))} KB${d.pend?" · grava ao carregar em Cadastrar":""}</span></span>
   <button type="button" data-dv="${esc(d.id)}">Abrir</button><button type="button" class="dang" data-dx="${esc(d.id)}">Apagar</button></div>`).join(""):'<p class="note">Ainda não há documentos deste colaborador.</p>'};
@@ -1197,7 +1223,7 @@ function funcForm(f){
     +'<p class="note" style="margin:4px 0 0">O documento foi juntado ao arquivo do colaborador (em baixo).</p>';
    if($("ffUse"))$("ffUse").onclick=()=>{dif.forEach(k=>{$("ff_"+k).value=r[k];$("ff_"+k).closest("div").classList.add("auto")});upd();$("ffUse").closest("p").remove();toast("Dados do B.I. aplicados. Confira e guarde.")};
   }catch(err){console.error(err);st.innerHTML=`<p class="red" style="margin:6px 0">${esc(err.message||"Não foi possível ler o documento.")}</p>`}};
- $("fF").onsubmit=e=>{e.preventDefault();const o={};FF.forEach(([k,,t])=>{const x=$("ff_"+k).value.trim();o[k]=t==="number"&&x?+x:x});
+ $("fF").onsubmit=e=>{e.preventDefault();const o={};FF.forEach(([k,,t])=>{const x=$("ff_"+k).value.trim();o[k]=t==="number"&&x?+x:x});o.foto=fotoF;
   if(o.nome.split(/\s+/).length<2)return toast("Escreva pelo menos o primeiro e o último nome.");
   if(D.funcs.some(x=>x!==f&&x.mec===o.mec))return toast("Esse número mecanográfico já existe.");
   if(D.funcs.some(x=>x!==f&&norm(uname(x))===norm(uname(o))))return toast(`Já existe um colaborador "${uname(o)}". Acrescente outro apelido como último nome.`);
@@ -1340,7 +1366,7 @@ function docAbrir(d){
  if(!w){const a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove()}setTimeout(()=>URL.revokeObjectURL(url),60000)}
 function aRH(el){
  el.innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Colaboradores</h3><button class="pri" id="fNew">+ Cadastrar colaborador</button></div>
- ${tbl("stack",["Nº","Nome completo","Entra no caixa como","Cargo","Telefone","Senha","Estado",""],D.funcs.map(f=>`<tr><td>${esc(f.mec)}</td><td>${esc(f.nome)}</td><td>${esc(uname(f))}</td><td>${esc(f.cargo)}</td><td>${esc(f.tel)}</td>
+ ${tbl("stack",["Nº","Nome completo","Entra no caixa como","Cargo","Telefone","Senha","Estado",""],D.funcs.map(f=>`<tr><td>${esc(f.mec)}</td><td><span class="pn">${fotoOk(f.foto)?`<img class="th" src="${f.foto}" alt="" style="border-radius:50%">`:""}<span>${esc(f.nome)}</span></span></td><td>${esc(uname(f))}</td><td>${esc(f.cargo)}</td><td>${esc(f.tel)}</td>
  <td>${f.senha?'<span class="tag">Definida</span>':'<span class="tag low">1º acesso</span>'}</td>
  <td>${f.ativo&&ferHoje(f.mec)?'<span class="tag low">🏖️ De férias</span>':f.ativo?'<span class="tag">Ativo</span>':`<span class="tag no">Anulado</span>${f.motivo?`<br><span class="cat">${esc(f.motivo)}</span>`:""}`}</td>
  <td class="n"><button data-pf="${esc(f.mec)}">Ver perfil</button></td></tr>`),"Sem colaboradores.")}
