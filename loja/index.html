@@ -283,7 +283,6 @@ textarea{min-height:90px}
         <p><button class="pri">Enviar mensagem</button></p>
       </form>
     </div>
-    <div id="updLoja" style="margin-top:16px"></div>
   </section>
 
   <section id="v-caixa" class="hid"></section>
@@ -362,7 +361,7 @@ const COLS={ferias:"ferias",faltas:"faltas",salarios:"salarios",clientes:"client
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
 const privOf=()=>({msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||"",sal:D.loja.sal||null});
-const pubOf=()=>({tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
+const pubOf=()=>({upd:+D.loja.upd||0,tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function net(t,c){const n=$("net");if(n){n.textContent=t;n.style.color=c}}
 
@@ -431,7 +430,7 @@ function listen(){
   e=>{console.error(e);net("● sem permissão","#ff8a80");if(k==="prods")toast("Não foi possível ler os produtos: verifique as regras do Firebase.")}));
  sub("prods");
  FB.unsub.push(onSnapshot(doc(FB.db,"config","publico"),s=>{if(s.exists())Object.assign(D.loja,s.data());
-  LASTCFG.pub=stable(pubOf());READY.pub=true;rerender()}));
+  LASTCFG.pub=stable(pubOf());READY.pub=true;rerender();updGlobal()}));
  if(FB.user){for(const k in COLS)if(k!=="prods"&&(FB.admin||!SO_ADMIN.includes(k)))sub(k);
   FB.unsub.push(onSnapshot(doc(FB.db,"config","privado"),s=>{if(s.exists())Object.assign(D.loja,s.data());LASTCFG.priv=stable(privOf());READY.priv=true;rerender()},e=>console.error(e)));
   FB.unsub.push(onSnapshot(doc(FB.db,"config","contadores"),s=>{const c=s.exists()?s.data():{};
@@ -475,9 +474,9 @@ function route(){
  const H=location.hash.slice(1);MODE=APP==="loja"?"":(APP||(["caixa","admin","stock"].includes(H)?H:""));
  document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":MODE==="stock"?"Natula-ec · Stock":"Natula-ec";
  $("hTitle").textContent=document.title;
- $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.remove("hid");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
+ $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.add("hid");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
  ["loja","contacto","carrinho","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
- if(MODE===""){$("updLoja").innerHTML=updPanel();renderNav();renderShop();renderContact();renderCart();if(VIEW==="cadastro"&&!$("v-cadastro").dataset.init){$("v-cadastro").dataset.init=1;cadForm()}cliFill();show(VIEW,true)}
+ if(MODE===""){renderNav();renderShop();renderContact();renderCart();if(VIEW==="cadastro"&&!$("v-cadastro").dataset.init){$("v-cadastro").dataset.init=1;cadForm()}cliFill();show(VIEW,true)}
  else{$("splash").classList.add("hid");$("v-"+(MODE==="stock"?"admin":MODE)).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
 }
 window.addEventListener("hashchange",route);
@@ -509,7 +508,7 @@ function renderNav(){
  $("nav").innerHTML=`<h3>Menu</h3><small>Categorias</small>
  <button data-c="Todos" class="${cat==="Todos"?"on":""}"><span class="ni" style="--c:#c9962b"><img class="pk" src="${emoUrl("sacos")}" alt=""></span><span>Todos os produtos</span><em>${n("Todos")}</em></button>
  ${CATS().map(c=>`<button data-c="${esc(c)}" class="${cat===c?"on":""}"><span class="ni" style="--c:${esc(colOf(c))}"><img class="pk" src="${emoUrl(catInfo(c).emo)}" alt="" loading="lazy"></span><span>${esc(c)}</span><em>${n(c)}</em></button>`).join("")}
- <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button>${CLI?`<button data-cad="1">O meu cadastro (${esc(CLI.nome)})</button>`:""}<button data-help="1">Ajuda: como comprar</button><button data-upd="1">↻ Atualizar a loja</button>`;
+ <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button>${CLI?`<button data-cad="1">O meu cadastro (${esc(CLI.nome)})</button>`:""}<button data-help="1">Ajuda: como comprar</button>`;
 }
 $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.cad){cadForm();return show("cadastro")}if(b.dataset.upd){$("drawer").classList.add("hid");return atualizar(false)}if(b.dataset.help){$("drawer").classList.add("hid");return ajuda()}if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
 function renderShop(){
@@ -592,7 +591,9 @@ function stats(s){
  const total=ok.reduce((a,v)=>a+v.total,0),din=ok.filter(v=>v.pag==="Dinheiro").reduce((a,v)=>a+v.total,0);
  return{vs,ok,n:ok.length,total,din,esperado:(s.fundo||0)+din,nAnul:D.anul.filter(a=>a.caixa===s.id).length,vendAnul:vs.length-ok.length}
 }
-let cxU=null,cart=[],cq="",cxTab="caixa",cxCli="",cxCat=null;
+let cxU=null,cart=[],cq="",cxTab="caixa",cxCli="",cxCat=null,cxPagV="Dinheiro",cxRef="";
+const PAGREF={"Multicaixa (TPA)":"Referência do comprovativo do TPA","Transferência":"Referência da transferência"};
+const pagTxt=v=>esc(v.pag)+(v.ref?`<br><span class="cat">Ref. ${esc(v.ref)}</span>`:"");
 const cliByTel=t=>{const n=normTel(t);return n?D.clientes.find(c=>c.tel===n):null};
 const cliNome=c=>c?(c.nome+" "+(c.sobrenome||"")).trim():"";
 const iniciais=n=>String(n||"").trim().split(/\s+/).filter(Boolean).map(x=>x[0]).filter((x,i,a)=>i===0||i===a.length-1).join("").toUpperCase();
@@ -610,14 +611,14 @@ function renderCaixa(){
  if(!cxU){
   el.innerHTML=`<h2>Caixa</h2>${tabs}<form class="panel" id="fCx" style="max-width:420px"><h3>Entrar no caixa</h3>
   ${nameFields("cx")}<p><button class="pri">Entrar</button></p>
-  <p class="note">No primeiro acesso o sistema pede para criar a sua senha. Esqueceu a senha? Peça ao administrador para a restaurar.</p></form>${updPanel()}`;bindTabs();
+  <p class="note">No primeiro acesso o sistema pede para criar a sua senha. Esqueceu a senha? Peça ao administrador para a restaurar.</p></form>`;bindTabs();
   $("fCx").onsubmit=e=>{e.preventDefault();auth($("cxM").value,$("cxS").value,f=>{cxU=f;cart=[];renderCaixa()})};return}
  const s=openSess(cxU.mec);
  if(!s){
   el.innerHTML=`<h2>Caixa</h2>${tabs}<div class="op">${avatar(cxU)}<div class="nm"><b>${esc(cxU.nome)}</b><span>Nº ${esc(cxU.mec)}${cxU.cargo?" · "+esc(cxU.cargo):""} · caixa fechada</span></div><button id="cxOut">Sair</button></div>
   <form class="panel" id="fAb" style="max-width:420px"><h3>Abrir caixa</h3><p class="note">A hora de abertura fica registada para o administrador.</p>
   <label for="abF">Fundo de caixa inicial (Kz)</label><input id="abF" type="number" min="0" value="0">
-  <p><button class="pri">Abrir caixa agora</button></p></form>${updPanel()}`;bindTabs();
+  <p><button class="pri">Abrir caixa agora</button></p></form>`;bindTabs();
   $("cxOut").onclick=()=>{cxU=null;renderCaixa()};
   $("fAb").onsubmit=e=>{e.preventDefault();D.caixas.unshift({id:D.nextCaixa++,mec:cxU.mec,nome:cxU.nome,abertura:Date.now(),fundo:+$("abF").value||0,fecho:null});save();toast("Caixa aberta às "+hm(Date.now()));renderCaixa()};return}
  const st=stats(s);
@@ -640,11 +641,12 @@ function renderCaixa(){
  <span class="qty"><button data-p="${i.id}" aria-label="Mais um">+</button><button class="dang" data-x="${i.id}">Excluir</button></span></li>`).join("")}</ul>`:'<p class="note">Adicione produtos à venda.</p>'}
  <div class="total"><span>Total</span><span>${kz(tot)}</span></div>
  <label for="cxCl">Cliente (telefone, opcional)</label><input id="cxCl" type="tel" list="cxClL" value="${esc(cxCli)}" placeholder="Para contar nas compras do cliente"><datalist id="cxClL">${D.clientes.map(c=>`<option value="${esc(c.tel)}">${esc(cliNome(c))}</option>`).join("")}</datalist><p class="note" id="cxClN" style="margin:4px 0 0">${cliByTel(cxCli)?"Cliente: "+esc(cliNome(cliByTel(cxCli))):""}</p>
- <label for="cxPag">Pagamento</label><select id="cxPag"><option>Dinheiro</option><option>Multicaixa (TPA)</option><option>Transferência</option></select>
+ <label for="cxPag">Pagamento</label><select id="cxPag">${["Dinheiro","Multicaixa (TPA)","Transferência"].map(o=>`<option ${o===cxPagV?"selected":""}>${o}</option>`).join("")}</select>
+ <div id="cxRefB" class="${PAGREF[cxPagV]?"":"hid"}"><label for="cxRef" id="cxRefL">${PAGREF[cxPagV]||""} <span class="req">*</span></label><input id="cxRef" value="${esc(cxRef)}" maxlength="60" autocomplete="off" placeholder="Nº que vem no talão / comprovativo"></div>
  <p class="row"><button class="dang" id="cxClr" ${cart.length?"":"disabled"}>Anular venda em curso</button><button class="pri" id="cxOk" ${cart.length?"":"disabled"}>Finalizar venda</button></p>
  <p class="note">Excluir ou anular pede sempre uma justificação, que fica registada.</p></div></div>
  <div class="panel"><h3>Vendas desta caixa</h3>${tbl("stack",["Nº","Hora","Itens","Pagamento","#Total","Estado"],
-  st.vs.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${hm(v.ts)}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${esc(v.pag)}</td><td class="n">${kz(v.total)}</td>
+  st.vs.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${hm(v.ts)}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${pagTxt(v)}</td><td class="n">${kz(v.total)}</td>
   <td>${v.anulada?'<span class="tag no">Anulada</span>':`<button class="dang" data-av="${v.n}">Anular venda</button>`}</td></tr>`),"Ainda não há vendas nesta caixa.")}</div>`;
  bindTabs();
  $("cxOut").onclick=()=>{cxU=null;cart=[];cxCat=null;cq="";renderCaixa()};
@@ -659,6 +661,8 @@ function renderCaixa(){
   D.anul.unshift({ts:Date.now(),tipo:"Venda em curso anulada",prod:cart.map(i=>i.qtd+"× "+i.nome).join(", "),qtd:cart.reduce((a,i)=>a+i.qtd,0),valor:tot,func:cxU.nome,mec:cxU.mec,caixa:s.id,motivo:m});
   cart=[];save();toast("Venda anulada e registada.");renderCaixa()});
  $("cxOk").onclick=()=>finalizar(s,tot);
+ $("cxPag").onchange=e=>{cxPagV=e.target.value;const l=PAGREF[cxPagV];$("cxRefB").classList.toggle("hid",!l);if(l){$("cxRefL").innerHTML=l+' <span class="req">*</span>';$("cxRef").focus()}};
+ $("cxRef").oninput=e=>{cxRef=e.target.value};
  $("cxCl").oninput=e=>{cxCli=e.target.value;const c=cliByTel(cxCli);$("cxClN").textContent=c?"Cliente: "+cliNome(c):cxCli.trim()?"Cliente não cadastrado (a venda grava na mesma)":""};
  el.onclick=e=>{const b=e.target.closest("[data-av]");if(b)anularVenda(s,D.vendas.find(v=>v.n==b.dataset.av))};
  $("cxFecho").onclick=()=>fecharCaixa(s);
@@ -675,13 +679,15 @@ function excluirItem(s,i){
 }
 function finalizar(s,tot){
  for(const i of cart){const p=D.prods.find(x=>x.id===i.id);if(!p||p.stock<i.qtd)return toast("Stock insuficiente: "+i.nome)}
- const n=D.nextVenda++,pag=$("cxPag").value,ts=Date.now();
+ const pag=$("cxPag").value,ref=PAGREF[pag]?$("cxRef").value.trim():"";
+ if(PAGREF[pag]&&ref.length<3){toast(`Escreva a ${PAGREF[pag].replace(/^R/,"r")} antes de finalizar.`);$("cxRef").focus();return}
+ const n=D.nextVenda++,ts=Date.now();
  cart.forEach(i=>{const p=D.prods.find(x=>x.id===i.id);p.stock-=i.qtd;
   D.movs.unshift({ts,tipo:"Saída",prod:p.nome,qtd:i.qtd,motivo:"Venda nº "+n,por:cxU.nome})});
- const v={n,ts,caixa:s.id,func:cxU.nome,mec:cxU.mec,itens:cart.map(i=>({...i})),total:tot,pag,anulada:false};
+ const v={n,ts,caixa:s.id,func:cxU.nome,mec:cxU.mec,itens:cart.map(i=>({...i})),total:tot,pag,anulada:false};if(ref)v.ref=ref;
  const cl=cliByTel(cxCli);if(normTel(cxCli)){v.cliTel=normTel(cxCli);if(cl)v.cliNome=cliNome(cl)}
- D.vendas.unshift(v);save();cart=[];cxCli="";renderCaixa();
- modal(`<h3>Recibo nº ${n}</h3><p class="note">${dt(ts)} · ${esc(v.func)} · ${esc(pag)} · Caixa nº ${s.id}${v.cliNome?" · Cliente: "+esc(v.cliNome):""}</p><table>${v.itens.map(i=>`<tr><td>${i.qtd}× ${esc(i.nome)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}
+ D.vendas.unshift(v);save();cart=[];cxCli="";cxRef="";cxPagV="Dinheiro";renderCaixa();
+ modal(`<h3>Recibo nº ${n}</h3><p class="note">${dt(ts)} · ${esc(v.func)} · ${esc(pag)}${ref?" (ref. "+esc(ref)+")":""} · Caixa nº ${s.id}${v.cliNome?" · Cliente: "+esc(v.cliNome):""}</p><table>${v.itens.map(i=>`<tr><td>${i.qtd}× ${esc(i.nome)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}
  <tr><th>Total</th><th class="n">${kz(v.total)}</th></tr></table><p class="note">Stock atualizado automaticamente.</p><p><button class="pri" data-close>Nova venda</button></p>`);
 }
 function anularVenda(s,v){
@@ -731,7 +737,7 @@ function renderAdmin(){
   $("fAdF").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,$("afE").value.trim(),$("afP").value).catch(()=>toast("Email ou senha incorretos."))};return}}
  if(!adm){el.innerHTML=`<h2>${MODE==="stock"?"Stock":"Administração"}</h2><form class="panel" id="fAd" style="max-width:420px"><h3>Administrador principal</h3>
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
-</form>${updPanel()}`;
+</form>`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
  const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários, faltas e férias",conta:"Contabilidade",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
@@ -815,7 +821,7 @@ function aBal(el){
  $("bXls").onclick=()=>{
   const q=v=>{const t=String(v??"");return /[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
   const rows=[["Data","Hora","Nº venda","Funcionário","Caixa","Produto","Categoria","Qtd","Preço (Kz)","Subtotal (Kz)","Pagamento","Estado","Motivo anulação"]];
-  vs.slice().sort((x,y)=>x.ts-y.ts).forEach(v=>v.itens.forEach(i=>rows.push([dia(v.ts),hm(v.ts),v.n,v.func,v.caixa,i.nome,catOf(i.id),i.qtd,i.preco,i.qtd*i.preco,v.pag,v.anulada?"Anulada":"Válida",v.motivo||""])));
+  vs.slice().sort((x,y)=>x.ts-y.ts).forEach(v=>v.itens.forEach(i=>rows.push([dia(v.ts),hm(v.ts),v.n,v.func,v.caixa,i.nome,catOf(i.id),i.qtd,i.preco,i.qtd*i.preco,v.pag+(v.ref?" (ref. "+v.ref+")":""),v.anulada?"Anulada":"Válida",v.motivo||""])));
   rows.push([]);rows.push(["Total vendido (vendas válidas)","","","","","","","","",total]);
   const csv="﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
   const fn=`balanco_natula-ec_${isoD(new Date(r.a))}_a_${isoD(new Date(r.b-864e5))}.csv`;
@@ -826,7 +832,7 @@ function aBal(el){
 }
 function aVendas(el){
  el.innerHTML=`<div class="panel"><h3>Todas as vendas</h3>${tbl("stack",["Nº","Data","Funcionário","Caixa","Itens","Pagamento","#Total","Estado"],
-  D.vendas.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${dt(v.ts)}</td><td>${esc(v.func)}</td><td>${v.caixa}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${esc(v.pag)}</td><td class="n">${kz(v.total)}</td>
+  D.vendas.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${dt(v.ts)}</td><td>${esc(v.func)}</td><td>${v.caixa}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${pagTxt(v)}</td><td class="n">${kz(v.total)}</td>
   <td>${v.anulada?`<span class="tag no">Anulada ${hm(v.anulTs)}</span><br><span class="cat">${esc(v.motivo)}</span>`:'<span class="tag">Válida</span>'}</td></tr>`),"Ainda não há vendas.")}</div>`;
 }
 function reporExcl(p){const i=D.excl.indexOf(p);if(i<0)return;D.excl.splice(i,1);delete p.exclTs;delete p.motivo;D.prods.push(p);save();toast("Produto reposto no catálogo.");renderAdmin()}
@@ -876,7 +882,7 @@ const AJ={
  caixa:[["Ligar este aparelho (só a primeira vez)",["Abra a app ou o link do Caixa.","Escreva o email da conta da loja (<b>caixa@natula-ec.ao</b>) e a senha dessa conta.","Carregue em <b>Ligar aparelho</b>. O aparelho fica ligado; não é preciso repetir."],"Quem tem a senha da conta da loja é o administrador."],
   ["Entrar no caixa (cada colaborador)",["Escreva o seu <b>primeiro e último nome</b>, como está na ficha (ex.: Ana Domingos).","Escreva a sua senha e carregue em <b>Entrar</b>.","<b>Primeira vez?</b> Deixe a senha vazia, carregue em Entrar e crie a sua senha (2 vezes igual)."],"Esqueceu a senha? Peça ao administrador para fazer <b>Restaurar password</b>; depois cria uma nova."],
   ["Abrir a caixa",["Depois de entrar, escreva o <b>fundo de caixa inicial</b> (dinheiro que está na gaveta).","Carregue em <b>Abrir caixa agora</b>. A hora fica registada para o administrador."]],
-  ["Fazer uma venda",["Toque na <b>categoria</b> (Vestuário, Relógios…) e escolha o produto; ou escreva o nome em <b>Procurar</b>. Para voltar às categorias, toque em <b>← Categorias</b>.","Carregue em <b>+ Adicionar</b>. Para mais unidades, carregue outra vez ou no <b>+</b> da venda em curso.","Escolha a forma de <b>Pagamento</b> (Dinheiro, Multicaixa ou Transferência).","Carregue em <b>Finalizar venda</b>. Aparece o recibo e o stock baixa sozinho."]],
+  ["Fazer uma venda",["Toque na <b>categoria</b> (Vestuário, Relógios…) e escolha o produto; ou escreva o nome em <b>Procurar</b>. Para voltar às categorias, toque em <b>← Categorias</b>.","Carregue em <b>+ Adicionar</b>. Para mais unidades, carregue outra vez ou no <b>+</b> da venda em curso.","Escolha a forma de <b>Pagamento</b> (Dinheiro, Multicaixa ou Transferência). Em Multicaixa (TPA) ou Transferência, escreva a <b>referência do comprovativo</b>: sem ela a venda não fecha.","Carregue em <b>Finalizar venda</b>. Aparece o recibo e o stock baixa sozinho."]],
   ["Tirar um produto da venda (excluir)",["Na venda em curso, carregue em <b>Excluir</b> no produto.","Escolha a quantidade e escreva o <b>motivo</b> (obrigatório).","Carregue em <b>Confirmar</b>. Fica registado para o administrador."]],
   ["Anular uma venda já feita",["Em baixo, em <b>Vendas desta caixa</b>, carregue em <b>Anular venda</b>.","Escreva o motivo e confirme. Os produtos voltam ao stock."],"Só se anulam vendas da caixa que está aberta."],
   ["Fechar a caixa",["Carregue em <b>Fechar caixa</b> (barra de cima).","Veja o resumo: vendas, total e dinheiro esperado na gaveta.","Conte o dinheiro da gaveta e escreva o valor.","Carregue em <b>Fechar caixa agora</b>. A diferença (falta ou sobra) fica registada."],"Pode carregar em <b>Sair</b> sem fechar: a caixa continua aberta no seu nome."],
@@ -902,7 +908,7 @@ const AJ={
   ["Mensagens e pedidos dos clientes",["Separador <b>Mensagens</b>: mensagens do Contacto e pedidos feitos pelo carrinho (com a lista e o total)."]],
   ["Dados da loja e WhatsApp",["Separador <b>Loja</b>: telefone, email, morada e o <b>WhatsApp que recebe os pedidos</b>.","Carregue em <b>Guardar</b>."]],
   ["Instalar as apps",["<b>Android e PC:</b> descarregue em github.com/ffaustofortesKK/natula-ec-ap › Releases.","<b>iPhone:</b> abra o link no Safari › Partilhar › Adicionar ao ecrã principal.","<b>Clientes:</b> partilhe o link da loja https://ffaustoforteskk.github.io/Natula-ec/loja/ (ou a app Natula-ec Loja)."]],
-  ["Atualizar o programa",["Carregue no botão <b>↻ Atualizar</b> no topo.","O programa recarrega com a versão mais recente.","Nas apps Android e PC, se houver uma app nova, aparece o aviso: carregue em <b>Descarregar a app nova</b> e instale <b>por cima</b> (não precisa de apagar)."],"As apps também verificam sozinhas, de 6 em 6 horas."]]
+  ["Atualizar o programa",["Só o administrador atualiza: Administração › <b>O meu perfil</b> › <b>↻ Atualizar todos os programas agora</b>.","Todos os aparelhos (Caixa, Stock, Loja e Administração) recarregam sozinhos com a versão mais recente. Um caixa a meio de uma venda atualiza quando a terminar.","Nas apps Android e PC, se houver uma app nova, aparece o aviso: carregue em <b>Descarregar a app nova</b> e instale <b>por cima</b> (não precisa de apagar)."]]]
 };
 function ajuda(){
  const sec=(t,lst)=>`<p class="gr">${t}</p>`+lst.map(([tit,passos,dica],i)=>`<details${i===0&&t?"":""}><summary>${tit}</summary><ol>${passos.map(x=>`<li>${x}</li>`).join("")}</ol>${dica?`<p class="dica">${dica}</p>`:""}</details>`).join("");
@@ -950,15 +956,30 @@ $("btnUpd").onclick=()=>atualizar(false);
 let ULT=null;
 function updPanel(){
  const inst=NA_APP?`App Android ${APP_VER?"1.0."+APP_VER:"(primeira versão)"}`:NA_PC?`Programa do PC ${APP_VER?"1.0."+APP_VER:""}`:"Site / app do ecrã inicial";
- setTimeout(updCheck,50);
- return `<div class="panel updp" style="max-width:520px"><h3>↻ Atualização do programa</h3>
- <div class="v"><span>Instalado neste aparelho</span><b>${esc(inst)}</b><span>Última versão</span><b class="updUlt">${ULT?"1.0."+ULT:"a verificar…"}</b></div>
- <p class="note">Carregue no botão para receber as últimas novidades. ${NA_APP||NA_PC?"Se houver uma app nova, aparece o link para a instalar por cima (não precisa de apagar a antiga).":"O conteúdo é atualizado e o programa recarrega."}</p>
- <p class="row"><button class="pri" data-updnow="1">↻ Verificar e atualizar agora</button></p></div>`}
+ setTimeout(updCheck,50);const u=+D.loja.upd||0;
+ return `<div class="panel updp" style="max-width:560px"><h3>↻ Atualizar todos os programas</h3>
+ <p class="note" style="margin-top:0">Um só botão para toda a loja: ao carregar, <b>todos os aparelhos</b> (Caixa, Stock, Loja dos clientes e Administração) recebem a versão mais recente sozinhos, sem ninguém ter de mexer.${FB.on?"":" <b>Modo local:</b> sem Firebase só atualiza este aparelho."}</p>
+ <div class="v"><span>Última atualização geral</span><b>${u?dt(u):"ainda nenhuma"}</b><span>Este aparelho</span><b>${esc(inst)}</b><span>App mais recente</span><b class="updUlt">${ULT?"1.0."+ULT:"a verificar…"}</b></div>
+ <p class="note">Um caixa a meio de uma venda só atualiza quando a venda terminar. Se houver uma app nova (Android ou PC), cada aparelho mostra o aviso com o link para a instalar por cima.</p>
+ <p class="row"><button class="pri" data-updall="1">↻ Atualizar todos os programas agora</button></p></div>`}
+/* atualização geral: o administrador grava um carimbo em config/publico; cada aparelho, ao ver um carimbo novo, recarrega quando estiver livre */
+const UPDK="natulaUpdAplicado";
+function updGlobal(){
+ const u=+D.loja.upd||0;if(!u)return;let a=0;try{a=+localStorage.getItem(UPDK)||0}catch(e){}
+ if(!a){try{localStorage.setItem(UPDK,String(u))}catch(e){}return}
+ if(u<=a)return;
+ const ocupado=(MODE==="caixa"&&typeof cart!=="undefined"&&cart.length)||!$("modal").classList.contains("hid")||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.value);
+ if(ocupado){clearTimeout(window._updT);window._updT=setTimeout(updGlobal,20000);return}
+ try{localStorage.setItem(UPDK,String(u))}catch(e){}refrescar()}
+setInterval(updGlobal,60000);
+document.addEventListener("click",e=>{if(!e.target.closest("[data-updall]"))return;
+ confirmBox("Atualizar agora todos os programas da loja (Caixa, Stock, Loja e Administração)? Os caixas a meio de uma venda atualizam quando a terminarem.",()=>{
+  const u=Date.now();D.loja.upd=u;try{localStorage.setItem(UPDK,String(u))}catch(e){}save();toast("A enviar a atualização para todos os aparelhos…");
+  setTimeout(()=>atualizar(false),FB.on?1500:200)})});
 async function updCheck(){
  if(ULT===null){try{const d=await(await fetch("https://api.github.com/repos/ffaustofortesKK/natula-ec-ap/releases/latest",{cache:"no-store"})).json();ULT=+String(d.tag_name||"").split(".").pop()||0}catch(e){ULT=0}}
  document.querySelectorAll(".updUlt").forEach(b=>{b.textContent=ULT?"1.0."+ULT+(APP_VER!==null&&(NA_APP||NA_PC)?(ULT>APP_VER?" · há uma versão nova!":" · está atualizado"):""):"sem ligação para verificar"})}
-document.addEventListener("click",e=>{if(e.target.closest("[data-updnow]"))atualizar(false)});
+
 try{if(localStorage.getItem("natulaAtualizado")&&Date.now()-+localStorage.getItem("natulaAtualizado")<15000){localStorage.removeItem("natulaAtualizado");setTimeout(()=>toast("Programa atualizado para a versão mais recente."),600)}}catch(e){}
 try{const k="natulaVerifApp",t=+localStorage.getItem(k)||0;if((NA_APP||NA_PC)&&Date.now()-t>6*3600e3){localStorage.setItem(k,String(Date.now()));setTimeout(()=>atualizar(true),4000)}}catch(e){}
 /* ---------- importar produtos de Excel (.xlsx) ou CSV, sem bibliotecas externas ---------- */
@@ -1385,7 +1406,7 @@ function aRH(el){
  el.onclick=e=>{const b=e.target.closest("[data-pf]");if(b)funcForm(D.funcs.find(x=>x.mec===b.dataset.pf))};
 }
 function aPerfil(el){
- el.innerHTML=updPanel()+`<div class="panel" style="max-width:520px"><h3>O meu perfil</h3>
+ el.innerHTML=(MODE==="stock"?"":updPanel())+`<div class="panel" style="max-width:520px"><h3>O meu perfil</h3>
  <p>Administrador principal${FB.on&&FB.user?`<br><span class="note">Conta: ${esc(FB.user.email)}</span>`:""}</p></div>
  <form class="panel" id="fAP" style="max-width:520px"><h3>Alterar a minha senha</h3>
  <label for="apA">Senha atual</label><input id="apA" type="password" autocomplete="current-password" required>
@@ -1669,8 +1690,8 @@ function contXlsx(){
   ["Caixas abertas no período",c.cx.length],["Diferenças de caixa (Kz)",c.difCx],["",""],["Colaboradores ativos",c.ativos.length],["Soma dos salários base mensais (Kz)",c.massa]];
  return xlsxBook([
   {nome:"Resumo",larg:[52,26],linhas:[["Indicador","Valor"],...resumo]},
-  {nome:"Vendas",larg:[12,8,9,24,8,16,14,14,12,12,30],linhas:[["Data","Hora","Nº venda","Funcionário","Caixa","Pagamento","Total (Kz)","Sem IVA (Kz)","IVA (Kz)","Estado","Motivo da anulação"],
-   ...c.vs.map(v=>[dia(v.ts),hm(v.ts),v.n,v.func,v.caixa,v.pag,v.total,base(v.total),Math.round((v.total-base(v.total))*100)/100,v.anulada?"Anulada":"Válida",v.motivo||""])]},
+  {nome:"Vendas",larg:[12,8,9,24,8,16,20,14,14,12,12,30],linhas:[["Data","Hora","Nº venda","Funcionário","Caixa","Pagamento","Referência do comprovativo","Total (Kz)","Sem IVA (Kz)","IVA (Kz)","Estado","Motivo da anulação"],
+   ...c.vs.map(v=>[dia(v.ts),hm(v.ts),v.n,v.func,v.caixa,v.pag,v.ref||"",v.total,base(v.total),Math.round((v.total-base(v.total))*100)/100,v.anulada?"Anulada":"Válida",v.motivo||""])]},
   {nome:"Artigos vendidos",larg:[12,9,34,18,7,13,14],linhas:[["Data","Nº venda","Produto","Categoria","Qtd","Preço (Kz)","Subtotal (Kz)"],...c.ok.flatMap(v=>v.itens.map(i=>[dia(v.ts),v.n,i.nome,catOf(i.id),i.qtd,i.preco,i.qtd*i.preco]))]},
   {nome:"Pagamentos",larg:[22,10,16],linhas:[["Forma de pagamento","Vendas","Total (Kz)"],...Object.entries(c.pag).map(([k,o])=>[k,o.n,o.t])]},
   {nome:"Anulações e exclusões",larg:[17,14,34,7,13,24,8,34],linhas:[["Data","Tipo","Produto(s)","Qtd","Valor (Kz)","Funcionário","Caixa","Motivo"],...c.excl.map(a=>[dt(a.ts),a.tipo,a.prod,a.qtd,a.valor||0,a.func,a.caixa,a.motivo])]},
