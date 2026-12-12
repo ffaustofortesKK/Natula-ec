@@ -716,7 +716,7 @@ function route(){
  const H=location.hash.slice(1);MODE=APP==="loja"?"":(APP||(["caixa","admin","stock"].includes(H)?H:""));
  document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":MODE==="stock"?"Natula-ec · Stock":"Natula-ec";
  $("hTitle").textContent=document.title;
- $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.add("hid");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
+ $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.add("hid");if($("gestor")&&MODE!=="")$("gestor").classList.add("hid");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
  ["loja","contacto","carrinho","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
  if(MODE===""){renderNav();renderShop();renderContact();renderCart();if(VIEW==="cadastro"&&!$("v-cadastro").dataset.init){$("v-cadastro").dataset.init=1;cadForm()}cliFill();show(VIEW,true)}
  else{$("splash").classList.add("hid");$("v-"+(MODE==="stock"?"admin":MODE)).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
