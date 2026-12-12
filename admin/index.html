@@ -425,6 +425,19 @@ img[data-anim]{transition:transform .2s}
 .gprev{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 14px}.gprev>div{display:flex;flex-direction:column;align-items:center;gap:2px}.gfig{width:96px;height:120px}
 @media(max-width:600px){.gbody{width:118px;height:118px}.gchar{width:86px;height:108px}.gcartw{width:66px;height:48px}.gitems{left:14px;width:46px}.gbub{max-width:230px;font-size:13px;margin-right:24px}}
 @media (prefers-reduced-motion:reduce){.gchar,.gsvg .eyes,#gestor.ola .gsvg .arm-r,.gcartw.bump,.prod.pulse{animation:none}}
+
+/* gestor de pé, a pegar numa peça do carrinho */
+.gbody{width:150px;height:190px}.gchar{width:104px;height:172px}
+.gsvg .hd{transform-box:view-box;transform-origin:60px 70px}
+#gestor.pega .gsvg .hd{animation:gOlha 2.8s ease-in-out}
+@keyframes gOlha{0%,20%{transform:rotate(0)}32%{transform:rotate(-9deg) translateY(1px)}45%{transform:rotate(8deg)}58%{transform:rotate(-7deg)}70%{transform:rotate(5deg)}82%,100%{transform:rotate(0)}}
+.gsvg .arm-l{transform-box:view-box;transform-origin:33px 94px;transition:transform .5s ease}
+#gestor.pega .gsvg .arm-l{transform:rotate(-155deg)}
+.gsvg .arm-r{transform:rotate(152deg);transition:transform .4s ease}
+#gestor.pega .gsvg .mouth{transform:scale(1.1,1.4)}
+.gcartw{bottom:0;width:86px;height:62px}
+.gpeca{z-index:59}
+@media(max-width:600px){.gbody{width:118px;height:150px}.gchar{width:80px;height:132px}.gcartw{width:66px;height:48px}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -726,7 +739,7 @@ window.addEventListener("hashchange",route);
 /* ================= BOUTIQUE (clientes) ================= */
 let cat="Todos";
 let VIEW="loja";
-function show(v,keep){setTimeout(()=>{try{gestorMontar()}catch(e){console.error(e)}},0);if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
+function show(v,keep){setTimeout(()=>{try{gestorMontar();if(v==="carrinho"&&!keep&&VIEW==="carrinho")gPerguntar()}catch(e){console.error(e)}},0);if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
 $("btnStart").onclick=()=>{$("splash").classList.add("hid");show(CLI?"loja":"cadastro")};
 /* ---------- cadastro do cliente ---------- */
 const normTel=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.length===9&&d[0]==="9")d="244"+d;return d};
@@ -1890,21 +1903,24 @@ function imprimir(html){let a=$("printArea");if(!a){a=document.createElement("di
 /* ================= GESTOR(A) DE COMPRAS ================= */
 const gCfg=()=>({on:true,nomeF:"Natália",nomeM:"Edson",...(D.loja.gestor||{})});
 function gSVG(tipo){const f=tipo==="F";
- return `<svg class="gsvg" viewBox="0 0 120 150" aria-hidden="true">
- ${f?'<circle cx="60" cy="44" r="31" fill="#1f130f"/><circle cx="60" cy="13" r="13" fill="#1f130f"/><circle cx="60" cy="13" r="5" fill="#c9962b"/>':""}
+ return `<svg class="gsvg" viewBox="0 0 120 198" aria-hidden="true">
+ <ellipse cx="60" cy="193" rx="30" ry="4" fill="#000" opacity=".15"/>
+ ${f?'<path d="M50 146 L49 184" stroke="#7a4528" stroke-width="7" stroke-linecap="round"/><path d="M70 146 L71 184" stroke="#7a4528" stroke-width="7" stroke-linecap="round"/><path d="M41 190 C41 184 47 182 53 184 L54 190 Z" fill="#7b2d5c"/><path d="M79 190 C79 184 73 182 67 184 L66 190 Z" fill="#7b2d5c"/><path d="M53 184 L54 192 M67 184 L66 192" stroke="#4a1838" stroke-width="2"/>'
+   :'<rect x="44" y="140" width="13" height="46" rx="4" fill="#2b2f3a"/><rect x="63" y="140" width="13" height="46" rx="4" fill="#2b2f3a"/><path d="M38 192 C38 185 46 183 57 185 L57 192 Z" fill="#1a1a1f"/><path d="M82 192 C82 185 74 183 63 185 L63 192 Z" fill="#1a1a1f"/>'}
+ ${f?'<g class="hd"><circle cx="60" cy="44" r="31" fill="#1f130f"/><circle cx="60" cy="13" r="13" fill="#1f130f"/><circle cx="60" cy="13" r="5" fill="#c9962b"/></g>':""}
  <rect x="53" y="64" width="14" height="16" rx="6" fill="#7a4528"/>
- <path d="M28 150 C28 106 40 82 60 80 C80 82 92 106 92 150 Z" fill="url(#${f?"gDress":"gShirt"})"/>
+ <path d="${f?"M26 152 C28 106 40 82 60 80 C80 82 92 106 94 152 Z":"M30 146 C30 106 40 82 60 80 C80 82 90 106 90 146 Z"}" fill="url(#${f?"gDress":"gShirt"})"/>${f?"":'<rect x="40" y="136" width="40" height="8" rx="2" fill="#3b2a20"/><rect x="56" y="136" width="8" height="8" fill="#c9962b"/>'}
  ${f?'<path d="M52 80 L60 96 L68 80" fill="none" stroke="#f3d27a" stroke-width="2.5"/>':'<path d="M51 80 L60 92 L69 80 Z" fill="#fff"/><path d="M58 86 L62 86 L64 112 L60 118 L56 112 Z" fill="#c9962b"/>'}
  <g class="arm-l"><path d="M33 94 C24 108 24 120 32 130" stroke="url(#${f?"gDress":"gShirt"})" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="33" cy="131" r="5.5" fill="#7a4528"/></g>
- <ellipse cx="60" cy="45" rx="20" ry="23" fill="url(#gSkin)"/>
+ <g class="hd"><ellipse cx="60" cy="45" rx="20" ry="23" fill="url(#gSkin)"/>
  ${f?'<path d="M39 42 C40 22 80 20 81 42 C74 30 48 28 39 42Z" fill="#1f130f"/><circle cx="40" cy="54" r="2.6" fill="#f3d27a"/><circle cx="80" cy="54" r="2.6" fill="#f3d27a"/>':'<path d="M40 38 C40 18 80 18 80 38 C74 28 48 26 40 38Z" fill="#1a1110"/><path d="M44 56 C48 68 72 68 76 56 C72 64 48 64 44 56Z" fill="#1a1110" opacity=".55"/>'}
  <g class="eyes"><ellipse cx="52" cy="45" rx="2.4" ry="3.1" fill="#1b1012"/><ellipse cx="68" cy="45" rx="2.4" ry="3.1" fill="#1b1012"/><circle cx="52.8" cy="44" r=".8" fill="#fff"/><circle cx="68.8" cy="44" r=".8" fill="#fff"/></g>
  <path d="M47 39 Q52 36 56 39 M64 39 Q68 36 73 39" stroke="#1b1012" stroke-width="1.4" fill="none" stroke-linecap="round"/>
  <circle cx="46" cy="53" r="3.6" fill="#e05a7a" opacity=".3"/><circle cx="74" cy="53" r="3.6" fill="#e05a7a" opacity=".3"/>
- <path class="mouth" d="M51 55 Q60 65 69 55 Q60 60 51 55Z" fill="${f?"#b23a55":"#6b2430"}"/>
+ <path class="mouth" d="M51 55 Q60 65 69 55 Q60 60 51 55Z" fill="${f?"#b23a55":"#6b2430"}"/></g>
  <g class="arm-r"><path d="M87 94 C97 82 101 68 99 58" stroke="url(#${f?"gDress":"gShirt"})" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="99" cy="53" r="6.5" fill="#7a4528"/><path d="M95 48 L94 42 M99 47 L99 40 M103 48 L105 42" stroke="#7a4528" stroke-width="3" stroke-linecap="round"/></g>
  </svg>`}
-const CART_SVG=`<svg class="gcart" viewBox="0 0 90 64" aria-hidden="true"><path d="M2 6 L14 6 L22 40 L74 40" fill="none" stroke="#5a4652" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+const CART_SVG=`<svg class="gcart" viewBox="0 0 90 64" aria-hidden="true" style="transform:scaleX(-1)"><path d="M2 6 L14 6 L22 40 L74 40" fill="none" stroke="#5a4652" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
  <path d="M16 14 L86 14 L78 38 L22 38 Z" fill="url(#gCart)" stroke="#8a6416" stroke-width="2"/><path d="M30 16 L33 36 M44 16 L45 36 M58 16 L57 36 M72 16 L69 36" stroke="#8a6416" stroke-width="1.5" opacity=".6"/>
  <circle cx="30" cy="52" r="7" fill="#3b2a33"/><circle cx="30" cy="52" r="2.5" fill="#bbb"/><circle cx="68" cy="52" r="7" fill="#3b2a33"/><circle cx="68" cy="52" r="2.5" fill="#bbb"/></svg>`;
 function aGestor(el){
@@ -1946,7 +1962,7 @@ let GST={msgs:[],i:0,falou:false,mini:false};
 const gTrat=()=>CLI&&CLI.sexo==="F"?"Sra.":CLI&&CLI.sexo==="M"?"Sr.":"";
 const gTipo=()=>CLI&&CLI.sexo==="F"?"M":"F";
 function gNome(){const g=gCfg();return gTipo()==="F"?g.nomeF:g.nomeM}
-function gestorMontar(){
+function gestorMontar(){if(!gPegaT)gPegaT=setInterval(gPega,5000);
  let w=$("gestor");const g=gCfg(),on=MODE===""&&g.on&&CLI&&$("splash").classList.contains("hid")&&VIEW!=="cadastro";
  if(!on){if(w)w.classList.add("hid");return}
  if(!w){w=document.createElement("div");w.id="gestor";w.innerHTML=`<div class="gbub hid" id="gBub" role="status"><button class="gx" id="gX" aria-label="Fechar a mensagem">×</button><div id="gTxt"></div></div><div class="gbody"><button class="gchar" id="gChar" aria-label="Gestor(a) de compras"></button><div class="gcartw" id="gCartW">${CART_SVG}<div class="gitems" id="gItems"></div><span class="gnum" id="gNum"></span></div></div>`;document.body.appendChild(w);
@@ -1979,6 +1995,20 @@ function gMensagens(forcar){
  try{sessionStorage.setItem("natulaGVisto",JSON.stringify(lista.map((x,i)=>i)))}catch(e){}
  gMostrar()}
 function gMostrar(){const l=GST.msgs;if(!l.length)return;const i=GST.i%l.length;gDizer(l[i]+(l.length>1?`<div class="gnav"><span>${i+1} de ${l.length}</span><button class="glink" data-gnext="1">Seguinte ›</button></div>`:""))}
+function gPerguntar(){if(!$("gestor")||!CLI||!CLI.sexo)return;const n=cartItems().reduce((a,c)=>a+c.q,0);
+ gDizer(n?`${gTrat()} ${esc(CLI.nome)}, tem <b>${n}</b> artigo${n>1?"s":""} no carrinho. 🛒<br>Quer <b>continuar as compras</b>?<div class="gnav" style="justify-content:flex-start;gap:6px"><button class="glink" id="gSim">Sim, continuar a comprar</button><button class="glink" id="gNao">Não, vou finalizar</button></div>`
+  :`${gTrat()} ${esc(CLI.nome)}, o carrinho ainda está vazio. 😊 <button class="glink" id="gSim">Ver os produtos ›</button>`);
+ $("gSim").onclick=()=>{show("loja");gDizer("Ótimo! 😍 Escolha à vontade, eu apanho tudo.",3500)};
+ if($("gNao"))$("gNao").onclick=()=>{const f=$("fPay");if(f){f.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>{const i=$("pyN");if(i&&!i.value)i.focus()},500)}gDizer("Perfeito! ✨ Confirme os seus dados e toque em <b>Enviar pedido pelo WhatsApp</b>. A loja responde logo.",7000)}}
+let gPegaT=null,gPegando=false;
+function gPega(){const w=$("gestor"),it=cartItems();if(!w||w.classList.contains("hid")||!it.length||gPegando||document.hidden)return;
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ gPegando=true;const c=it[Math.floor(Math.random()*it.length)],cw=$("gCartW").getBoundingClientRect(),ch=$("gChar").getBoundingClientRect();
+ const el=document.createElement("div");el.className="gfall gpeca";el.innerHTML=fotoOk(c.p.foto)?`<img src="${c.p.foto}" alt="">`:emoImg(catInfo(c.p.cat).emo,"gimg");document.body.appendChild(el);
+ const s=w.classList.contains("mini")?.62:1,x0=cw.left+cw.width*.45-22,y0=cw.top+cw.height*.15-22,x1=ch.left+ch.width*.40-22*s,y1=ch.top+ch.height*.30-22*s;
+ w.classList.add("pega");
+ const an=el.animate([{transform:`translate(${x0}px,${y0}px) scale(${.6*s})`},{transform:`translate(${x1}px,${y1}px) scale(${.9*s})`,offset:.22},{transform:`translate(${x1}px,${y1}px) scale(${.9*s}) rotate(-12deg)`,offset:.45},{transform:`translate(${x1}px,${y1}px) scale(${.9*s}) rotate(12deg)`,offset:.62},{transform:`translate(${x1}px,${y1}px) scale(${.9*s})`,offset:.78},{transform:`translate(${x0}px,${y0}px) scale(${.6*s})`}],{duration:2800,easing:"ease-in-out"});
+ an.onfinish=()=>{el.remove();w.classList.remove("pega");gPegando=false;const k=$("gCartW");k.classList.remove("bump");void k.offsetWidth;k.classList.add("bump")}}
 function gIrPara(p){cat=p.cat;$("q").value="";renderShop();renderNav();show("loja");
  setTimeout(()=>{const a=document.querySelector(`#grid [data-pid="${p.id}"]`);if(!a)return;a.scrollIntoView({behavior:"smooth",block:"center"});a.classList.remove("pulse");void a.offsetWidth;a.classList.add("pulse")},120)}
 function gestorCair(p,btn){const w=$("gestor");if(!w||w.classList.contains("hid"))return false;
