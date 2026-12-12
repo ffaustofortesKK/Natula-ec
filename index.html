@@ -173,6 +173,27 @@ button:not(:disabled):active{transform:translateY(1px) scale(.99);box-shadow:0 1
 .kpi:nth-child(6n+4){--k1:#4f73b8;--k2:#35589a;--k3:#223b6a}
 .kpi:nth-child(6n+5){--k1:#c4566e;--k2:#a23a54;--k3:#6f2537}
 .kpi:nth-child(6n+6){--k1:#2f8f9a;--k2:#1f6e78;--k3:#134a51}
+
+/* mesmo visual no Caixa e na Loja: menu vertical à esquerda e cartões 3D */
+#v-caixa:has(> #cxTabs),#v-loja:not(.hid){display:grid;grid-template-columns:250px minmax(0,1fr);column-gap:22px;align-items:start}
+#v-caixa:has(> #cxTabs)>*,#v-loja:not(.hid)>*{grid-column:2;min-width:0}
+#v-caixa>#cxTabs,#v-loja>#chips{grid-column:1;grid-row:1/span 30}
+.adside button .ic img{width:22px;height:22px}
+.adside button em{margin-left:auto;font-style:normal;font-size:12px;opacity:.8;background:rgba(255,255,255,.14);border-radius:999px;padding:0 7px;line-height:20px}
+.adside button.on em{background:rgba(0,0,0,.12)}
+@media(max-width:760px){#v-caixa:has(> #cxTabs),#v-loja:not(.hid){grid-template-columns:78px minmax(0,1fr);column-gap:10px}.adside button em{margin:0}}
+.op .st div{min-width:110px;padding:10px 14px;border-radius:14px;color:#fff;background:linear-gradient(145deg,#d9a838,#b07f1c);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.15),0 5px 0 #7d5a12,0 10px 18px rgba(0,0,0,.25)}
+.op .st div:nth-child(1) span,.op .st div:nth-child(1) b{color:#2a1608;opacity:1}
+.op .st div:nth-child(2){background:linear-gradient(145deg,#3f9a6a,#2e7d4f);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.15),0 5px 0 #1d5434,0 10px 18px rgba(0,0,0,.25)}
+.op .st div:nth-child(3){background:linear-gradient(145deg,#c4566e,#a23a54);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.15),0 5px 0 #6f2537,0 10px 18px rgba(0,0,0,.25)}
+.op .st div b{text-shadow:0 2px 0 rgba(0,0,0,.2)}
+@media(max-width:600px){.op .st{width:100%;gap:8px}.op .st div{flex:1 1 0;min-width:0;padding:8px 10px}.op .st div b{font-size:18px}.op .st div span{font-size:11px}}
+.op{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 0 #1c0817,0 14px 28px rgba(0,0,0,.25)}
+.prod{box-shadow:0 3px 0 light-dark(#e3d6c6,#2a1b27),0 10px 22px light-dark(rgba(59,22,49,.10),rgba(0,0,0,.35));transition:transform .18s ease,box-shadow .18s ease}
+.prod:hover{transform:translateY(-4px) scale(1.01);box-shadow:0 5px 0 light-dark(#e3d6c6,#2a1b27),0 16px 30px light-dark(rgba(59,22,49,.16),rgba(0,0,0,.45))}
+.ctile{box-shadow:0 3px 0 light-dark(#e3d6c6,#2a1b27),0 8px 16px light-dark(rgba(59,22,49,.08),rgba(0,0,0,.3))}
+.cart,.panel.cart{box-shadow:0 3px 0 light-dark(#e3d6c6,#2a1b27),0 10px 24px light-dark(rgba(59,22,49,.08),rgba(0,0,0,.35))}
+@media (prefers-reduced-motion:reduce){.prod,.prod:hover{transition:none;transform:none}}
 /* menu da administração na vertical, à esquerda */
 .adwrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start}
 .adside{position:sticky;top:84px;display:flex;flex-direction:column;gap:8px;margin:0;padding:12px;border-radius:18px;background:linear-gradient(180deg,#4a1d3e,#2c0f24);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 0 #1c0817,0 14px 28px rgba(0,0,0,.25);max-height:calc(100vh - 100px);overflow:auto}
@@ -181,7 +202,7 @@ button:not(:disabled):active{transform:translateY(1px) scale(.99);box-shadow:0 1
 .adside button .ic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.12);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
 .adside button .tx{flex:1;min-width:0}
 .adside button:not(:disabled):hover{transform:translateX(3px) scale(1.04);border-color:var(--gold2);background:linear-gradient(180deg,rgba(243,210,122,.28),rgba(201,150,43,.18));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 0 rgba(0,0,0,.4),0 8px 16px rgba(0,0,0,.3)}
-.adside button.on{color:#2a1608;border-color:#f3d27a;background:linear-gradient(180deg,#f6d983,#c9962b);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(0,0,0,.18),0 4px 0 #7d5a12,0 8px 18px rgba(201,150,43,.45);transform:translateX(4px)}
+.adside button.on,.adside button.on:not(:disabled):hover{color:#2a1608;border-color:#f3d27a;background:linear-gradient(180deg,#f6d983,#c9962b);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(0,0,0,.18),0 4px 0 #7d5a12,0 8px 18px rgba(201,150,43,.45);transform:translateX(4px)}
 .adside button.on .ic{background:rgba(255,255,255,.45)}
 .adside button.novo{border-color:#ff8a80;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 0 rgba(0,0,0,.35),0 0 0 2px rgba(255,138,128,.55)}
 .adside .bdg{margin-left:auto}
@@ -260,7 +281,7 @@ button:not(:disabled):active{transform:translateY(1px) scale(.99);box-shadow:0 1
 <main>
   <section id="v-loja" class="hid">
     <h2>A nossa montra</h2><p class="hello" id="hello"></p>
-    <div class="chips" id="chips"></div>
+    <nav class="adside" id="chips" aria-label="Categorias"></nav>
     <input id="q" placeholder="Procurar produto…" style="margin-bottom:16px">
     <div class="grid" id="grid"></div>
   </section>
@@ -538,7 +559,7 @@ function renderNav(){
 }
 $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.cad){cadForm();return show("cadastro")}if(b.dataset.upd){$("drawer").classList.add("hid");return atualizar(false)}if(b.dataset.help){$("drawer").classList.add("hid");return ajuda()}if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
 function renderShop(){
- $("chips").innerHTML=["Todos",...CATS()].map(c=>`<button data-c="${esc(c)}" class="${c===cat?"on":""}"><img class="pk" src="${emoUrl(c==="Todos"?"sacos":catInfo(c).emo)}" alt="" loading="lazy">${esc(c)}</button>`).join("");
+ $("chips").innerHTML=["Todos",...CATS()].map(c=>{const n=D.prods.filter(p=>c==="Todos"||p.cat===c).length;return `<button data-c="${esc(c)}" class="${c===cat?"on":""}" ${c===cat?'aria-current="true"':""}><span class="ic"><img class="pk" src="${emoUrl(c==="Todos"?"sacos":catInfo(c).emo)}" alt="" loading="lazy"></span><span class="tx">${c==="Todos"?"Todos os produtos":esc(c)}</span><em>${n}</em></button>`}).join("");
  const q=$("q").value.trim().toLowerCase();
  const list=D.prods.filter(p=>(cat==="Todos"||p.cat===cat)&&p.nome.toLowerCase().includes(q));
  $("grid").innerHTML=list.length?list.map(p=>`<article class="prod"><div class="pic${fotoOk(p.foto)?" hasfoto":""}" style="--c:${colOf(p.cat)||"#555"}">${fotoOk(p.foto)?`<img class="foto" src="${p.foto}" alt="${esc(p.nome)}" loading="lazy">`:pic(p.cat)}</div>
@@ -632,7 +653,7 @@ function renderCaixa(){
   <label for="dvP">Senha da conta da loja</label><input id="dvP" type="password" autocomplete="current-password" required>
   <p><button class="pri">Ligar aparelho</button></p></form>`;
   $("fDev").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,$("dvE").value.trim(),$("dvP").value).then(()=>toast("Aparelho ligado à loja.")).catch(()=>toast("Email ou senha da conta incorretos."))};return}
- const tabs=`<div class="tabs" id="cxTabs"><button data-t="caixa" class="${cxTab==="caixa"?"on":""}">Caixa</button><button data-t="ponto" class="${cxTab==="ponto"?"on":""}">Ponto (entrada / saída)</button></div>`;
+ const tabs=`<nav class="adside" id="cxTabs" aria-label="Menu do caixa">${[["caixa","🧾","Caixa"],["ponto","⏱️","Ponto (entrada / saída)"]].map(([k,i,t])=>`<button data-t="${k}" class="${cxTab===k?"on":""}" ${cxTab===k?'aria-current="page"':""}><span class="ic" aria-hidden="true">${i}</span><span class="tx">${t}</span></button>`).join("")}</nav>`;
  if(cxTab==="ponto"){el.innerHTML=`<h2>Ponto dos funcionários</h2>${tabs}`+pontoHTML();bindTabs();bindPonto();return}
  if(!cxU){
   el.innerHTML=`<h2>Caixa</h2>${tabs}<form class="panel" id="fCx" style="max-width:420px"><h3>Entrar no caixa</h3>
