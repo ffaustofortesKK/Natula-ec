@@ -441,6 +441,19 @@ img[data-anim]{transition:transform .2s}
 #gestor.mini .gthink{display:none}
 @media(max-width:600px){.gthink{right:70px;width:170px;font-size:12.5px;padding:10px 12px}}
 @media (prefers-reduced-motion:reduce){.gthink.in{animation:none}}
+
+/* botão de curiosidade por cima da cabeça do gestor */
+.gbub{margin-bottom:30px}#gestor.mini .gbub{margin-bottom:6px}
+.gbody{padding-top:0}
+.gcur{position:absolute;top:-30px;right:-4px;z-index:3;display:flex;align-items:center;gap:6px;min-height:0;padding:5px 11px 5px 7px;border-radius:999px;border:2px solid #f3d27a;
+ background:linear-gradient(180deg,#fff8e1,#ffe7a3);color:#6b4300;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px rgba(40,20,30,.25);animation:gCur 2.4s ease-in-out infinite}
+.gcur .gl{font-size:16px;line-height:1;filter:drop-shadow(0 0 4px rgba(255,210,80,.9))}
+.gcur::after{content:"";position:absolute;bottom:-8px;right:44px;border:7px solid transparent;border-top-color:#f3d27a;border-bottom:0}
+.gcur:not(:disabled):hover{transform:scale(1.07);border-color:var(--gold);background:linear-gradient(180deg,#fff3c4,#f6d983);box-shadow:0 6px 14px rgba(40,20,30,.3)}
+@keyframes gCur{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#gestor.mini .gcur{top:-22px;right:18px;padding:4px 7px}#gestor.mini .gcur .gtx{display:none}
+@media(max-width:600px){.gcur{font-size:11px;top:-26px;right:-8px;padding:4px 9px 4px 6px}}
+@media (prefers-reduced-motion:reduce){.gcur{animation:none}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -1968,10 +1981,11 @@ function gNome(){const g=gCfg();return gTipo()==="F"?g.nomeF:g.nomeM}
 function gestorMontar(){if(!gPegaT)gPegaT=setInterval(gCiclo,30000);
  let w=$("gestor");const g=gCfg(),on=MODE===""&&g.on&&CLI&&$("splash").classList.contains("hid")&&VIEW!=="cadastro";
  if(!on){if(w)w.classList.add("hid");return}
- if(!w){w=document.createElement("div");w.id="gestor";w.innerHTML=`<div class="gbub hid" id="gBub" role="status"><button class="gx" id="gX" aria-label="Fechar a mensagem">×</button><div id="gTxt"></div></div><div class="gbody"><div class="gthink hid" id="gThink" aria-live="polite"><div id="gThinkT"></div><i class="d1"></i><i class="d2"></i></div><button class="gchar" id="gChar" aria-label="Gestor(a) de compras"></button><div class="gcartw" id="gCartW">${CART_SVG}<div class="gitems" id="gItems"></div><span class="gnum" id="gNum"></span></div></div>`;document.body.appendChild(w);
+ if(!w){w=document.createElement("div");w.id="gestor";w.innerHTML=`<div class="gbub hid" id="gBub" role="status"><button class="gx" id="gX" aria-label="Fechar a mensagem">×</button><div id="gTxt"></div></div><div class="gbody"><button class="gcur" id="gCur" type="button"><span class="gl" aria-hidden="true">💡</span><span class="gtx">Quer saber de novidades?</span></button><div class="gthink hid" id="gThink" aria-live="polite"><div id="gThinkT"></div><i class="d1"></i><i class="d2"></i></div><button class="gchar" id="gChar" aria-label="Gestor(a) de compras"></button><div class="gcartw" id="gCartW">${CART_SVG}<div class="gitems" id="gItems"></div><span class="gnum" id="gNum"></span></div></div>`;document.body.appendChild(w);
   $("gX").onclick=e=>{e.stopPropagation();$("gBub").classList.add("hid");w.classList.add("mini");GST.mini=true};
   $("gChar").onclick=()=>{w.classList.remove("mini");GST.mini=false;gMensagens(true)};
   $("gCartW").onclick=()=>show("carrinho");
+  $("gCur").onclick=e=>{e.stopPropagation();w.classList.remove("mini");GST.mini=false;$("gThink").classList.add("hid");try{sessionStorage.removeItem("natulaGVisto")}catch(x){}gMensagens(true)};
   $("gThink").onclick=e=>{const a=e.target.closest("[data-gv],[data-gcat]");if(!a)return;if(a.dataset.gv){const p=D.prods.find(x=>x.id==a.dataset.gv);if(p)gIrPara(p)}else{cat=a.dataset.gcat;$("q").value="";renderShop();renderNav();show("loja");window.scrollTo({top:0,behavior:"smooth"})}$("gThink").classList.add("hid")};
   $("gTxt").onclick=e=>{const a=e.target.closest("[data-gv],[data-gnext],[data-gsx]");if(!a)return;
    if(a.dataset.gsx){CLI.sexo=a.dataset.gsx;try{localStorage.setItem("natulaCliente",JSON.stringify(CLI))}catch(e){}$("gChar").dataset.t="";gestorMontar();GST.falou=false;gOla();return}
