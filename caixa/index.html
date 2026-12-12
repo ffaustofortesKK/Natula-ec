@@ -1974,7 +1974,7 @@ let GST={msgs:[],i:0,falou:false,mini:false};
 const gTrat=()=>CLI&&CLI.sexo==="F"?"Sra.":CLI&&CLI.sexo==="M"?"Sr.":"";
 const gTipo=()=>CLI&&CLI.sexo==="F"?"M":"F";
 function gNome(){const g=gCfg();return gTipo()==="F"?g.nomeF:g.nomeM}
-function gestorMontar(){if(!gPegaT)gPegaT=setInterval(gCiclo,5000);
+function gestorMontar(){if(!gPegaT)gPegaT=setInterval(gCiclo,30000);
  let w=$("gestor");const g=gCfg(),on=MODE===""&&g.on&&CLI&&$("splash").classList.contains("hid")&&VIEW!=="cadastro";
  if(!on){if(w)w.classList.add("hid");return}
  if(!w){w=document.createElement("div");w.id="gestor";w.innerHTML=`<div class="gbub hid" id="gBub" role="status"><button class="gx" id="gX" aria-label="Fechar a mensagem">×</button><div id="gTxt"></div></div><div class="gbody"><div class="gthink hid" id="gThink" aria-live="polite"><div id="gThinkT"></div><i class="d1"></i><i class="d2"></i></div><button class="gchar" id="gChar" aria-label="Gestor(a) de compras"></button><div class="gcartw" id="gCartW">${CART_SVG}<div class="gitems" id="gItems"></div><span class="gnum" id="gNum"></span></div></div>`;document.body.appendChild(w);
@@ -2025,7 +2025,7 @@ function gPega(){const w=$("gestor"),it=cartItems();if(!w||w.classList.contains(
 /* nuvem de pensamento: elogia a escolha e sugere promoções, novidades e outras categorias */
 let gTick=0,gSug=0;
 function gCiclo(){const w=$("gestor");if(!w||w.classList.contains("hid")||document.hidden)return;gTick++;
- if(gTick%2===1&&cartItems().length)gPega();else gPensar(gSugestao(),4200)}
+ const it=cartItems();if(gTick%2===1&&it.length){const c=it[Math.floor(Math.random()*it.length)];gPensar(gPensaPeca(c.p),5000)}else gPensar(gSugestao(),5500)}
 function gPensar(html,tempo){const w=$("gestor"),t=$("gThink");if(!w||!t||!html||w.classList.contains("mini")||w.classList.contains("hid"))return;
  if(!$("gBub").classList.contains("hid")&&$("gBub").matches(":hover"))return;
  $("gThinkT").innerHTML=html;t.classList.remove("hid");t.classList.remove("in");void t.offsetWidth;t.classList.add("in");clearTimeout(gPensar.t);gPensar.t=setTimeout(()=>t.classList.add("hid"),tempo||4000)}
