@@ -136,6 +136,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <radialGradient id="gFace" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e0d6"/></radialGradient>
 <radialGradient id="gRib" cx=".4" cy=".35" r=".9"><stop offset="0" stop-color="#ff8fb0"/><stop offset=".55" stop-color="#e0456f"/><stop offset="1" stop-color="#a11d45"/></radialGradient>
 <linearGradient id="gRib2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d73a64"/><stop offset="1" stop-color="#8e1a3d"/></linearGradient>
+<radialGradient id="gSkin" cx=".42" cy=".38" r=".8"><stop offset="0" stop-color="#b07548"/><stop offset="1" stop-color="#7a4528"/></radialGradient>
+<linearGradient id="gDress" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b3a74"/><stop offset="1" stop-color="#5a1c44"/></linearGradient>
+<linearGradient id="gShirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f74b8"/><stop offset="1" stop-color="#1f4577"/></linearGradient>
+<linearGradient id="gCart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d27a"/><stop offset="1" stop-color="#b8862a"/></linearGradient>
 <radialGradient id="gKnot" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#ff9ab8"/><stop offset="1" stop-color="#b3204d"/></radialGradient>
 </defs></svg>
 <style>
@@ -372,6 +376,46 @@ img[data-anim]{transition:transform .2s}
 @keyframes aCrown{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-14%) rotate(-8deg)}60%{transform:translateY(-6%) rotate(8deg);filter:brightness(1.25)}}
 @keyframes aWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
 @media (prefers-reduced-motion:reduce){img[data-anim],.sv *{animation:none!important}}
+
+/* ---------- gestor(a) de compras e efeitos do carrinho ---------- */
+.sexo{border:0;padding:0;margin:12px 0 4px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}.sexo legend{padding:0;margin-bottom:6px;font-size:15px}.sexo label{display:flex;gap:6px;align-items:center;font-size:16px}.sexo input{width:20px;height:20px;min-height:0}
+.prod{position:relative}.pbadge{position:absolute;top:10px;left:10px;z-index:2;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.pbadge.promo{background:linear-gradient(180deg,#ff6b5a,#c0392b);color:#fff}.pbadge.novo{background:linear-gradient(180deg,#f6d983,#c9962b);color:#2a1608}
+.price s.old{color:var(--mute);font-weight:400;font-size:.85em}.price .new{color:var(--red)}
+.prod.pulse{animation:pPulse 1.2s ease 2}@keyframes pPulse{0%,100%{box-shadow:0 0 0 0 rgba(201,150,43,0)}50%{box-shadow:0 0 0 8px rgba(201,150,43,.55)}}
+#gestor{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+#gestor.hid{display:none}#gestor>*{pointer-events:auto}body.hasbar #gestor{bottom:78px}
+.gbody{position:relative;width:150px;height:150px}
+.gchar{position:absolute;right:0;bottom:0;width:112px;height:140px;padding:0;border:0;background:none;box-shadow:none;min-height:0;cursor:pointer;filter:drop-shadow(0 6px 8px rgba(40,20,30,.3))}
+.gchar:not(:disabled):hover{transform:scale(1.05);box-shadow:none;border:0}
+.gsvg{width:100%;height:100%;overflow:visible}
+.gsvg .eyes{transform-box:fill-box;transform-origin:center;animation:gBlink 4.5s infinite}
+@keyframes gBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.gsvg .arm-r{transform-box:view-box;transform-origin:87px 94px}
+#gestor.ola .gsvg .arm-r{animation:gWave .45s ease-in-out 6 alternate}
+@keyframes gWave{from{transform:rotate(-14deg)}to{transform:rotate(18deg)}}
+#gestor.apanha .gsvg .arm-r{transform:rotate(28deg);transition:transform .2s}
+.gsvg .mouth{transform-box:fill-box;transform-origin:center}#gestor.apanha .gsvg .mouth,#gestor.ola .gsvg .mouth{transform:scale(1.15,1.35)}
+.gchar{animation:gIdle 3s ease-in-out infinite}@keyframes gIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.gcartw{position:absolute;left:0;bottom:2px;width:84px;height:60px;cursor:pointer}
+.gcart{width:100%;height:100%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+.gitems{position:absolute;left:18px;top:2px;width:58px;height:22px;display:flex;justify-content:center;align-items:flex-end;gap:1px}
+.gitems .gi{width:20px;height:20px;display:grid;place-items:center;margin-left:-4px}.gitems img,.gitems .gimg{width:20px;height:20px;object-fit:cover;border-radius:4px}
+.gnum{position:absolute;left:-6px;top:-8px;background:var(--red);color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid #fff}
+.gnum.hid{display:none}
+.gcartw.bump{animation:gBump .5s ease}@keyframes gBump{30%{transform:translateY(5px) scale(1.06,.94)}60%{transform:translateY(-4px)}}
+.gbub{position:relative;max-width:270px;background:#fff;color:#2a1a24;border-radius:16px;padding:12px 30px 12px 14px;font-size:14px;line-height:1.45;box-shadow:0 10px 26px rgba(40,20,30,.28),0 0 0 2px #f3d27a;margin-right:40px;animation:gIn .3s ease}
+.gbub::after{content:"";position:absolute;right:26px;bottom:-9px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+.gbub.hid{display:none}@keyframes gIn{from{opacity:0;transform:translateY(8px) scale(.95)}}
+.gx{position:absolute;top:4px;right:4px;min-height:0;width:24px;height:24px;padding:0;border:0;background:none;font-size:18px;line-height:1;color:#7a6a74;box-shadow:none}
+.glink{min-height:0;padding:2px 8px;border-radius:8px;border:1px solid #c9962b;background:#fff6dc;color:#7a4b00;font-size:13.5px;font-weight:600;margin:4px 2px 0}
+.gnav{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:#7a6a74}
+#gestor.mini .gbody{transform:scale(.62);transform-origin:bottom right}
+.gfall{position:fixed;left:0;top:0;width:44px;height:44px;z-index:70;pointer-events:none;display:grid;place-items:center;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3))}
+.gfall img,.gfall .gimg{width:44px;height:44px;object-fit:cover;border-radius:8px}.gfall .sv{width:44px;height:44px}
+.gprev{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 14px}.gprev>div{display:flex;flex-direction:column;align-items:center;gap:2px}.gfig{width:96px;height:120px}
+@media(max-width:600px){.gbody{width:118px;height:118px}.gchar{width:86px;height:108px}.gcartw{width:66px;height:48px}.gitems{left:14px;width:46px}.gbub{max-width:230px;font-size:13px;margin-right:24px}}
+@media (prefers-reduced-motion:reduce){.gchar,.gsvg .eyes,#gestor.ola .gsvg .arm-r,.gcartw.bump,.prod.pulse{animation:none}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -426,6 +470,7 @@ img[data-anim]{transition:transform .2s}
       <div><label for="cdS">Sobrenome</label><input id="cdS" autocomplete="family-name" required maxlength="40"></div></div>
       <label for="cdD">Data de nascimento</label><input id="cdD" type="date" required>
       <label for="cdT">Telefone / WhatsApp</label><input id="cdT" type="tel" autocomplete="tel" inputmode="tel" placeholder="9XX XXX XXX" required maxlength="20">
+      <fieldset class="sexo"><legend>Como prefere ser tratado(a)? <span class="req">*</span></legend><label><input type="radio" name="cdX" value="M" required> Sr.</label><label><input type="radio" name="cdX" value="F"> Sra.</label></fieldset>
       <label class="chk"><input type="checkbox" id="cdP" checked><span>Aceito receber no WhatsApp promoções, novidades e os parabéns no meu aniversário.</span></label>
       <p><button class="pri" style="width:100%">Cadastrar e entrar</button></p>
       <p class="note">Os seus dados ficam só com a Natula-ec.</p>
@@ -489,6 +534,12 @@ const EMO={vestido:["Vestido","Dress/3D/dress_3d.png"],colar:["Colar","Prayer%20
  sacos:["Sacos de compras","Shopping%20bags/3D/shopping_bags_3d.png"]};
 const emoUrl=k=>EMO_BASE+(EMO[k]||EMO.sacos)[1];
 const fotoOk=f=>typeof f==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
+/* ---------- promoções e novidades ---------- */
+const hojeISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const promoAtiva=p=>!!(p&&p.promo&&+p.promo.valor>0&&(!p.promo.ate||p.promo.ate>=hojeISO()));
+const pr=p=>{if(!promoAtiva(p))return +p.preco||0;const v=+p.promo.valor;return Math.max(0,Math.round(p.promo.tipo==="%"?p.preco*(1-v/100):p.preco-v))};
+const promoPct=p=>promoAtiva(p)&&p.preco?Math.round((1-pr(p)/p.preco)*100):0;
+const precoHTML=p=>promoAtiva(p)?`<span class="price"><s class="old">${kz(p.preco)}</s> <span class="new">${kz(pr(p))}</span></span>`:`<span class="price">${kz(p.preco)}</span>`;
 /* ícones das categorias: animação ao passar o rato (relógio com ponteiros a andar, laço a ser amarrado, etc.) */
 const EMO_ANIM={vestido:"sway",tshirt:"sway",jeans:"sway",calcoes:"sway",casaco:"sway",colar:"swing",gravata:"swing",diamante:"shine",anel:"spin",frasco:"spray",mala:"bounce",carteira:"bounce",mochila:"bounce",sacos:"bounce",salto:"step",tenis:"step",oculos:"peek",oculossol:"peek",batom:"twist",cachecol:"wave",meias:"hop",bone:"tip",coroa:"crown"};
 const SV_RELOGIO=`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="1" width="20" height="19" rx="5" fill="url(#gStrap)"/><rect x="22" y="44" width="20" height="19" rx="5" fill="url(#gStrap)"/>
@@ -543,7 +594,7 @@ const COLS={ferias:"ferias",faltas:"faltas",salarios:"salarios",clientes:"client
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
 const privOf=()=>({msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||"",sal:D.loja.sal||null});
-const pubOf=()=>({upd:+D.loja.upd||0,tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
+const pubOf=()=>({gestor:D.loja.gestor||null,upd:+D.loja.upd||0,tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function net(t,c){const n=$("net");if(n){n.textContent=t;n.style.color=c}}
 
@@ -666,19 +717,20 @@ window.addEventListener("hashchange",route);
 /* ================= BOUTIQUE (clientes) ================= */
 let cat="Todos";
 let VIEW="loja";
-function show(v,keep){if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
+function show(v,keep){setTimeout(()=>{try{gestorMontar()}catch(e){console.error(e)}},0);if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
 $("btnStart").onclick=()=>{$("splash").classList.add("hid");show(CLI?"loja":"cadastro")};
 /* ---------- cadastro do cliente ---------- */
 const normTel=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.length===9&&d[0]==="9")d="244"+d;return d};
 let CLI=null;try{CLI=JSON.parse(localStorage.getItem("natulaCliente"))}catch(e){}
 function cliFill(){if(!CLI)return;$("hello").textContent=`Olá, ${CLI.nome}! Bom ver você por aqui.`;if(!$("pyN").value)$("pyN").value=CLI.nome+" "+CLI.sobrenome;if(!$("pyT").value)$("pyT").value=CLI.tel;if(!$("mNome").value)$("mNome").value=CLI.nome+" "+CLI.sobrenome;if(!$("mTel").value)$("mTel").value=CLI.tel}
-function cadForm(){const c=CLI||{};$("cdN").value=c.nome||"";$("cdS").value=c.sobrenome||"";$("cdD").value=c.nasc||"";$("cdT").value=c.tel||"";$("cdP").checked=c.promo!==false;
+function cadForm(){const c=CLI||{};$("cdN").value=c.nome||"";$("cdS").value=c.sobrenome||"";$("cdD").value=c.nasc||"";$("cdT").value=c.tel||"";$("cdP").checked=c.promo!==false;document.querySelectorAll('[name=cdX]').forEach(r=>r.checked=r.value===c.sexo);
  $("cdD").max=new Date().toISOString().slice(0,10);$("cdD").min="1920-01-01";$("cadTxt").textContent=CLI?"Pode corrigir os seus dados e guardar.":"Antes de entrar, faça o seu cadastro. Só demora um minuto."}
 $("fCad").onsubmit=e=>{e.preventDefault();
  const c={nome:$("cdN").value.trim(),sobrenome:$("cdS").value.trim(),nasc:$("cdD").value,tel:$("cdT").value.trim(),promo:$("cdP").checked,ts:Date.now()};
  if(normTel(c.tel).length<9)return toast("Escreva um telefone válido (ex.: 923 456 789).");
  const y=+c.nasc.slice(0,4);if(!y||y<1920||c.nasc>new Date().toISOString().slice(0,10))return toast("Escolha uma data de nascimento válida.");
- const r={ts:c.ts,nome:c.nome+" "+c.sobrenome,tel:c.tel,msg:`#CADASTRO\nNome: ${c.nome}\nSobrenome: ${c.sobrenome}\nNascimento: ${c.nasc}\nPromoções: ${c.promo?"Sim":"Não"}`};
+ c.sexo=(document.querySelector('[name=cdX]:checked')||{}).value||"";
+ const r={ts:c.ts,nome:c.nome+" "+c.sobrenome,tel:c.tel,msg:`#CADASTRO\nNome: ${c.nome}\nSobrenome: ${c.sobrenome}\nNascimento: ${c.nasc}\nPromoções: ${c.promo?"Sim":"Não"}\nTratamento: ${c.sexo==="F"?"Sra.":c.sexo==="M"?"Sr.":""}`};
  const novo=!CLI;
  const ok=()=>{CLI=c;try{localStorage.setItem("natulaCliente",JSON.stringify(c))}catch(e){}$("pyN").value=$("pyT").value=$("mNome").value=$("mTel").value="";cliFill();renderNav();show("loja");toast(novo?`Bem-vindo(a), ${c.nome}!`:"Dados atualizados.")};
  if(FB.on){toast("A gravar…");FB.f.setDoc(FB.f.doc(FB.db,"mensagens",newId()),r).then(ok).catch(err=>{console.error(err);toast("Não foi possível gravar. Verifique a internet e tente de novo.")});return}
@@ -697,8 +749,8 @@ function renderShop(){
  $("chips").innerHTML=["Todos",...CATS()].map(c=>{const n=D.prods.filter(p=>c==="Todos"||p.cat===c).length;return `<button data-c="${esc(c)}" class="${c===cat?"on":""}" ${c===cat?'aria-current="true"':""}><span class="ic">${emoImg(c==="Todos"?"sacos":catInfo(c).emo)}</span><span class="tx">${c==="Todos"?"Todos os produtos":esc(c)}</span><em>${n}</em></button>`}).join("");
  const q=$("q").value.trim().toLowerCase();
  const list=D.prods.filter(p=>(cat==="Todos"||p.cat===cat)&&p.nome.toLowerCase().includes(q));
- $("grid").innerHTML=list.length?list.map(p=>`<article class="prod"><div class="pic${fotoOk(p.foto)?" hasfoto":""}" style="--c:${colOf(p.cat)||"#555"}">${fotoOk(p.foto)?`<img class="foto" src="${p.foto}" alt="${esc(p.nome)}" loading="lazy">`:pic(p.cat)}</div>
- <div class="b"><span class="cat">${esc(p.cat)}</span><b>${esc(p.nome)}</b><span class="price">${kz(p.preco)}</span>${stockTag(p)}<button class="add" data-buy="${p.id}" ${p.stock<=0?"disabled":""}>${BASKET}<span>${p.stock<=0?"Esgotado":"Adicionar ao carrinho"}</span></button></div></article>`).join("")
+ $("grid").innerHTML=list.length?list.map(p=>`<article class="prod" data-pid="${p.id}">${promoAtiva(p)?`<span class="pbadge promo">🔥 -${promoPct(p)}%</span>`:p.destaque?'<span class="pbadge novo">⭐ Novidade</span>':""}<div class="pic${fotoOk(p.foto)?" hasfoto":""}" style="--c:${colOf(p.cat)||"#555"}">${fotoOk(p.foto)?`<img class="foto" src="${p.foto}" alt="${esc(p.nome)}" loading="lazy">`:pic(p.cat)}</div>
+ <div class="b"><span class="cat">${esc(p.cat)}</span><b>${esc(p.nome)}</b>${precoHTML(p)}${stockTag(p)}<button class="add" data-buy="${p.id}" ${p.stock<=0?"disabled":""}>${BASKET}<span>${p.stock<=0?"Esgotado":"Adicionar ao carrinho"}</span></button></div></article>`).join("")
  :`<p class="note">${FB.on&&!READY.prods?"A carregar os produtos…":"Nenhum produto encontrado nesta categoria."}</p>`;
 }
 $("chips").onclick=e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;renderShop();renderNav()}};
@@ -706,23 +758,23 @@ $("q").oninput=renderShop;
 
 /* ---------- carrinho do cliente ---------- */
 let CART=[];try{CART=JSON.parse(localStorage.getItem("natulaCarrinho"))||[]}catch(e){}
-const saveCart=()=>{try{localStorage.setItem("natulaCarrinho",JSON.stringify(CART))}catch(e){}renderCart()};
+const saveCart=()=>{try{localStorage.setItem("natulaCarrinho",JSON.stringify(CART))}catch(e){}renderCart();try{if($("gestor"))gCesto()}catch(e){}};
 const cartItems=()=>CART.map(c=>({...c,p:D.prods.find(x=>x.id===c.id)})).filter(c=>c.p);
 $("grid").onclick=e=>{const b=e.target.closest("[data-buy]");if(!b)return;const p=D.prods.find(x=>x.id==b.dataset.buy);if(!p)return;
  const c=CART.find(x=>x.id===p.id);if((c?c.q:0)>=p.stock)return toast("Não há mais unidades disponíveis deste produto.");
- c?c.q++:CART.push({id:p.id,q:1});saveCart();toast(`${p.nome} foi adicionado ao carrinho.`)};
+ c?c.q++:CART.push({id:p.id,q:1});saveCart();if(!gestorCair(p,b))toast(`${p.nome} foi adicionado ao carrinho.`)};
 $("btnCart").onclick=()=>{$("splash").classList.add("hid");show("carrinho")};
 $("cartBar").onclick=()=>show("carrinho");
-function updBar(n,tot){if(n===undefined){const it=cartItems();n=it.reduce((a,c)=>a+c.q,0);tot=it.reduce((a,c)=>a+c.q*c.p.preco,0)}
+function updBar(n,tot){if(n===undefined){const it=cartItems();n=it.reduce((a,c)=>a+c.q,0);tot=it.reduce((a,c)=>a+c.q*pr(c.p),0)}
  const on=MODE===""&&VIEW!=="carrinho"&&n>0&&$("splash").classList.contains("hid");
  $("cartBar").classList.toggle("hid",!on);document.body.classList.toggle("hasbar",on);
  if(on)$("cartBar").innerHTML=`${BASKET}Ver carrinho · ${n} ${n===1?"produto":"produtos"} · <span>${kz(tot)}</span>`}
 function renderCart(){
- const it=cartItems(),n=it.reduce((a,c)=>a+c.q,0),tot=it.reduce((a,c)=>a+c.q*c.p.preco,0);
+ const it=cartItems(),n=it.reduce((a,c)=>a+c.q,0),tot=it.reduce((a,c)=>a+c.q*pr(c.p),0);
  $("cartN").textContent=n;updBar(n,tot);$("cartTot").textContent=kz(tot);$("pyGo").disabled=!n;
- $("cartList").innerHTML=`<h3>Produtos guardados</h3>`+(n?it.map(c=>`<div class="cartrow"><span><b>${esc(c.p.nome)}</b><br><span class="cat">${esc(c.p.cat)} · ${kz(c.p.preco)} cada${c.q>c.p.stock?` · <span class="red">só há ${c.p.stock}</span>`:""}</span></span>
+ $("cartList").innerHTML=`<h3>Produtos guardados</h3>`+(n?it.map(c=>`<div class="cartrow"><span><b>${esc(c.p.nome)}</b><br><span class="cat">${esc(c.p.cat)} · ${kz(pr(c.p))} cada${promoAtiva(c.p)?" 🔥 promoção":""}${c.q>c.p.stock?` · <span class="red">só há ${c.p.stock}</span>`:""}</span></span>
  <span class="qty"><button data-cm="${c.id}" aria-label="Menos um">−</button><b>${c.q}</b><button data-cp="${c.id}" aria-label="Mais um">+</button><button class="dang" data-cx="${c.id}">Excluir</button></span>
- <span class="n price">${kz(c.q*c.p.preco)}</span></div>`).join("")+`<p><button id="cartMore">Continuar a comprar</button></p>`
+ <span class="n price">${kz(c.q*pr(c.p))}</span></div>`).join("")+`<p><button id="cartMore">Continuar a comprar</button></p>`
  :`<p class="note">O seu carrinho está vazio.</p><p><button id="cartMore" class="pri">Ver produtos</button></p>`);
  $("cartMore").onclick=()=>show("loja");
 }
@@ -733,8 +785,8 @@ $("cartList").onclick=e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.cx)CART=CART.filter(x=>x!==c);saveCart()};
 $("fPay").onsubmit=e=>{e.preventDefault();const it=cartItems();if(!it.length)return toast("O carrinho está vazio.");
  const bad=it.find(c=>c.q>c.p.stock);if(bad)return toast(`Só há ${bad.p.stock} de ${bad.p.nome}. Ajuste o carrinho.`);
- const tot=it.reduce((a,c)=>a+c.q*c.p.preco,0),nome=$("pyN").value.trim(),tel=$("pyT").value.trim();
- const txt=`Olá Natula-ec! Quero fazer este pedido:\n\n${it.map(c=>`• ${c.q}× ${c.p.nome} = ${kz(c.q*c.p.preco)}`).join("\n")}\n\n*Total: ${kz(tot)}*\n\nNome: ${nome}\nTelefone: ${tel}\nEntrega: ${$("pyE").value}\nPagamento: ${$("pyP").value}${$("pyM").value.trim()?"\nMorada / observação: "+$("pyM").value.trim():""}`;
+ const tot=it.reduce((a,c)=>a+c.q*pr(c.p),0),nome=$("pyN").value.trim(),tel=$("pyT").value.trim();
+ const txt=`Olá Natula-ec! Quero fazer este pedido:\n\n${it.map(c=>`• ${c.q}× ${c.p.nome} = ${kz(c.q*pr(c.p))}${promoAtiva(c.p)?" (promoção)":""}`).join("\n")}\n\n*Total: ${kz(tot)}*\n\nNome: ${nome}\nTelefone: ${tel}\nEntrega: ${$("pyE").value}\nPagamento: ${$("pyP").value}${$("pyM").value.trim()?"\nMorada / observação: "+$("pyM").value.trim():""}`;
  const num=String(D.loja.whats||"").replace(/\D/g,"");const url=`https://wa.me/${num}?text=${encodeURIComponent(txt)}`;
  const r={ts:Date.now(),nome,tel,msg:"PEDIDO PELO SITE\n"+txt.split("\n").slice(2).join("\n")};
  if(FB.on)FB.f.setDoc(FB.f.doc(FB.db,"mensagens",newId()),r).catch(err=>console.error(err));else{D.msgs.unshift(r);save()}
@@ -817,7 +869,7 @@ function renderCaixa(){
  ${modoCat?`<p class="note" style="margin:8px 0 0">Escolha a categoria:</p><div class="ctiles" id="cxCats">${cats.map(([c,n])=>`<button class="ctile" data-cc="${esc(c)}"><span class="ni" style="--c:${esc(colOf(c))}">${emoImg(catInfo(c).emo)}</span>${esc(c)}<em>${n} produto${n>1?"s":""}</em></button>`).join("")||'<p class="note">Ainda não há produtos.</p>'}</div>`:
  `<div class="cxback"><button id="cxBack">← Categorias</button><b>${q?`Resultados para “${esc(cq.trim())}” (${list.length})`:esc(cxCat)+` (${list.length})`}</b></div>`}
  <div class="scroll${modoCat?" hid":""}"><table><thead><tr><th>Produto</th><th class="n">Preço</th><th class="n">Stock</th><th></th></tr></thead><tbody id="cxList">
- ${list.map(p=>`<tr><td><span class="pn">${thumb(p)}<span>${esc(p.nome)}<br><span class="cat">${esc(p.cat)}</span></span></span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td>
+ ${list.map(p=>`<tr><td><span class="pn">${thumb(p)}<span>${esc(p.nome)}<br><span class="cat">${esc(p.cat)}</span></span></span></td><td class="n">${promoAtiva(p)?`<s class="cat">${kz(p.preco)}</s><br><b class="red">${kz(pr(p))}</b>`:kz(p.preco)}</td><td class="n">${p.stock}</td>
  <td class="n"><button data-add="${p.id}" ${p.stock<=0?"disabled":""}>+ Adicionar</button></td></tr>`).join("")||`<tr><td colspan="4" class="note">Nenhum produto encontrado.</td></tr>`}</tbody></table></div></div>
  <div class="panel cart" id="cxCart"><h3>Venda em curso</h3>${cart.length?`<ul>${cart.map(i=>`<li><span>${esc(i.nome)}<br><span class="cat">${i.qtd} × ${kz(i.preco)}</span></span>
  <span class="qty"><button data-p="${i.id}" aria-label="Mais um">+</button><button class="dang" data-x="${i.id}">Excluir</button></span></li>`).join("")}</ul>`:'<p class="note">Adicione produtos à venda.</p>'}
@@ -851,7 +903,7 @@ function renderCaixa(){
 }
 function bindTabs(){$("cxTabs").onclick=e=>{const b=e.target.closest("button");if(b){cxTab=b.dataset.t;renderCaixa()}}}
 function addCart(p){if(!p)return;const it=cart.find(x=>x.id===p.id);if((it?it.qtd:0)>=p.stock)return toast("Sem mais stock deste produto.");
- it?it.qtd++:cart.push({id:p.id,nome:p.nome,preco:p.preco,qtd:1});renderCaixa()}
+ it?it.qtd++:cart.push({id:p.id,nome:p.nome+(promoAtiva(p)?" (promoção)":""),preco:pr(p),qtd:1});renderCaixa()}
 function excluirItem(s,i){
  motivoBox("Excluir produto da venda",`<p><b>${esc(i.nome)}</b> · ${i.qtd} na venda · ${kz(i.preco)} cada</p>`,m=>{
   const q=Math.min(i.qtd,Math.max(1,Math.floor(+$("exQ").value)||1));
@@ -909,7 +961,7 @@ function bindPonto(){$("fPt").onsubmit=e=>{e.preventDefault();auth($("ptM").valu
 
 /* ================= ADMINISTRAÇÃO ================= */
 let adm=false,admTab="caixas";
-const ADICO={caixas:"🧾",balanco:"📊",vendas:"🛍️",anul:"⛔",stock:"📦",cats:"🏷️",armazem:"🏬",rh:"👥",sal:"💰",conta:"📒",clientes:"🎂",msgs:"✉️",loja:"🏪",perfil:"👤"};
+const ADICO={gestor:"🤵",caixas:"🧾",balanco:"📊",vendas:"🛍️",anul:"⛔",stock:"📦",cats:"🏷️",armazem:"🏬",rh:"👥",sal:"💰",conta:"📒",clientes:"🎂",msgs:"✉️",loja:"🏪",perfil:"👤"};
 function renderAdmin(){
  const el=$("v-admin");
  if(FB.on){adm=FB.admin;if(!adm){
@@ -922,7 +974,7 @@ function renderAdmin(){
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários, faltas e férias",conta:"Contabilidade",clientes:"Clientes e aniversários",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
+ const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários, faltas e férias",conta:"Contabilidade",clientes:"Clientes e aniversários",gestor:"Gestor de compras",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
@@ -935,7 +987,7 @@ function renderAdmin(){
   if(filaPend()&&window._filaAv!==hj){window._filaAv=hj;setTimeout(()=>toast("⏸️ Há um envio de mensagens por terminar em Clientes e aniversários."),1500)}
   setTimeout(anivAuto,1200);msgsAvisar()}
  stockAvisar();
- ({sal:aSal,conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
+ ({gestor:aGestor,sal:aSal,conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
 function aCaixas(el){
@@ -1050,10 +1102,11 @@ function aStock(el){
  <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Produtos por grupo</h3><button id="pImp">Importar do Excel</button><button class="pri" id="pNew">+ Novo produto</button></div>
  ${CATS().map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<div class="grpbox" style="--gc:${colOf(c)}"><h3 style="color:${colOf(c)}">${esc(c)} <span class="note">(${ps.length})</span></h3>
  ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr class="${p.stock<=p.min?"lowrow":""}"><td><span class="pn">${thumb(p)}${esc(p.nome)}</span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
- <td class="n"><button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}</div>`}).join("")}
+ <td class="n"><button data-dst="${p.id}" class="${p.destaque?"on":""}" title="Destacar no gestor de compras">${p.destaque?"⭐ Destacado":"☆ Destacar"}</button> <button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}</div>`}).join("")}
  ${(()=>{const o=D.prods.filter(p=>!CATS().includes(p.cat));return o.length?`<h3 style="margin-top:18px" class="red">Sem categoria válida (${o.length})</h3><p class="note">Edite estes produtos e escolha uma categoria.</p>${tbl("stack",["Produto","Categoria antiga","#Stock",""],o.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${p.stock}</td><td class="n"><button data-e="${p.id}">Editar</button></td></tr>`),"")}`:""})()}</div>`;
  $("pNew").onclick=()=>prodForm();$("pImp").onclick=()=>impDialog();
  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.ent){armPre=b.dataset.ent;admTab="armazem";renderAdmin();return}
+  if(b.dataset.dst){const p=D.prods.find(x=>x.id==b.dataset.dst);if(p){p.destaque=!p.destaque;if(p.destaque)p.destTs=Date.now();save();renderAdmin();toast(p.destaque?"⭐ Destacado: o gestor de compras vai avisar os clientes.":"Destaque retirado.")}return}
   if(b.dataset.e)prodForm(D.prods.find(p=>p.id==b.dataset.e));
   if(b.dataset.d){const p=D.prods.find(x=>x.id==b.dataset.d);motivoBox("Apagar produto",`<p><b>${esc(p.nome)}</b> sai do catálogo e fica em Anulações e exclusões, onde pode ser reposto.</p>`,m=>{
    D.prods=D.prods.filter(x=>x!==p);D.excl.unshift({...p,exclTs:Date.now(),motivo:m});save();renderAdmin();toast("Produto apagado e registado.")})}};
@@ -1083,6 +1136,7 @@ const AJ={
   ["Restaurar a senha ou anular um colaborador",["Em <b>Recursos humanos</b>, carregue em <b>Ver perfil</b> do colaborador.","<b>Restaurar password</b>: no próximo acesso ele cria uma senha nova.","<b>Anular colaborador</b>: escreva o motivo; deixa de entrar no caixa e no ponto (o histórico fica)."]],
   ["Ficha do colaborador com o B.I. (foto ou PDF)",["<b>Recursos humanos</b> › <b>+ Cadastrar colaborador</b> (ou <b>Ver perfil</b> de um colaborador).","No quadro <b>📄 Preencher com o B.I.</b>, carregue em <b>Escolher foto ou PDF do B.I.</b> e escolha o ficheiro (pode escolher a frente e o verso juntos).","Espere uns segundos: os campos encontrados ficam a amarelo (nome, nº do B.I., datas, filiação, morada…).","Confira com o documento, corrija o que for preciso e carregue em <b>Cadastrar</b> / <b>Guardar alterações</b>.","O documento fica no <b>🗂️ Documentos no arquivo</b>. Também pode juntar contrato, certificados, atestados, etc., e abrir ou apagar."],"A leitura precisa de internet na primeira vez. Fotografe o B.I. de frente, sem reflexos e com boa luz."],
   ["Férias dos colaboradores",["Separador <b>Salários, faltas e férias</b> › <b>🏖️ Férias</b> (ou <b>Marcar férias</b> no perfil do colaborador).","Escolha o colaborador e as datas de início e fim; os dias úteis são contados sozinhos (segunda a sexta).","Se quiser, marque <b>Pagar o subsídio de férias</b> e o mês: entra sozinho no salário desse mês.","O <b>Plano de férias</b> mostra para cada um o direito (22 dias úteis), os dias marcados e o saldo. Pode imprimi-lo."],"Quem está de férias aparece com 🏖️ em Recursos humanos."],
+  ["Gestor de compras, novidades e promoções",["Separador <b>🤵 Gestor de compras</b>: escolha os nomes da gestora e do gestor e se aparecem na loja.","<b>⭐ Destacar</b> um produto novo (aqui, no Stock ou ao criar o produto): o gestor diz ao cliente “Temos novidades na categoria X, clique aqui”.","<b>🔥 Promoções</b> › <b>Abrir a lista de produtos</b>: marque os produtos, escreva quanto reduzir (% ou Kz) e, se quiser, até quando. Carregue em <b>Guardar promoções</b>.","O preço promocional aparece na loja (com o preço antigo riscado) e também é usado no Caixa."]],
   ["Faltas dos colaboradores",["Separador <b>Salários, faltas e férias</b> › <b>Registo de faltas</b>.","Escolha o colaborador, a data, os dias (pode ser 0,5) e o tipo: injustificada, justificada não remunerada ou justificada remunerada.","Carregue em <b>Registar falta</b>. As faltas que descontam entram sozinhas no salário desse mês."]],
   ["Folha de salários e recibos",["Em <b>Recursos humanos</b>, preencha na ficha de cada colaborador o salário base, os subsídios, o nº INSS e o IBAN.","Em <b>Salários, faltas e férias</b> escolha o mês. A folha global calcula faltas, INSS, IRT e o líquido de cada um.","Escreva horas extra, prémios, adiantamentos ou outros descontos do mês, se houver.","<b>Recibo</b> mostra e imprime a folha de salário individual; <b>Imprimir todos os recibos</b> imprime um por página.","<b>Imprimir folha global</b> ou <b>Excel</b> dá a lista para pagar a todos. Depois de pagar, carregue em <b>Pagar</b> ou <b>Marcar todos como pagos</b>."],"Confirme com o contabilista as regras de cálculo (no fundo do separador)."],
   ["Contabilidade (para o contabilista)",["Separador <b>Contabilidade</b>.","Escolha o período: mês, trimestre, ano ou de data a data.","Carregue em <b>⬇️ Exportar para o contabilista (Excel)</b>. O ficheiro tem várias folhas: resumo, vendas, artigos vendidos, pagamentos, anulações, caixas, movimentos de stock, inventário, salários e colaboradores.","Envie o ficheiro por email ou WhatsApp (no telemóvel use <b>Partilhar</b>).","Em <b>Dados para a contabilidade</b> escreva o NIF da empresa e confirme a taxa de IVA com o contabilista."]],
@@ -1349,6 +1403,7 @@ function prodForm(p,op={}){
  <div class="row"><div><label for="pPr">Preço (Kz)</label><input id="pPr" type="number" min="0" required value="${esc(p.preco)}"></div>
  ${n?`<div><label for="pS">Stock inicial</label><input id="pS" type="number" min="0" value="0"></div>`:ex?`<div><label for="pS">Stock</label><input id="pS" type="number" min="0" value="${esc(p.stock)}"></div>`:""}
  <div><label for="pM">Stock mínimo</label><input id="pM" type="number" min="0" value="${esc(p.min)}"></div></div>
+ <label class="chk"><input type="checkbox" id="pDest" ${n||p.destaque?"checked":""}><span>⭐ Destacar no gestor de compras (novidade): o gestor avisa os clientes na loja</span></label>
  <label>Foto do produto</label><div class="fotobox"><div id="pFv" class="fotoprev"></div>
  <div class="fotobt"><label class="btnlike" for="pF">${fotoOk(p.foto)?"Trocar foto":"Escolher foto"}</label><input id="pF" type="file" accept="image/*" class="hid">
  <button type="button" id="pFx" class="dang">Remover foto</button><span class="note">Foto quadrada e com boa luz fica melhor. É reduzida automaticamente.</span></div></div>
@@ -1359,6 +1414,7 @@ function prodForm(p,op={}){
  $("pF").onchange=async()=>{const f=$("pF").files[0];if(!f)return;try{$("pFv").innerHTML='<span class="note">A preparar a foto…</span>';foto=await reduzirFoto(f);vf()}catch(err){toast(err.message);vf()}};
  $("pFx").onclick=()=>{foto="";vf()};
  $("fP").onsubmit=e=>{e.preventDefault();const o={nome:$("pN").value.trim(),cat:$("pC").value,preco:+$("pPr").value,min:+$("pM").value,foto};
+  const dz=$("pDest").checked;o.destaque=dz;if(dz&&!p.destaque)o.destTs=Date.now();
   if(n){const s=+$("pS").value||0;D.prods.push({id:D.nextId++,...o,stock:s});if(s)D.movs.unshift({ts:Date.now(),tipo:"Entrada",prod:o.nome,qtd:s,motivo:"Stock inicial",por:"Administrador"})}
   else if(ex){const s0=+p.stock||0,s1=Math.max(0,+$("pS").value||0);Object.assign(p,o,{stock:s1});
    if(s1!==s0)D.movs.unshift({ts:Date.now(),tipo:s1>s0?"Entrada":"Saída",prod:o.nome,qtd:Math.abs(s1-s0),motivo:"Acerto ao editar produto apagado",por:"Administrador"});
@@ -1822,6 +1878,112 @@ function folhaGlobal(L,m){const t=k=>L.reduce((a,x)=>a+(+x[k]||0),0),c=salCfg();
 function imprimir(html){let a=$("printArea");if(!a){a=document.createElement("div");a.id="printArea";document.body.appendChild(a)}
  a.innerHTML=html;document.body.classList.add("printOnly");const fim=()=>{document.body.classList.remove("printOnly");a.innerHTML=""};
  if(window.NatulaAndroid&&NatulaAndroid.print){NatulaAndroid.print();setTimeout(fim,10000)}else{window.addEventListener("afterprint",fim,{once:true});setTimeout(()=>window.print(),50)}}
+/* ================= GESTOR(A) DE COMPRAS ================= */
+const gCfg=()=>({on:true,nomeF:"Natália",nomeM:"Edson",...(D.loja.gestor||{})});
+function gSVG(tipo){const f=tipo==="F";
+ return `<svg class="gsvg" viewBox="0 0 120 150" aria-hidden="true">
+ ${f?'<circle cx="60" cy="44" r="31" fill="#1f130f"/><circle cx="60" cy="13" r="13" fill="#1f130f"/><circle cx="60" cy="13" r="5" fill="#c9962b"/>':""}
+ <rect x="53" y="64" width="14" height="16" rx="6" fill="#7a4528"/>
+ <path d="M28 150 C28 106 40 82 60 80 C80 82 92 106 92 150 Z" fill="url(#${f?"gDress":"gShirt"})"/>
+ ${f?'<path d="M52 80 L60 96 L68 80" fill="none" stroke="#f3d27a" stroke-width="2.5"/>':'<path d="M51 80 L60 92 L69 80 Z" fill="#fff"/><path d="M58 86 L62 86 L64 112 L60 118 L56 112 Z" fill="#c9962b"/>'}
+ <g class="arm-l"><path d="M33 94 C24 108 24 120 32 130" stroke="url(#${f?"gDress":"gShirt"})" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="33" cy="131" r="5.5" fill="#7a4528"/></g>
+ <ellipse cx="60" cy="45" rx="20" ry="23" fill="url(#gSkin)"/>
+ ${f?'<path d="M39 42 C40 22 80 20 81 42 C74 30 48 28 39 42Z" fill="#1f130f"/><circle cx="40" cy="54" r="2.6" fill="#f3d27a"/><circle cx="80" cy="54" r="2.6" fill="#f3d27a"/>':'<path d="M40 38 C40 18 80 18 80 38 C74 28 48 26 40 38Z" fill="#1a1110"/><path d="M44 56 C48 68 72 68 76 56 C72 64 48 64 44 56Z" fill="#1a1110" opacity=".55"/>'}
+ <g class="eyes"><ellipse cx="52" cy="45" rx="2.4" ry="3.1" fill="#1b1012"/><ellipse cx="68" cy="45" rx="2.4" ry="3.1" fill="#1b1012"/><circle cx="52.8" cy="44" r=".8" fill="#fff"/><circle cx="68.8" cy="44" r=".8" fill="#fff"/></g>
+ <path d="M47 39 Q52 36 56 39 M64 39 Q68 36 73 39" stroke="#1b1012" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+ <circle cx="46" cy="53" r="3.6" fill="#e05a7a" opacity=".3"/><circle cx="74" cy="53" r="3.6" fill="#e05a7a" opacity=".3"/>
+ <path class="mouth" d="M51 55 Q60 65 69 55 Q60 60 51 55Z" fill="${f?"#b23a55":"#6b2430"}"/>
+ <g class="arm-r"><path d="M87 94 C97 82 101 68 99 58" stroke="url(#${f?"gDress":"gShirt"})" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="99" cy="53" r="6.5" fill="#7a4528"/><path d="M95 48 L94 42 M99 47 L99 40 M103 48 L105 42" stroke="#7a4528" stroke-width="3" stroke-linecap="round"/></g>
+ </svg>`}
+const CART_SVG=`<svg class="gcart" viewBox="0 0 90 64" aria-hidden="true"><path d="M2 6 L14 6 L22 40 L74 40" fill="none" stroke="#5a4652" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M16 14 L86 14 L78 38 L22 38 Z" fill="url(#gCart)" stroke="#8a6416" stroke-width="2"/><path d="M30 16 L33 36 M44 16 L45 36 M58 16 L57 36 M72 16 L69 36" stroke="#8a6416" stroke-width="1.5" opacity=".6"/>
+ <circle cx="30" cy="52" r="7" fill="#3b2a33"/><circle cx="30" cy="52" r="2.5" fill="#bbb"/><circle cx="68" cy="52" r="7" fill="#3b2a33"/><circle cx="68" cy="52" r="2.5" fill="#bbb"/></svg>`;
+function aGestor(el){
+ const g=gCfg(),novos=D.prods.slice().sort((a,b)=>(b.destaque?1:0)-(a.destaque?1:0)||b.id-a.id),promos=D.prods.filter(promoAtiva);
+ el.innerHTML=`<div class="panel"><h3>🤵 Gestor de compras da loja online</h3>
+ <p class="note" style="margin-top:0">Na loja dos clientes aparece um(a) gestor(a) de compras animado(a), que cumprimenta o cliente pelo nome, apanha os produtos que ele põe no carrinho e avisa das novidades e promoções. Clientes homens são atendidos pela gestora; clientes mulheres pelo gestor.</p>
+ <div class="gprev"><div><div class="gfig">${gSVG("F")}</div><b>${esc(g.nomeF)}</b><span class="note">gestora (para clientes homens)</span></div><div><div class="gfig">${gSVG("M")}</div><b>${esc(g.nomeM)}</b><span class="note">gestor (para clientes mulheres)</span></div></div>
+ <form id="fGs" class="row" style="align-items:flex-end"><label class="chk" style="margin:0 0 10px"><input type="checkbox" id="gsOn" ${g.on?"checked":""}><span>Mostrar o gestor na loja</span></label>
+ <div><label for="gsF">Nome da gestora</label><input id="gsF" value="${esc(g.nomeF)}" maxlength="20"></div><div><label for="gsM">Nome do gestor</label><input id="gsM" value="${esc(g.nomeM)}" maxlength="20"></div><button class="pri">Guardar</button></form></div>
+ <div class="panel"><h3>⭐ Novidades (destacar no gestor)</h3><p class="note">Os produtos destacados aparecem com a etiqueta “Novidade” e o gestor diz ao cliente: “Temos novidades na categoria X, clique aqui”, levando-o até ao produto.</p>
+ ${tbl("stack",["Produto","Categoria","#Preço","#Stock",""],novos.map(p=>`<tr><td><span class="pn">${thumb(p)}<span>${esc(p.nome)}${p.destaque?' <span class="tag low">⭐ destacado</span>':""}</span></span></td><td>${esc(p.cat)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td>
+  <td class="n"><button data-gd="${p.id}" class="${p.destaque?"":"pri"}">${p.destaque?"Tirar destaque":"⭐ Destacar"}</button></td></tr>`),"Ainda não há produtos.")}</div>
+ <div class="panel"><div class="who"><h3 style="margin:0">🔥 Promoções</h3><button class="pri" id="gpOpen">${gOpen?"Fechar a lista":"Abrir a lista de produtos"}</button></div>
+ ${promos.length?`<p style="margin:10px 0 4px"><b>${promos.length} produto(s) em promoção:</b></p>${tbl("stack",["Produto","#Preço normal","#Desconto","#Preço promocional","Até",""],promos.map(p=>`<tr><td>${esc(p.nome)}</td><td class="n">${kz(p.preco)}</td><td class="n">${p.promo.tipo==="%"?p.promo.valor+"%":kz(p.promo.valor)}</td><td class="n"><b class="red">${kz(pr(p))}</b></td><td>${p.promo.ate?dia(+new Date(p.promo.ate+"T12:00")):"sem fim"}</td><td class="n"><button class="dang" data-gpx="${p.id}">Terminar</button></td></tr>`),"")}`:'<p class="note">Não há produtos em promoção.</p>'}
+ ${gOpen?`<form id="fGp"><p class="note">Marque os produtos em promoção e escreva quanto reduzir (em % ou em Kz). O novo preço aparece logo. Vale na loja online e no Caixa.</p>
+ <div class="row" style="margin-bottom:8px"><div><label for="gpAte">Promoção válida até (opcional)</label><input id="gpAte" type="date" min="${hojeISO()}"></div></div>
+ ${tbl("stack",["","Produto","#Preço normal","Reduzir","#Novo preço"],D.prods.map(p=>`<tr><td><input type="checkbox" data-gc="${p.id}" ${promoAtiva(p)?"checked":""} aria-label="Pôr ${esc(p.nome)} em promoção" style="width:22px;height:22px;min-height:0"></td><td>${esc(p.nome)}<br><span class="cat">${esc(p.cat)}</span></td><td class="n">${kz(p.preco)}</td>
+  <td><span class="row" style="flex-wrap:nowrap;gap:6px"><input type="number" min="0" step="1" data-gv="${p.id}" value="${p.promo&&promoAtiva(p)?p.promo.valor:""}" style="width:90px;min-height:36px" aria-label="Valor a reduzir"><select data-gt="${p.id}" style="width:auto;min-height:36px" aria-label="Tipo de redução"><option value="%" ${!p.promo||p.promo.tipo==="%"?"selected":""}>%</option><option value="kz" ${p.promo&&p.promo.tipo==="kz"?"selected":""}>Kz</option></select></span></td>
+  <td class="n"><b data-gn="${p.id}">—</b></td></tr>`),"")}
+ <p class="row"><button type="button" id="gpCancel">Cancelar</button><button class="pri">Guardar promoções</button></p></form>`:""}</div>`;
+ $("fGs").onsubmit=e=>{e.preventDefault();D.loja.gestor={on:$("gsOn").checked,nomeF:$("gsF").value.trim()||"Natália",nomeM:$("gsM").value.trim()||"Edson"};save();renderAdmin();toast("Gestor de compras guardado.")};
+ $("gpOpen").onclick=()=>{gOpen=!gOpen;renderAdmin()};
+ el.onclick=e=>{const b=e.target.closest("[data-gd],[data-gpx]");if(!b)return;const p=D.prods.find(x=>x.id==(b.dataset.gd||b.dataset.gpx));if(!p)return;
+  if(b.dataset.gd){p.destaque=!p.destaque;if(p.destaque)p.destTs=Date.now();save();renderAdmin();toast(p.destaque?"⭐ Destacado no gestor.":"Destaque retirado.")}
+  if(b.dataset.gpx)confirmBox(`Terminar a promoção de ${p.nome}?`,()=>{delete p.promo;save();renderAdmin();toast("Promoção terminada.")})};
+ if(gOpen){const calc=id=>{const p=D.prods.find(x=>x.id==id),on=el.querySelector(`[data-gc="${id}"]`).checked,v=+el.querySelector(`[data-gv="${id}"]`).value||0,t=el.querySelector(`[data-gt="${id}"]`).value;
+   const nv=Math.max(0,Math.round(t==="%"?p.preco*(1-v/100):p.preco-v));el.querySelector(`[data-gn="${id}"]`).textContent=on&&v>0?kz(nv):"—";return {on,v,t,nv,p}};
+  D.prods.forEach(p=>calc(p.id));
+  $("fGp").oninput=e=>{const id=e.target.dataset.gv||e.target.dataset.gt||e.target.dataset.gc;if(id){if(e.target.dataset.gv&&+e.target.value>0)el.querySelector(`[data-gc="${id}"]`).checked=true;calc(id)}};
+  $("fGp").onchange=$("fGp").oninput;
+  $("gpCancel").onclick=()=>{gOpen=false;renderAdmin()};
+  $("fGp").onsubmit=e=>{e.preventDefault();const ate=$("gpAte").value;let n=0,erro="";
+   D.prods.forEach(p=>{const r=calc(p.id);if(r.on&&r.v>0){if(r.t==="%"&&r.v>=100||r.t==="kz"&&r.v>=p.preco){erro=p.nome;return}p.promo={tipo:r.t,valor:r.v,ate:ate||(p.promo&&p.promo.ate)||"",desde:Date.now()};n++}else delete p.promo});
+   if(erro)return toast(`A redução de ${erro} é maior do que o preço.`);gOpen=false;save();renderAdmin();toast(n?`🔥 ${n} produto(s) em promoção. O gestor vai avisar os clientes.`:"Sem promoções.")}}
+}
+let gOpen=false;
+/* ----- gestor na loja dos clientes ----- */
+let GST={msgs:[],i:0,falou:false,mini:false};
+const gTrat=()=>CLI&&CLI.sexo==="F"?"Sra.":CLI&&CLI.sexo==="M"?"Sr.":"";
+const gTipo=()=>CLI&&CLI.sexo==="F"?"M":"F";
+function gNome(){const g=gCfg();return gTipo()==="F"?g.nomeF:g.nomeM}
+function gestorMontar(){
+ let w=$("gestor");const g=gCfg(),on=MODE===""&&g.on&&CLI&&$("splash").classList.contains("hid")&&VIEW!=="cadastro";
+ if(!on){if(w)w.classList.add("hid");return}
+ if(!w){w=document.createElement("div");w.id="gestor";w.innerHTML=`<div class="gbub hid" id="gBub" role="status"><button class="gx" id="gX" aria-label="Fechar a mensagem">×</button><div id="gTxt"></div></div><div class="gbody"><button class="gchar" id="gChar" aria-label="Gestor(a) de compras"></button><div class="gcartw" id="gCartW">${CART_SVG}<div class="gitems" id="gItems"></div><span class="gnum" id="gNum"></span></div></div>`;document.body.appendChild(w);
+  $("gX").onclick=e=>{e.stopPropagation();$("gBub").classList.add("hid");w.classList.add("mini");GST.mini=true};
+  $("gChar").onclick=()=>{w.classList.remove("mini");GST.mini=false;gMensagens(true)};
+  $("gCartW").onclick=()=>show("carrinho");
+  $("gTxt").onclick=e=>{const a=e.target.closest("[data-gv],[data-gnext],[data-gsx]");if(!a)return;
+   if(a.dataset.gsx){CLI.sexo=a.dataset.gsx;try{localStorage.setItem("natulaCliente",JSON.stringify(CLI))}catch(e){}$("gChar").dataset.t="";gestorMontar();GST.falou=false;gOla();return}
+   if(a.dataset.gnext){GST.i++;gMostrar();return}
+   const p=D.prods.find(x=>x.id==a.dataset.gv);if(p)gIrPara(p)}}
+ w.classList.remove("hid");
+ const t=gTipo();if($("gChar").dataset.t!==t){$("gChar").innerHTML=gSVG(t);$("gChar").dataset.t=t;$("gChar").setAttribute("aria-label",(t==="F"?"Gestora":"Gestor")+" de compras "+gNome())}
+ gCesto();if(!GST.falou){GST.falou=true;setTimeout(gOla,700)}}
+function gCesto(){const it=cartItems(),n=it.reduce((a,c)=>a+c.q,0);$("gNum").textContent=n||"";$("gNum").classList.toggle("hid",!n);
+ $("gItems").innerHTML=it.slice(-4).map(c=>`<span class="gi">${fotoOk(c.p.foto)?`<img src="${c.p.foto}" alt="">`:emoImg(catInfo(c.p.cat).emo,"gimg")}</span>`).join("")}
+function gDizer(html,tempo){const b=$("gBub");if(!b)return;$("gTxt").innerHTML=html;b.classList.remove("hid");$("gestor").classList.remove("mini");clearTimeout(GST.t);if(tempo)GST.t=setTimeout(()=>gMensagens(false),tempo)}
+function gOla(){const w=$("gestor");if(!w)return;
+ if(!CLI.sexo){gDizer(`Olá, <b>${esc(CLI.nome)}</b>! 👋 Para o(a) atender melhor: prefere ser tratado como <button class="glink" data-gsx="M">Sr.</button> ou <button class="glink" data-gsx="F">Sra.</button>?`);return}
+ w.classList.add("ola");setTimeout(()=>w.classList.remove("ola"),3200);
+ const f=gTipo()==="F";gDizer(`Olá, <b>${gTrat()} ${esc(CLI.nome)}</b>! 👋<br>Sou ${f?"a":"o"} <b>${esc(gNome())}</b>, ${f?"a sua gestora":"o seu gestor"} de compras. Vou acompanhá-l${CLI.sexo==="F"?"a":"o"} e apanhar tudo o que puser no carrinho!`,6500)}
+function gMensagens(forcar){
+ const lista=[],trat=`${gTrat()} ${esc(CLI.nome)}`;
+ const dest=D.prods.filter(p=>p.destaque&&p.stock>0).sort((a,b)=>(b.destTs||0)-(a.destTs||0)),cats=[...new Set(dest.map(p=>p.cat))];
+ cats.forEach(c=>{const p=dest.find(x=>x.cat===c);lista.push(`${trat}, temos <b>novidades</b> na categoria <b>${esc(c)}</b>! ⭐ <button class="glink" data-gv="${p.id}">Clique aqui para ver ›</button>`)});
+ D.prods.filter(p=>promoAtiva(p)&&p.stock>0).forEach(p=>lista.push(`🔥 <b>Promoção!</b> ${esc(p.nome)} com <b>${promoPct(p)}% de desconto</b>: agora <b>${kz(pr(p))}</b> <s>${kz(p.preco)}</s>. <button class="glink" data-gv="${p.id}">Ver o produto ›</button>`));
+ GST.msgs=lista;GST.i=0;
+ if(!lista.length){if(forcar)gDizer(`${trat}, estou aqui para ajudar. 😊 Escolha uma categoria à esquerda e toque em <b>Adicionar ao carrinho</b>: eu apanho os produtos!`,6000);else{$("gBub").classList.add("hid")}return}
+ let vistos=[];try{vistos=JSON.parse(sessionStorage.getItem("natulaGVisto")||"[]")}catch(e){}
+ if(!forcar&&vistos.length>=lista.length){$("gBub").classList.add("hid");return}
+ try{sessionStorage.setItem("natulaGVisto",JSON.stringify(lista.map((x,i)=>i)))}catch(e){}
+ gMostrar()}
+function gMostrar(){const l=GST.msgs;if(!l.length)return;const i=GST.i%l.length;gDizer(l[i]+(l.length>1?`<div class="gnav"><span>${i+1} de ${l.length}</span><button class="glink" data-gnext="1">Seguinte ›</button></div>`:""))}
+function gIrPara(p){cat=p.cat;$("q").value="";renderShop();renderNav();show("loja");
+ setTimeout(()=>{const a=document.querySelector(`#grid [data-pid="${p.id}"]`);if(!a)return;a.scrollIntoView({behavior:"smooth",block:"center"});a.classList.remove("pulse");void a.offsetWidth;a.classList.add("pulse")},120)}
+function gestorCair(p,btn){const w=$("gestor");if(!w||w.classList.contains("hid"))return false;
+ w.classList.remove("mini");const alvo=$("gCartW").getBoundingClientRect(),ox=btn?btn.getBoundingClientRect():null;
+ const el=document.createElement("div");el.className="gfall";el.innerHTML=fotoOk(p.foto)?`<img src="${p.foto}" alt="">`:emoImg(catInfo(p.cat).emo,"gimg");document.body.appendChild(el);
+ const x=alvo.left+alvo.width*.55-22,y=alvo.top+alvo.height*.18-22,x0=ox?ox.left+ox.width/2-22:x;
+ const reduz=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const an=el.animate([{transform:`translate(${x0}px,-70px) rotate(-40deg) scale(.9)`,opacity:1},{transform:`translate(${(x0+x)/2}px,${y*.45}px) rotate(160deg) scale(1.1)`,offset:.55},{transform:`translate(${x}px,${y}px) rotate(360deg) scale(.7)`,opacity:1}],{duration:reduz?1:1000,easing:"cubic-bezier(.45,.05,.8,.6)"});
+ w.classList.add("apanha");
+ an.onfinish=()=>{el.remove();gCesto();const c=$("gCartW");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");setTimeout(()=>w.classList.remove("apanha"),500);
+  const n=cartItems().reduce((a,c)=>a+c.q,0),fr=["Apanhei! 🙌","Boa escolha! 😍","Já está no carrinho! 🛒","Excelente gosto! ✨"];
+  gDizer(`${fr[Math.floor(Math.random()*fr.length)]} <b>${esc(p.nome)}</b> está no carrinho.<br>Tem <b>${n}</b> artigo${n>1?"s":""}: <button class="glink" id="gVer">ver o carrinho ›</button>`,4500);
+  const v=$("gVer");if(v)v.onclick=()=>show("carrinho")};
+ return true}
 /* ================= CONTABILIDADE ================= */
 let cP="mes",cMes="",cAno=new Date().getFullYear(),cTri=Math.floor(new Date().getMonth()/3)+1,cDe="",cAte="";
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
@@ -1918,7 +2080,7 @@ function procCad(){
  for(const m of [...D.msgs].reverse()){const t=String(m.msg||"");
   if(t.startsWith("#CADASTRO")){const g=k=>((t.match(new RegExp(k+": *(.*)"))||[])[1]||"").trim();
    const tel=normTel(m.tel);let c=D.clientes.find(x=>x.tel===tel);
-   const dados={nome:g("Nome")||String(m.nome||"").split(" ")[0],sobrenome:g("Sobrenome"),nasc:g("Nascimento"),tel,promo:g("Promoções")!=="Não"};
+   const dados={nome:g("Nome")||String(m.nome||"").split(" ")[0],sobrenome:g("Sobrenome"),nasc:g("Nascimento"),tel,promo:g("Promoções")!=="Não",sexo:g("Tratamento")==="Sra."?"F":g("Tratamento")==="Sr."?"M":""};
    if(c)Object.assign(c,dados);else{c={id:newId(),...dados,criado:m.ts||Date.now(),origem:"Site",pedidos:[]};D.clientes.push(c)}
    D.msgs.splice(D.msgs.indexOf(m),1);ch=true;continue}
   if(t.startsWith("PEDIDO PELO SITE")){const c=D.clientes.find(x=>x.tel&&x.tel===normTel(m.tel));if(!c)continue;c.pedidos=c.pedidos||[];
