@@ -278,6 +278,21 @@ h2{font-size:clamp(22px,3.2vw,30px)}h3{font-size:18px}
 @media(max-width:760px){.adwrap,#v-caixa:has(> #cxTabs),#v-loja:not(.hid){grid-template-columns:68px minmax(0,1fr)!important;column-gap:8px}
  .adside button{font-size:10px;min-height:0;padding:5px 2px}}
 .tamrow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:12px 0}.tamrow input[type=range]{width:100%;grid-column:1/3;min-height:32px;accent-color:var(--gold)}
+
+/* linhas e contornos mais visíveis */
+:root{--line2:light-dark(#c9b196,#6a4d62)}
+.panel{border:1.5px solid var(--line2)}
+.panel table,.grpbox table{border:1.5px solid var(--line2);border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden}
+th{background:light-dark(#f3ebe0,#2e1f2b);color:light-dark(#5a4652,#d8c6d0);font-weight:600;border-bottom:2px solid var(--line2)!important}
+td{border-bottom:1px solid var(--line2)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even) td{background:light-dark(#fcf8f3,#241821)}
+tbody tr:hover td{background:light-dark(#fff4dc,#3a2c12)}
+.lowrow td,.lowrow:nth-child(even) td{background:light-dark(#fff1f0,#3a1d1d)}
+.grpbox{border:1.5px solid var(--line2);border-left:6px solid var(--gc,var(--gold));border-radius:12px;padding:10px 12px 12px;margin-top:16px;background:light-dark(#fffdfa,#1f141c)}
+.grpbox h3{margin:2px 0 10px}
+@media(max-width:600px){.panel table.stack,.grpbox table.stack{border:0;overflow:visible;border-radius:0}.stack td{white-space:normal}.stack td button{margin:2px 0}.grpbox{padding:8px}.stack tr{border-bottom:1.5px solid var(--line2)}.stack tbody tr:nth-child(even) td{background:transparent}.stack tbody tr:nth-child(even){background:light-dark(#fcf8f3,#241821)}}
+@media print{tbody tr:nth-child(even) td,th{background:#fff!important}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -937,9 +952,9 @@ function aStock(el){
  ${low.length?`<div class="aniv" id="lowAl"><b>⚠️ ${low.length} produto${low.length>1?"s":""} no stock mínimo ou abaixo</b> <span class="note">(o mínimo é o número programado em cada produto)</span>
  <div class="doclist">${low.slice().sort((a,b)=>a.stock-b.stock).map(p=>`<div class="doci"><span class="t"><b>${esc(p.nome)}</b><span>${esc(p.cat)} · ${p.stock<=0?'<b class="red">esgotado</b>':`restam <b>${p.stock}</b>`} · mínimo ${p.min}</span></span><button data-ent="${p.id}">Registar entrada</button></div>`).join("")}</div></div>`:""}
  <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Produtos por grupo</h3><button id="pImp">Importar do Excel</button><button class="pri" id="pNew">+ Novo produto</button></div>
- ${CATS().map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<h3 style="margin-top:18px;color:${colOf(c)}">${esc(c)} <span class="note">(${ps.length})</span></h3>
+ ${CATS().map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<div class="grpbox" style="--gc:${colOf(c)}"><h3 style="color:${colOf(c)}">${esc(c)} <span class="note">(${ps.length})</span></h3>
  ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr class="${p.stock<=p.min?"lowrow":""}"><td><span class="pn">${thumb(p)}${esc(p.nome)}</span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
- <td class="n"><button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}`}).join("")}
+ <td class="n"><button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}</div>`}).join("")}
  ${(()=>{const o=D.prods.filter(p=>!CATS().includes(p.cat));return o.length?`<h3 style="margin-top:18px" class="red">Sem categoria válida (${o.length})</h3><p class="note">Edite estes produtos e escolha uma categoria.</p>${tbl("stack",["Produto","Categoria antiga","#Stock",""],o.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${p.stock}</td><td class="n"><button data-e="${p.id}">Editar</button></td></tr>`),"")}`:""})()}</div>`;
  $("pNew").onclick=()=>prodForm();$("pImp").onclick=()=>impDialog();
  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.ent){armPre=b.dataset.ent;admTab="armazem";renderAdmin();return}
