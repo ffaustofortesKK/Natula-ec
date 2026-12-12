@@ -302,6 +302,22 @@ tbody tr:hover td{background:light-dark(#fff4dc,#3a2c12)}
 .grpbox h3{margin:2px 0 10px}
 @media(max-width:600px){.panel table.stack,.grpbox table.stack{border:0;overflow:visible;border-radius:0}.stack td{white-space:normal}.stack td button{margin:2px 0}.grpbox{padding:8px}.stack tr{border-bottom:1.5px solid var(--line2)}.stack tbody tr:nth-child(even) td{background:transparent}.stack tbody tr:nth-child(even){background:light-dark(#fcf8f3,#241821)}}
 @media print{tbody tr:nth-child(even) td,th{background:#fff!important}}
+
+/* realce forte ao passar o rato pelos quadros de informação (lado direito) */
+.panel,.grpbox,.doci,.ctile,.aniv{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background-color .18s}
+.admain .panel:hover,#v-caixa .panel:hover,.grpbox:hover{border-color:var(--gold);transform:translateY(-2px);
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 40%,transparent),0 4px 0 light-dark(#e0c98f,#5a4520),0 16px 30px light-dark(rgba(59,22,49,.16),rgba(0,0,0,.5))}
+.grpbox:hover{background:light-dark(#fffaf0,#251a14)}
+.kpi:hover{transform:translateY(-5px) scale(1.05);filter:brightness(1.1) saturate(1.1);
+ box-shadow:0 0 0 3px var(--gold2),inset 0 1px 0 rgba(255,255,255,.3),0 9px 0 var(--k3),0 20px 30px rgba(0,0,0,.3);z-index:1}
+.doci:hover,.ctile:hover{border-color:var(--gold);background:light-dark(#fff6df,#2f2414);transform:translateY(-2px);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent),0 8px 16px rgba(0,0,0,.12)}
+.op .st div{transition:transform .15s ease,filter .15s}.op .st div:hover{transform:translateY(-3px) scale(1.06);filter:brightness(1.12)}
+tbody tr{transition:background-color .12s}
+tbody tr:hover td{background:light-dark(#ffe9b0,#4a3816)!important;color:inherit}
+tbody tr:hover td:first-child{box-shadow:inset 5px 0 0 var(--gold)}
+.prod:hover{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 40%,transparent),0 6px 0 light-dark(#e0c98f,#5a4520),0 18px 32px light-dark(rgba(59,22,49,.18),rgba(0,0,0,.5))}
+@media (hover:none){.admain .panel:hover,#v-caixa .panel:hover,.grpbox:hover,.kpi:hover,.doci:hover,.ctile:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.panel,.grpbox,.kpi,.doci,.ctile,.op .st div{transition:none}.admain .panel:hover,#v-caixa .panel:hover,.grpbox:hover,.kpi:hover,.doci:hover,.ctile:hover,.op .st div:hover{transform:none}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
