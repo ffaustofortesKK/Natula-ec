@@ -486,6 +486,21 @@ img[data-anim]{transition:transform .2s}
  .adside button:not(:disabled):hover,.adside button.on{transform:none}
  .prod .add{font-size:13.5px;gap:6px}.prod .b{padding:9px 10px 10px}
 }
+
+/* gestor do lado esquerdo */
+#gestor{right:auto;left:14px;align-items:flex-start}
+.gchar{right:auto;left:0}.gsvg{transform:scaleX(-1)}
+.gcartw{left:auto;right:0}.gcart{transform:none!important}
+.gnum{left:auto;right:-5px}
+.gbub{margin-right:0;margin-left:26px;padding:12px 30px 12px 14px}.gbub::after{right:auto;left:22px}
+.gcur{right:auto!important;left:calc(100% - 34px)}
+.gcur::after{right:auto;left:-8px;border-left-color:transparent;border-right-color:#f3d27a;border-left:0;border-right-width:7px;border-right-style:solid}
+#gestor.mini .gcur{left:calc(100% - 50px)}
+.gthink{right:auto;left:66px}.gthink::before{inset:-6px auto auto -4px}
+.gthink .d1{right:auto;left:-12px}.gthink .d2{right:auto;left:-24px}
+#gestor.mini .gbody{transform-origin:bottom left}
+@media(max-width:600px){.gcur{left:calc(100% - 20px)}.gthink{left:50px}.gbub{margin-left:12px}}
+@keyframes thIn{from{opacity:0;transform:scale(.6) translate(-30px,10px)}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
