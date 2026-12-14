@@ -266,6 +266,7 @@ button:not(:disabled):active{transform:translateY(1px) scale(.99);box-shadow:0 1
 .row .wa.sm{flex:none;width:auto;display:inline-flex}
 .lowrow td{background:light-dark(#fff1f0,#3a1d1d)}.lowrow td:first-child{box-shadow:inset 4px 0 0 var(--red)}
 .msgn{background:light-dark(#fff1f0,#3a1d1d);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px!important}
+.pedest{padding:8px 10px;border-radius:10px;background:light-dark(#f6f1ea,#2a1f27);font-size:14px}.pedest.ok{background:light-dark(#e6f5ec,#1f3a28);color:var(--ok)}.pedest.no{background:light-dark(#fff1f0,#3a1d1d);color:var(--red)}
 .red{color:var(--red)}.grn{color:var(--ok)}
 
 /* tamanhos mais compactos + ajuste do utilizador (--is: ícones e imagens) */
@@ -874,11 +875,18 @@ $("fPay").onsubmit=e=>{e.preventDefault();const it=cartItems();if(!it.length)ret
  const txt=`Olá Natula-ec! Quero fazer este pedido:\n\n${it.map(c=>`• ${c.q}× ${c.p.nome} = ${kz(c.q*pr(c.p))}${promoAtiva(c.p)?" (promoção)":""}`).join("\n")}\n\n*Total: ${kz(tot)}*\n\nNome: ${nome}\nTelefone: ${tel}\nEntrega: ${$("pyE").value}\nPagamento: ${$("pyP").value}${$("pyM").value.trim()?"\nMorada / observação: "+$("pyM").value.trim():""}`;
  const num=String(D.loja.whats||"").replace(/\D/g,"");const url=`https://wa.me/${num}?text=${encodeURIComponent(txt)}`;
  const r={ts:Date.now(),nome,tel,msg:"PEDIDO PELO SITE\n"+txt.split("\n").slice(2).join("\n")};
- if(FB.on)FB.f.setDoc(FB.f.doc(FB.db,"mensagens",newId()),r).catch(err=>console.error(err));else{D.msgs.unshift(r);save()}
- modal(`<h3>Pedido pronto</h3><p>${it.length} produto(s) · <b>${kz(tot)}</b></p><p>Toque no botão para abrir o WhatsApp com o pedido já escrito e carregue em enviar.</p>
+ modal(`<h3>Pedido pronto</h3><p>${it.length} produto(s) · <b>${kz(tot)}</b></p><p class="pedest" id="pedEst">A registar o pedido na loja…</p><p>Para a loja receber também no WhatsApp: toque no botão verde e, no WhatsApp, carregue em <b>Enviar</b> ➤.</p>
  <p><a class="wa" id="waGo" href="${esc(url)}" target="_blank" rel="noopener">Abrir WhatsApp e enviar pedido</a></p>
  <p class="note">Número da loja: +${esc(num)}</p><p class="row"><button data-close>Voltar</button><button id="pyClear">Pedido enviado, limpar carrinho</button></p>`);
- $("pyClear").onclick=()=>{CART=[];saveCart();closeModal();show("loja");toast("Obrigado pelo seu pedido!")}};
+ $("pyClear").onclick=()=>{CART=[];saveCart();closeModal();show("loja");toast("Obrigado pelo seu pedido!")};
+ const est=(h,cl)=>{const e=$("pedEst");if(e){e.innerHTML=h;e.className="pedest "+(cl||"")}};
+ if(FB.on){Promise.race([FB.f.setDoc(FB.f.doc(FB.db,"mensagens",newId()),r),new Promise((_,ko)=>setTimeout(()=>ko(new Error("sem-resposta")),15000))])
+  .then(()=>est("✅ O seu pedido já chegou à loja (Administração › Mensagens).","ok"))
+  .catch(err=>{console.error(err);est(err.message==="sem-resposta"?"⏳ A internet está lenta: o pedido fica guardado e chega à loja assim que houver ligação. Envie também pelo WhatsApp.":"⚠️ Não foi possível registar o pedido na loja ("+esc(err.code||err.message||"erro")+"). Envie pelo WhatsApp, por favor.","no")})}
+ else{D.msgs.unshift(r);save();est("✅ Pedido registado (modo local, só neste aparelho).","ok")}};
+/* nas apps Android, os links do WhatsApp (e outros externos) abrem fora da app */
+document.addEventListener("click",e=>{const a=e.target.closest('a[target="_blank"]');if(!a||!window.NatulaAndroid)return;const h=a.getAttribute("href")||"";if(!/^https?:/i.test(h))return;
+ e.preventDefault();try{if(NatulaAndroid.abrir){NatulaAndroid.abrir(h);return}}catch(x){}location.href=h},true);
 
 function renderContact(){$("cTel").textContent=D.loja.tel;$("cMail").textContent=D.loja.mail;$("cMor").textContent=D.loja.morada}
 $("fContacto").onsubmit=e=>{e.preventDefault();const fm=e.target,r={ts:Date.now(),nome:$("mNome").value.trim(),tel:$("mTel").value.trim(),msg:$("mMsg").value.trim()};
