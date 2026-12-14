@@ -461,6 +461,31 @@ img[data-anim]{transition:transform .2s}
 .gcur.hid{display:none}
 #gestor.mini .gcur{top:auto;bottom:64px;left:auto;right:calc(100% - 50px)}
 @media(max-width:600px){.gcur{bottom:88px;left:auto;top:auto;right:calc(100% - 26px)}}
+
+/* gestor mais pequeno, menu do telemóvel mais largo com o ícone ao lado, ícones da montra mais pequenos */
+.gbody{width:112px;height:140px}.gchar{width:76px;height:126px}
+.gcartw{width:62px;height:45px}.gitems{left:12px;width:42px;height:17px}.gitems .gi,.gitems img,.gitems .gimg{width:15px;height:15px}
+.gnum{min-width:18px;height:18px;font-size:10.5px;left:-5px;top:-6px}
+.gcur{bottom:84px;font-size:11.5px;padding:4px 9px 4px 6px}.gcur .gl{font-size:14px}
+#gestor.mini .gcur{bottom:50px}
+.gthink{right:66px;width:190px;font-size:12.5px}
+.gbub{max-width:240px;font-size:13px;margin-bottom:10px}
+.pic .emo{width:calc(30%*var(--is))}.pic svg{width:calc(26%*var(--is))}.pic .sv.emo{width:calc(30%*var(--is))}
+@media(max-width:600px){
+ .gbody{width:88px;height:110px}.gchar{width:58px;height:98px}.gcartw{width:48px;height:35px}.gitems{left:9px;width:32px;height:13px}.gitems .gi,.gitems img,.gitems .gimg{width:12px;height:12px}
+ .gcur{bottom:64px;font-size:10.5px;right:calc(100% - 20px)}.gthink{right:50px;width:160px;font-size:12px}.gbub{max-width:210px;font-size:12.5px}
+ .pic{aspect-ratio:16/9}.pic .emo{width:calc(24%*var(--is))}.pic svg{width:calc(20%*var(--is))}.pic .sv.emo{width:calc(24%*var(--is))}
+ .adwrap,#v-caixa:has(> #cxTabs),#v-loja:not(.hid){grid-template-columns:146px minmax(0,1fr)!important;column-gap:8px}
+ .adside{padding:6px 5px;gap:4px}
+ .adside button{flex-direction:row;justify-content:flex-start;text-align:left;gap:6px;padding:6px 6px;font-size:11.5px;line-height:1.2;min-height:40px}
+ .adside button .ic{width:calc(22px*var(--is));height:calc(22px*var(--is));font-size:calc(13px*var(--is));border-radius:7px}
+ .adside button .ic img{width:calc(17px*var(--is));height:calc(17px*var(--is))}
+ .adside button .tx{flex:1;min-width:0;word-break:normal;overflow-wrap:normal;hyphens:none;white-space:normal;overflow:visible;text-overflow:clip;font-size:11px}
+ .adside button em{margin-left:auto;font-size:10px;padding:0 5px;line-height:16px}
+ .adside .bdg{position:static;margin-left:auto;padding:0 5px;font-size:10px;line-height:16px}
+ .adside button:not(:disabled):hover,.adside button.on{transform:none}
+ .prod .add{font-size:13.5px;gap:6px}.prod .b{padding:9px 10px 10px}
+}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
