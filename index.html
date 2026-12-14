@@ -957,14 +957,20 @@ const cliByTel=t=>{const n=normTel(t);return n?D.clientes.find(c=>c.tel===n):nul
 const cliNome=c=>c?(c.nome+" "+(c.sobrenome||"")).trim():"";
 const iniciais=n=>String(n||"").trim().split(/\s+/).filter(Boolean).map(x=>x[0]).filter((x,i,a)=>i===0||i===a.length-1).join("").toUpperCase();
 const avatar=f=>{const g=f&&D.funcs.find(x=>x.mec===f.mec)||f||{};return `<span class="av">${fotoOk(g.foto)?`<img src="${g.foto}" alt="">`:esc(iniciais(g.nome))}</span>`};
+/* entrar sem escrever email: o nome de utilizador é convertido na conta da loja (ex.: admin → admin@natula-ec.ao) */
+const contaDe=(u,padrao)=>{u=String(u||"").trim();if(u.includes("@"))return u;
+ const k=norm(u).replace(/[^a-z0-9]/g,"");if(!k)return padrao;
+ if(["admin","administrador","administradora","adm"].includes(k))return "admin@natula-ec.ao";
+ if(["caixa","loja"].includes(k))return "caixa@natula-ec.ao";
+ return k+"@natula-ec.ao"};
 function renderCaixa(){
  const el=$("v-caixa");
  if(FB.on&&!FB.user){el.innerHTML=`<h2>Caixa</h2><form class="panel" id="fDev" style="max-width:440px"><h3>Ligar este aparelho à loja</h3>
-  <p class="note">Faz-se só uma vez em cada computador ou telemóvel do caixa. Use a conta da loja criada no Firebase (Authentication).</p>
-  <label for="dvE">Email da conta da loja</label><input id="dvE" type="email" autocomplete="username" required>
+  <p class="note">Faz-se só uma vez em cada computador ou telemóvel do caixa.</p>
+  <label for="dvE">Utilizador</label><input id="dvE" type="text" autocomplete="username" autocapitalize="none" value="caixa" required>
   <label for="dvP">Senha da conta da loja</label><input id="dvP" type="password" autocomplete="current-password" required>
   <p><button class="pri">Ligar aparelho</button></p></form>`;
-  $("fDev").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,$("dvE").value.trim(),$("dvP").value).then(()=>toast("Aparelho ligado à loja.")).catch(()=>toast("Email ou senha da conta incorretos."))};return}
+  $("fDev").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,contaDe($("dvE").value,"caixa@natula-ec.ao"),$("dvP").value).then(()=>toast("Aparelho ligado à loja.")).catch(()=>toast("Utilizador ou senha incorretos."))};return}
  const tabs=`<nav class="adside" id="cxTabs" aria-label="Menu do caixa">${[["caixa","🧾","Caixa"],["ponto","⏱️","Ponto (entrada / saída)"]].map(([k,i,t])=>`<button data-t="${k}" class="${cxTab===k?"on":""}" ${cxTab===k?'aria-current="page"':""}><span class="ic" aria-hidden="true">${i}</span><span class="tx">${t}</span></button>`).join("")}</nav>`;
  if(cxTab==="ponto"){el.innerHTML=`<h2>Ponto dos funcionários</h2>${tabs}`+pontoHTML();bindTabs();bindPonto();return}
  if(!cxU){
@@ -1091,10 +1097,10 @@ function renderAdmin(){
  const el=$("v-admin");
  if(FB.on){adm=FB.admin;if(!adm){
   el.innerHTML=`<h2>${MODE==="stock"?"Stock":"Administração"}</h2><form class="panel" id="fAdF" style="max-width:440px"><h3>Administrador principal</h3>
-  ${FB.user?`<p class="note">Este aparelho está ligado com ${esc(FB.user.email)}, que não é conta de administrador.</p>`:""}
-  <label for="afE">Email de administrador</label><input id="afE" type="email" autocomplete="username" required>
+  ${FB.user?`<p class="note">Este aparelho está ligado com ${esc(String(FB.user.email||"").split("@")[0])}, que não é conta de administrador.</p>`:""}
+  <label for="afE">Utilizador</label><input id="afE" type="text" autocomplete="username" autocapitalize="none" value="admin" required>
   <label for="afP">Senha</label><input id="afP" type="password" autocomplete="current-password" required><p><button class="pri">Entrar</button></p></form>`;
-  $("fAdF").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,$("afE").value.trim(),$("afP").value).catch(()=>toast("Email ou senha incorretos."))};return}}
+  $("fAdF").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,contaDe($("afE").value,"admin@natula-ec.ao"),$("afP").value).catch(()=>toast("Utilizador ou senha incorretos."))};return}}
  if(!adm){el.innerHTML=`<h2>${MODE==="stock"?"Stock":"Administração"}</h2><form class="panel" id="fAd" style="max-width:420px"><h3>Administrador principal</h3>
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>`;
@@ -1240,7 +1246,7 @@ function aStock(el){
 const AJ={
  loja:[["Como comprar",["Carregue em <b>Iniciar</b> para ver a montra.","Use as categorias no topo, ou <b>☰ Menu</b>, para filtrar; ou escreva em <b>Procurar produto</b>.","No produto que quer, carregue no cesto <b>Adicionar ao carrinho</b>. Repita para juntar mais.","Carregue em <b>Ver carrinho</b> (barra em baixo) ou no ícone do carrinho no topo.","No carrinho, ajuste as quantidades com <b>−</b> e <b>+</b>, ou <b>Excluir</b> o que não quer.","Preencha o seu nome, telefone, entrega e forma de pagamento.","Carregue em <b>Pagar e enviar pedido pelo WhatsApp</b> e depois em <b>Abrir WhatsApp</b>. Envie a mensagem.","A loja responde no WhatsApp para confirmar a disponibilidade e o pagamento."],"O pedido só fica confirmado quando a loja responder."],["O meu cadastro",["Na primeira vez, depois de <b>Iniciar</b>, preencha nome, sobrenome, data de nascimento e telefone (WhatsApp).","Carregue em <b>Cadastrar e entrar</b>. Nas próximas vezes entra direto.","Para corrigir os dados: <b>☰ Menu</b> › <b>O meu cadastro</b>."],"No seu aniversário a loja envia-lhe os parabéns pelo WhatsApp."],
   ["Falar com a loja",["Abra <b>☰ Menu › Contacto</b>.","Veja o telefone, a morada e o horário, ou escreva uma mensagem no formulário e carregue em <b>Enviar mensagem</b>."]]],
- caixa:[["Ligar este aparelho (só a primeira vez)",["Abra a app ou o link do Caixa.","Escreva o email da conta da loja (<b>caixa@natula-ec.ao</b>) e a senha dessa conta.","Carregue em <b>Ligar aparelho</b>. O aparelho fica ligado; não é preciso repetir."],"Quem tem a senha da conta da loja é o administrador."],
+ caixa:[["Ligar este aparelho (só a primeira vez)",["Abra a app ou o link do Caixa.","Em <b>Utilizador</b> deixe <b>caixa</b>, escreva a senha da conta da loja e carregue em <b>Ligar aparelho</b>.","Carregue em <b>Ligar aparelho</b>. O aparelho fica ligado; não é preciso repetir."],"Quem tem a senha da conta da loja é o administrador."],
   ["Entrar no caixa (cada colaborador)",["Escreva o seu <b>primeiro e último nome</b>, como está na ficha (ex.: Ana Domingos).","Escreva a sua senha e carregue em <b>Entrar</b>.","<b>Primeira vez?</b> Deixe a senha vazia, carregue em Entrar e crie a sua senha (2 vezes igual)."],"Esqueceu a senha? Peça ao administrador para fazer <b>Restaurar password</b>; depois cria uma nova."],
   ["Abrir a caixa",["Depois de entrar, escreva o <b>fundo de caixa inicial</b> (dinheiro que está na gaveta).","Carregue em <b>Abrir caixa agora</b>. A hora fica registada para o administrador."]],
   ["Fazer uma venda",["Toque na <b>categoria</b> (Vestuário, Relógios…) e escolha o produto; ou escreva o nome em <b>Procurar</b>. Para voltar às categorias, toque em <b>← Categorias</b>.","Carregue em <b>+ Adicionar</b>. Para mais unidades, carregue outra vez ou no <b>+</b> da venda em curso.","Escolha a forma de <b>Pagamento</b> (Dinheiro, Multicaixa ou Transferência). Em Multicaixa (TPA) ou Transferência, escreva a <b>referência do comprovativo</b>: sem ela a venda não fecha.","Carregue em <b>Finalizar venda</b>. Aparece o recibo e o stock baixa sozinho."]],
@@ -1248,7 +1254,7 @@ const AJ={
   ["Anular uma venda já feita",["Em baixo, em <b>Vendas desta caixa</b>, carregue em <b>Anular venda</b>.","Escreva o motivo e confirme. Os produtos voltam ao stock."],"Só se anulam vendas da caixa que está aberta."],
   ["Fechar a caixa",["Carregue em <b>Fechar caixa</b> (barra de cima).","Veja o resumo: vendas, total e dinheiro esperado na gaveta.","Conte o dinheiro da gaveta e escreva o valor.","Carregue em <b>Fechar caixa agora</b>. A diferença (falta ou sobra) fica registada."],"Pode carregar em <b>Sair</b> sem fechar: a caixa continua aberta no seu nome."],
   ["Marcar entrada e saída (ponto)",["Abra o separador <b>Ponto (entrada / saída)</b>.","Escreva o seu primeiro e último nome e a senha.","Carregue em <b>Registar</b>. O programa alterna sozinho entre Entrada e Saída."]]],
- admin:[["Entrar na administração",["Abra a app ou o link da Administração.","Escreva <b>admin@natula-ec.ao</b> e a sua senha e carregue em <b>Entrar</b>.","Para mudar a senha: separador <b>O meu perfil</b>."],"Esqueceu a senha? No Firebase › Authentication, apague a conta admin e crie-a outra vez com o mesmo email."],
+ admin:[["Entrar na administração",["Abra a app ou o link da Administração.","Em <b>Utilizador</b> deixe <b>admin</b>, escreva a sua senha e carregue em <b>Entrar</b>.","Para mudar a senha: separador <b>O meu perfil</b>."],"Esqueceu a senha? No Firebase › Authentication, apague a conta admin e crie-a outra vez com o mesmo email."],
   ["Ver as vendas do dia e as caixas",["Separador <b>Caixas e funcionários</b>: total de hoje, quem abriu e fechou a caixa e a que horas, vendas por funcionário.","Em <b>Histórico de caixas</b> vê o fundo, o dinheiro contado e a diferença de cada caixa."]],
   ["Tirar o balanço",["Abra o separador <b>Balanço</b>.","Escolha o período: Hoje, Esta semana, Este mês… ou <b>De data a data</b> (escolha as datas e carregue em Ver).","Veja totais por pagamento, funcionário, categoria e produtos mais vendidos.","Carregue em <b>Exportar para Excel</b> para guardar, ou em <b>Imprimir</b>."]],
   ["Ver anulações e exclusões",["Separador <b>Anulações e exclusões</b>: cada produto excluído ou venda anulada, com quem, quando e o motivo.","Em baixo estão os produtos apagados do catálogo; pode <b>Repor</b>."]]],
@@ -1783,7 +1789,7 @@ function aRH(el){
 }
 function aPerfil(el){
  el.innerHTML=(MODE==="stock"?"":updPanel())+`<div class="panel" style="max-width:520px"><h3>O meu perfil</h3>
- <p>Administrador principal${FB.on&&FB.user?`<br><span class="note">Conta: ${esc(FB.user.email)}</span>`:""}</p></div>
+ <p>Administrador principal${FB.on&&FB.user?`<br><span class="note">Conta: ${esc(String(FB.user.email||"").split("@")[0])}</span>`:""}</p></div>
  <form class="panel" id="fAP" style="max-width:520px"><h3>Alterar a minha senha</h3>
  <label for="apA">Senha atual</label><input id="apA" type="password" autocomplete="current-password" required>
  <label for="apN">Nova senha (mínimo 6 caracteres)</label><input id="apN" type="password" autocomplete="new-password" required>
