@@ -523,6 +523,26 @@ img[data-anim]{transition:transform .2s}
  .glink{font-size:11.5px;padding:1px 6px}
  .gthink{top:-4px;left:62px;width:min(165px,calc(100vw - 160px));font-size:11.5px;padding:8px 10px;border-radius:18px}
 }
+
+.gcur .gtx2{display:none}
+/* conversa, pensamento e botão de novidades só na coluna da esquerda, por cima da cabeça (não tapam a montra) */
+#gestor{--colw:196px;max-width:var(--colw)}
+.gbub{max-width:var(--colw)!important;width:max-content;margin:0 0 4px 0!important}
+.gbub::after{left:26px!important;right:auto!important}
+.gthink{left:0!important;right:auto!important;top:auto!important;bottom:calc(100% + 6px);width:var(--colw)!important;max-width:var(--colw)}
+.gthink::before{display:none}
+.gthink .d1{left:26px!important;right:auto!important;bottom:-10px;width:12px;height:12px}.gthink .d2{left:20px!important;right:auto!important;bottom:-20px}
+.gcur{left:0!important;right:auto!important;top:-30px!important;bottom:auto!important;max-width:var(--colw);white-space:nowrap;text-align:left}
+.gcur::after{left:24px!important;right:auto!important;top:auto!important;bottom:-8px!important;margin:0!important;border:7px solid transparent!important;border-top-color:#f3d27a!important;border-bottom:0!important}
+#gestor:has(.gcur:not(.hid)) .gbub{margin-bottom:34px!important}
+#gestor:has(.gcur:not(.hid)) .gthink{bottom:calc(100% + 36px)}
+#gestor.mini .gcur{top:-24px!important;left:6px!important}
+@media(max-width:600px){#gestor{--colw:138px;left:10px}
+ .gbub{font-size:11.5px;padding:7px 20px 7px 9px}
+ .gthink{font-size:11px;padding:7px 9px}
+ .gcur{font-size:11px;top:-28px!important;padding:3px 9px 3px 6px;line-height:1.2;white-space:nowrap}.gcur .gtx{display:none}.gcur .gtx2{display:inline}
+ #gestor:has(.gcur:not(.hid)) .gbub{margin-bottom:30px!important}
+ #gestor:has(.gcur:not(.hid)) .gbub{margin-bottom:38px!important}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -2057,7 +2077,7 @@ function gNome(){const g=gCfg();return gTipo()==="F"?g.nomeF:g.nomeM}
 function gestorMontar(){if(!gPegaT)gPegaT=setInterval(gCiclo,30000);
  let w=$("gestor");const g=gCfg(),on=MODE===""&&g.on&&CLI&&$("splash").classList.contains("hid")&&VIEW!=="cadastro";
  if(!on){if(w)w.classList.add("hid");return}
- if(!w){w=document.createElement("div");w.id="gestor";w.innerHTML=`<div class="gbub hid" id="gBub" role="status"><button class="gx" id="gX" aria-label="Fechar a mensagem">×</button><div id="gTxt"></div></div><div class="gbody"><button class="gcur" id="gCur" type="button"><span class="gl" aria-hidden="true">💡</span><span class="gtx">Quer saber de novidades?</span></button><div class="gthink hid" id="gThink" aria-live="polite"><div id="gThinkT"></div><i class="d1"></i><i class="d2"></i></div><button class="gchar" id="gChar" aria-label="Gestor(a) de compras"></button><div class="gcartw" id="gCartW">${CART_SVG}<div class="gitems" id="gItems"></div><span class="gnum" id="gNum"></span></div></div>`;document.body.appendChild(w);
+ if(!w){w=document.createElement("div");w.id="gestor";w.innerHTML=`<div class="gbub hid" id="gBub" role="status"><button class="gx" id="gX" aria-label="Fechar a mensagem">×</button><div id="gTxt"></div></div><div class="gbody"><button class="gcur" id="gCur" type="button"><span class="gl" aria-hidden="true">💡</span><span class="gtx">Quer saber de novidades?</span><span class="gtx2">Novidades?</span></button><div class="gthink hid" id="gThink" aria-live="polite"><div id="gThinkT"></div><i class="d1"></i><i class="d2"></i></div><button class="gchar" id="gChar" aria-label="Gestor(a) de compras"></button><div class="gcartw" id="gCartW">${CART_SVG}<div class="gitems" id="gItems"></div><span class="gnum" id="gNum"></span></div></div>`;document.body.appendChild(w);
   $("gX").onclick=e=>{e.stopPropagation();$("gBub").classList.add("hid");w.classList.add("mini");GST.mini=true};
   $("gChar").onclick=()=>{w.classList.remove("mini");GST.mini=false;gMensagens(true)};
   $("gCartW").onclick=()=>show("carrinho");
