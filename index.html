@@ -502,6 +502,18 @@ img[data-anim]{transition:transform .2s}
 #gestor.mini .gbody{transform-origin:bottom left}
 @media(max-width:600px){.gcur{left:calc(100% - 20px)}.gthink{left:50px}.gbub{margin-left:12px}}
 @keyframes thIn{from{opacity:0;transform:scale(.6) translate(-30px,10px)}}
+
+/* texto a escrever; no telemóvel a conversa fica pequena, mesmo por cima da cabeça */
+.typing .glink:empty,.typing button:empty{display:none}
+#gTxt.typing::after,#gThinkT.typing::after{content:"▍";color:#c9962b;animation:cur .5s steps(1) infinite}
+@keyframes cur{50%{opacity:0}}
+@media(max-width:600px){
+ .gbub{max-width:min(205px,calc(100vw - 150px));font-size:12px;line-height:1.35;padding:8px 22px 8px 10px;margin:0 0 4px 0;border-radius:12px;max-height:40vh;overflow:auto}
+ .gbub::after{left:20px;bottom:-8px;border-width:8px}
+ .gx{width:20px;height:20px;font-size:16px}
+ .glink{font-size:11.5px;padding:1px 6px}
+ .gthink{top:-4px;left:62px;width:min(165px,calc(100vw - 160px));font-size:11.5px;padding:8px 10px;border-radius:18px}
+}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -2052,7 +2064,15 @@ function gestorMontar(){if(!gPegaT)gPegaT=setInterval(gCiclo,30000);
 const gTemNovidades=()=>D.prods.some(p=>p.stock>0&&(p.destaque||promoAtiva(p)));
 function gCesto(){const cu=$("gCur");if(cu)cu.classList.toggle("hid",!gTemNovidades());const it=cartItems(),n=it.reduce((a,c)=>a+c.q,0);$("gNum").textContent=n||"";$("gNum").classList.toggle("hid",!n);
  $("gItems").innerHTML=it.slice(-4).map(c=>`<span class="gi">${fotoOk(c.p.foto)?`<img src="${c.p.foto}" alt="">`:emoImg(catInfo(c.p.cat).emo,"gimg")}</span>`).join("")}
-function gDizer(html,tempo){const b=$("gBub");if(!b)return;$("gTxt").innerHTML=html;b.classList.remove("hid");$("gestor").classList.remove("mini");clearTimeout(GST.t);if(tempo)GST.t=setTimeout(()=>gMensagens(false),tempo)}
+/* escreve o texto como numa máquina de escrever (rápido) */
+let gEscT=null;
+function gEscrever(el,html){clearInterval(gEscT);el.innerHTML=html;
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const nos=[],w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){nos.push([n,n.nodeValue]);n.nodeValue=""}
+ if(!nos.length)return;el.classList.add("typing");let i=0,j=0;const passo=3;
+ gEscT=setInterval(()=>{for(let k=0;k<passo;k++){if(i>=nos.length){clearInterval(gEscT);el.classList.remove("typing");return}
+  const [no,t]=nos[i];j++;no.nodeValue=t.slice(0,j);if(j>=t.length){i++;j=0}}},14)}
+function gDizer(html,tempo){const b=$("gBub");if(!b)return;gEscrever($("gTxt"),html);b.classList.remove("hid");$("gestor").classList.remove("mini");clearTimeout(GST.t);if(tempo)GST.t=setTimeout(()=>gMensagens(false),tempo)}
 function gOla(){const w=$("gestor");if(!w)return;
  if(!CLI.sexo){gDizer(`Olá, <b>${esc(CLI.nome)}</b>! 👋 Para o(a) atender melhor: prefere ser tratado como <button class="glink" data-gsx="M">Sr.</button> ou <button class="glink" data-gsx="F">Sra.</button>?`);return}
  w.classList.add("ola");setTimeout(()=>w.classList.remove("ola"),3200);
@@ -2088,8 +2108,8 @@ let gTick=0,gSug=0;
 function gCiclo(){const w=$("gestor");if(!w||w.classList.contains("hid")||document.hidden)return;gTick++;
  const it=cartItems();if(gTick%2===1&&it.length){const c=it[Math.floor(Math.random()*it.length)];gPensar(gPensaPeca(c.p),5000)}else gPensar(gSugestao(),5500)}
 function gPensar(html,tempo){const w=$("gestor"),t=$("gThink");if(!w||!t||!html||w.classList.contains("mini")||w.classList.contains("hid"))return;
- if(!$("gBub").classList.contains("hid")&&$("gBub").matches(":hover"))return;
- $("gThinkT").innerHTML=html;t.classList.remove("hid");t.classList.remove("in");void t.offsetWidth;t.classList.add("in");clearTimeout(gPensar.t);gPensar.t=setTimeout(()=>t.classList.add("hid"),tempo||4000)}
+ if(!$("gBub").classList.contains("hid"))return;
+ gEscrever($("gThinkT"),html);t.classList.remove("hid");t.classList.remove("in");void t.offsetWidth;t.classList.add("in");clearTimeout(gPensar.t);gPensar.t=setTimeout(()=>t.classList.add("hid"),tempo||4000)}
 function gOutraCat(c){const l=CATS().filter(x=>x!==c&&D.prods.some(p=>p.cat===x&&p.stock>0));return l.length?l[Math.floor(Math.random()*l.length)]:""}
 function gPensaPeca(p){const nm=`<b>${esc(p.nome)}</b>`,tr=`${gTrat()} ${esc(CLI.nome)}`,o=gOutraCat(p.cat);
  const l=[`Este ${nm} que escolheu é muito bom! 😍`,`Hum… ${nm}… ${tr} tem muito bom gosto! ✨`,`Escolha de especialista! 👌 ${nm} é uma beleza.`,`Vai ficar muito elegante com este ${nm}! 💫`];
