@@ -454,6 +454,13 @@ img[data-anim]{transition:transform .2s}
 #gestor.mini .gcur{top:-22px;right:18px;padding:4px 7px}#gestor.mini .gcur .gtx{display:none}
 @media(max-width:600px){.gcur{font-size:11px;top:-26px;right:-8px;padding:4px 9px 4px 6px}}
 @media (prefers-reduced-motion:reduce){.gcur{animation:none}}
+
+/* botão de novidades: ao lado do gestor (não na cabeça) e só quando há novidades ou promoções */
+.gcur{top:auto;bottom:112px;left:auto;right:calc(100% - 34px)}
+.gcur::after{right:auto;left:auto;bottom:auto;top:50%;right:-8px;margin-top:-7px;border:7px solid transparent;border-left-color:#f3d27a;border-right:0}
+.gcur.hid{display:none}
+#gestor.mini .gcur{top:auto;bottom:64px;left:auto;right:calc(100% - 50px)}
+@media(max-width:600px){.gcur{bottom:88px;left:auto;top:auto;right:calc(100% - 26px)}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -1994,7 +2001,8 @@ function gestorMontar(){if(!gPegaT)gPegaT=setInterval(gCiclo,30000);
  w.classList.remove("hid");
  const t=gTipo();if($("gChar").dataset.t!==t){$("gChar").innerHTML=gSVG(t);$("gChar").dataset.t=t;$("gChar").setAttribute("aria-label",(t==="F"?"Gestora":"Gestor")+" de compras "+gNome())}
  gCesto();if(!GST.falou){GST.falou=true;setTimeout(gOla,700)}}
-function gCesto(){const it=cartItems(),n=it.reduce((a,c)=>a+c.q,0);$("gNum").textContent=n||"";$("gNum").classList.toggle("hid",!n);
+const gTemNovidades=()=>D.prods.some(p=>p.stock>0&&(p.destaque||promoAtiva(p)));
+function gCesto(){const cu=$("gCur");if(cu)cu.classList.toggle("hid",!gTemNovidades());const it=cartItems(),n=it.reduce((a,c)=>a+c.q,0);$("gNum").textContent=n||"";$("gNum").classList.toggle("hid",!n);
  $("gItems").innerHTML=it.slice(-4).map(c=>`<span class="gi">${fotoOk(c.p.foto)?`<img src="${c.p.foto}" alt="">`:emoImg(catInfo(c.p.cat).emo,"gimg")}</span>`).join("")}
 function gDizer(html,tempo){const b=$("gBub");if(!b)return;$("gTxt").innerHTML=html;b.classList.remove("hid");$("gestor").classList.remove("mini");clearTimeout(GST.t);if(tempo)GST.t=setTimeout(()=>gMensagens(false),tempo)}
 function gOla(){const w=$("gestor");if(!w)return;
