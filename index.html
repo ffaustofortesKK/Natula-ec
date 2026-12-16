@@ -565,6 +565,7 @@ button.sm{min-height:0;padding:5px 10px;font-size:13px}
 #v-loja>.lcol>#chips{position:static;max-height:none;overflow:visible}
 #v-loja>.lcol{position:sticky;top:calc(var(--hdrH,64px) + 10px);align-self:start;max-height:calc(100vh - var(--hdrH,64px) - 20px);max-height:calc(100dvh - var(--hdrH,64px) - 20px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;padding:0 8px 26px;margin:0 -8px;background:transparent}
 #v-loja>.lcol::-webkit-scrollbar{display:none}
+.prog{height:8px;border-radius:6px;background:rgba(0,0,0,.08);overflow:hidden;margin:10px 0 0}.prog.hid{display:none}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d6b25e,#a8822f);transition:width .3s}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -1976,7 +1977,7 @@ const MUS_EMB=[
  {id:"e3",nome:"Noite Suave",bpm:70,raiz:41,estilo:"suave",esc:[0,2,4,7,9],acordes:[[0,4,7,11],[-1,2,6,9],[-3,0,4,7],[-5,-1,2,6]]},
  {id:"e4",nome:"Passeio na Ilha",bpm:100,raiz:43,estilo:"lounge",esc:[0,2,4,7,9],acordes:[[0,4,7,11],[5,9,12,16],[-3,0,4,7],[2,5,9,12]]}];
 const musCfg=()=>({on:true,embutidas:true,lista:[],...(D.loja.musica||{})});
-const musLista=()=>{const c=musCfg();return [...(c.lista||[]).filter(m=>m&&m.url),...(c.embutidas!==false?MUS_EMB:[])]};
+const musLista=()=>{const c=musCfg();return [...(c.lista||[]).filter(m=>m&&(m.url||m.mid)),...(c.embutidas!==false?MUS_EMB:[])]};
 const MUS={ctx:null,toca:false,i:0,audio:null,timer:null,trk:null,cur:null};
 try{const s=JSON.parse(localStorage.getItem("natulaMusica")||"{}");MUS.quer=!!s.on;MUS.i=+s.i||0}catch(e){}
 const musGuardar=()=>{try{localStorage.setItem("natulaMusica",JSON.stringify({on:MUS.quer,i:MUS.i}))}catch(e){}};
@@ -2025,10 +2026,28 @@ function musPasso(tr,st,t){const r=MUS_RIT[tr.estilo]||MUS_RIT.lounge,sd=60/tr.b
 function musSilencio(){if(MUS.sil)return MUS.sil;const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
  const a=new Audio(URL.createObjectURL(new Blob([b],{type:"audio/wav"})));a.loop=true;a.setAttribute("playsinline","");a.volume=1;MUS.sil=a;return a}
-function musParar(){clearInterval(MUS.timer);MUS.timer=null;if(MUS.audio){MUS.audio.pause();MUS.audio.src="";MUS.audio=null}
+function musParar(){MUS.tok=0;clearInterval(MUS.timer);MUS.timer=null;if(MUS.audio){MUS.audio.pause();MUS.audio.src="";MUS.audio=null}
  if(MUS.trk&&MUS.ctx){const a=MUS.trk,b=MUS.seco,t=MUS.ctx.currentTime;[a,b].forEach(x=>{x.gain.cancelScheduledValues(t);x.gain.setValueAtTime(x.gain.value,t);x.gain.linearRampToValueAtTime(0,t+.4)});setTimeout(()=>{try{a.disconnect();b.disconnect()}catch(e){}},600)}MUS.trk=null;MUS.cur=null}
+/* músicas carregadas do telemóvel: o ficheiro é guardado em partes (coleção "musicas" no Firebase; IndexedDB no modo local) */
+const MUS_PARTE=660000,MUS_MAX=15*1024*1024;
+const musIdb=()=>new Promise((ok,ko)=>{const q=indexedDB.open("natulaMusicas",1);q.onupgradeneeded=()=>q.result.createObjectStore("p");q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)});
+const musIdbOp=(modo,f)=>musIdb().then(db=>new Promise((ok,ko)=>{const t=db.transaction("p",modo),st=t.objectStore("p");let res;const q=f(st);if(q)q.onsuccess=()=>{res=q.result};t.oncomplete=()=>ok(res);t.onerror=()=>ko(t.error)}));
+async function musParteGravar(mid,i,n,data){const id=mid+"_"+i;if(FB.on){const {doc,setDoc}=FB.f;await setDoc(doc(FB.db,"musicas",id),{mid,i,n,data});return}await musIdbOp("readwrite",st=>st.put(data,id))}
+async function musParteLer(mid,i){const id=mid+"_"+i;if(FB.on){const {doc,getDoc}=FB.f;const d=await getDoc(doc(FB.db,"musicas",id));if(!d.exists())throw new Error("parte em falta");return d.data().data}
+ const v=await musIdbOp("readonly",st=>st.get(id));if(!v)throw new Error("parte em falta");return v}
+async function musApagarFicheiro(m){for(let i=0;i<(m.partes||0);i++){const id=m.mid+"_"+i;try{if(FB.on){const {doc,deleteDoc}=FB.f;await deleteDoc(doc(FB.db,"musicas",id))}else await musIdbOp("readwrite",st=>st.delete(id))}catch(e){console.error(e)}}}
+MUS.urls={};
+async function musURL(m){if(m.url)return m.url;if(MUS.urls[m.mid])return MUS.urls[m.mid];const partes=[];
+ for(let i=0;i<m.partes;i++){const b64=await musParteLer(m.mid,i),bin=atob(b64),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);partes.push(u)}
+ return MUS.urls[m.mid]=URL.createObjectURL(new Blob(partes,{type:m.mime||"audio/mpeg"}))}
+async function musCarregar(file,nome,prog){if(file.size>MUS_MAX)throw new Error("A música é grande demais (máximo 15 MB).");
+ const mid="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),n=Math.ceil(file.size/MUS_PARTE);
+ for(let i=0;i<n;i++){const d=await lerURL(file.slice(i*MUS_PARTE,(i+1)*MUS_PARTE));await musParteGravar(mid,i,n,d.split(",")[1]);prog&&prog((i+1)/n)}
+ return {nome,mid,partes:n,mime:file.type||"audio/mpeg",tam:file.size}}
 function musTocar(){const L=musLista();if(!L.length){toast("Não há músicas na lista.");return}MUS.i=((MUS.i%L.length)+L.length)%L.length;const tr=L[MUS.i];musParar();MUS.toca=true;MUS.quer=true;musGuardar();musUI();
- if(tr.url){const a=new Audio();a.src=tr.url;a.volume=.8;MUS.audio=a;a.onended=()=>musProxima(1,true);a.onerror=()=>{if(MUS.audio!==a)return;toast("Não foi possível tocar “"+tr.nome+"”. A passar à seguinte.");setTimeout(()=>musProxima(1,true),800)};
+ if(tr.mid&&!MUS.urls[tr.mid]){const tok=MUS.tok=Date.now();$("muNome")&&($("muNome").textContent="A carregar “"+tr.nome+"”…");
+  musURL(tr).then(()=>{if(MUS.tok===tok&&MUS.toca&&!MUS.audio&&!MUS.cur)musTocar()}).catch(err=>{console.error(err);if(MUS.tok!==tok)return;toast("Não foi possível carregar “"+tr.nome+"”. A passar à seguinte.");setTimeout(()=>musProxima(1,true),800)});return}
+ if(tr.url||tr.mid){const a=new Audio();a.src=tr.url||MUS.urls[tr.mid];a.volume=.9;a.setAttribute("playsinline","");MUS.audio=a;a.onended=()=>musProxima(1,true);a.onerror=()=>{if(MUS.audio!==a)return;toast("Não foi possível tocar “"+tr.nome+"”. A passar à seguinte.");setTimeout(()=>musProxima(1,true),800)};
   a.play().catch(err=>{if(MUS.audio!==a)return;if(err&&err.name==="NotAllowedError"){MUS.toca=false;musUI()}else a.onerror()});return}
  const c=musCtx();if(!c){toast("Este aparelho não consegue tocar música.");MUS.toca=false;musUI();return}
  try{musSilencio().play().catch(()=>{})}catch(e){}
@@ -2051,23 +2070,35 @@ function musMontar(){let w=$("musica");const on=MODE===""&&musCfg().on!==false&&
  w.classList.remove("hid");musUI()}
 document.addEventListener("visibilitychange",()=>{if(!MUS.ctx&&!MUS.audio)return;if(document.hidden){if(MUS.ctx&&MUS.ctx.state==="running")MUS.ctx.suspend();if(MUS.audio)MUS.audio.pause()}else if(MUS.toca){if(MUS.ctx)MUS.ctx.resume();if(MUS.audio)MUS.audio.play().catch(()=>{})}});
 function aMusica(el){const c=musCfg(),L=c.lista||[];
- el.innerHTML=`<div class="panel"><h3>Música no app do cliente</h3><p class="note">O cliente vê um botão 🎵 no canto de baixo: toca a música enquanto mexe na loja e pode <b>pular</b> para a seguinte (⏭). A música só começa quando o cliente toca no botão.</p>
+ el.innerHTML=`<div class="panel"><h3>Música no app do cliente</h3><p class="note">O cliente vê o botão 🎵 por baixo das categorias: toca a música enquanto mexe na loja e pode <b>pular</b> para a seguinte (⏭). A música só começa quando o cliente toca no botão.</p>
  <form id="fMu"><label class="chk"><input type="checkbox" id="muOn" ${c.on!==false?"checked":""}><span>Mostrar o botão de música na loja</span></label>
  <label class="chk"><input type="checkbox" id="muEmb" ${c.embutidas!==false?"checked":""}><span>Incluir as músicas da Natula-ec (${MUS_EMB.map(m=>m.nome).join(", ")}): instrumentais feitas para a loja, tocadas pelo próprio aparelho</span></label>
  <p><button class="pri">Guardar</button></p></form></div>
- <div class="panel"><h3>As suas músicas (${L.length})</h3>${L.length?tbl("stack",["Nome","Link",""],L.map((m,i)=>`<tr><td>${esc(m.nome)}</td><td style="word-break:break-all"><span class="cat">${esc(m.url)}</span></td><td class="n"><span class="row" style="justify-content:flex-end"><button data-mup="${i}" ${i?"":"disabled"} aria-label="Subir">↑</button><button data-mut="${i}">▶ Ouvir</button><button class="dang" data-mux="${i}">Remover</button></span></td></tr>`),""):'<p class="note">Ainda não juntou músicas.</p>'}
- <form id="fMuA"><div class="row"><div><label for="muN">Nome da música</label><input id="muN" required maxlength="80" placeholder="Ex.: Música da entrada"></div>
+ <div class="panel"><h3>📱 Carregar música do telemóvel</h3>
+ <form id="fMuF"><label for="muFN">Nome da música</label><input id="muFN" required maxlength="80" placeholder="Ex.: Música da entrada">
+ <label for="muF">Ficheiro de música (mp3, m4a…, até 15 MB)</label><input id="muF" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" required>
+ <div class="prog hid" id="muProg"><i></i></div>
+ <p class="note">A música fica guardada na base de dados da loja e passa a tocar no app de todos os clientes. ⚠️ Como o app é público, carregue só músicas que a loja tem direito de pôr a tocar ao público (com licença ou livres de direitos): a responsabilidade é da loja.</p>
+ <p><button class="pri" id="muFGo">Carregar e juntar à lista</button></p></form></div>
+ <div class="panel"><h3>As suas músicas (${L.length})</h3>${L.length?tbl("stack",["Nome","Origem",""],L.map((m,i)=>`<tr><td>${esc(m.nome)}</td><td style="word-break:break-all"><span class="cat">${m.mid?`📱 carregada do telemóvel · ${(m.tam/1048576).toFixed(1).replace(".",",")} MB`:esc(m.url)}</span></td><td class="n"><span class="row" style="justify-content:flex-end"><button data-mup="${i}" ${i?"":"disabled"} aria-label="Subir">↑</button><button data-mut="${i}">▶ Ouvir</button><button class="dang" data-mux="${i}">Remover</button></span></td></tr>`),""):'<p class="note">Ainda não juntou músicas.</p>'}
+ <details><summary class="note" style="cursor:pointer;margin-top:10px">Juntar por link (para músicas guardadas na internet)</summary><form id="fMuA"><div class="row"><div><label for="muN">Nome da música</label><input id="muN" required maxlength="80" placeholder="Ex.: Música da entrada"></div>
  <div style="flex:2"><label for="muU">Link do ficheiro de áudio (.mp3, .m4a…)</label><input id="muU" required type="url" placeholder="https://…/musica.mp3"></div></div>
  <p class="note">O link tem de abrir o próprio ficheiro de áudio (não serve um link do YouTube). Use músicas que a loja tem direito de pôr a tocar ao público, por exemplo músicas livres de direitos.</p>
- <p><button class="pri">Juntar à lista</button></p></form></div>`;
+ <p><button class="pri">Juntar à lista</button></p></form></details></div>`;
  const gravar=o=>{D.loja.musica={...musCfg(),...o};save();renderAdmin()};
  $("fMu").onsubmit=e=>{e.preventDefault();gravar({on:$("muOn").checked,embutidas:$("muEmb").checked});toast("Música guardada.")};
+ $("fMuF").onsubmit=async e=>{e.preventDefault();const f=$("muF").files[0];if(!f)return toast("Escolha o ficheiro da música.");
+  if(f.size>MUS_MAX)return toast("A música é grande demais (máximo 15 MB).");if(FB.on&&!FB.admin)return toast("Só a conta de administrador pode carregar músicas.");
+  const bt=$("muFGo"),pg=$("muProg");bt.disabled=true;pg.classList.remove("hid");
+  try{const m=await musCarregar(f,$("muFN").value.trim(),x=>{pg.firstElementChild.style.width=Math.round(x*100)+"%";bt.textContent="A carregar… "+Math.round(x*100)+"%"});
+   D.loja.musica={...musCfg(),lista:[...(musCfg().lista||[]),m]};save();renderAdmin();toast("🎵 “"+m.nome+"” já está na lista da loja.")}
+  catch(err){console.error(err);toast("Não foi possível carregar a música ("+(err.code||err.message)+").");bt.disabled=false;bt.textContent="Carregar e juntar à lista";pg.classList.add("hid")}};
  $("fMuA").onsubmit=e=>{e.preventDefault();const u=$("muU").value.trim();if(!/^https:\/\//i.test(u))return toast("O link tem de começar por https://");
   if(/youtu\.?be/i.test(u))return toast("Links do YouTube não tocam aqui: use o link de um ficheiro de áudio.");gravar({lista:[...L,{nome:$("muN").value.trim(),url:u}]});toast("Música juntada.")};
  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.mux!==undefined){const l=L.slice();l.splice(+b.dataset.mux,1);gravar({lista:l});toast("Música removida.")}
+  if(b.dataset.mux!==undefined){const l=L.slice(),[m]=l.splice(+b.dataset.mux,1);confirmBox(`Remover “${esc(m.nome)}” da lista?`,()=>{gravar({lista:l});if(m.mid)musApagarFicheiro(m);toast("Música removida.")})}
   if(b.dataset.mup!==undefined){const i=+b.dataset.mup,l=L.slice();[l[i-1],l[i]]=[l[i],l[i-1]];gravar({lista:l})}
-  if(b.dataset.mut!==undefined){const a=new Audio(L[+b.dataset.mut].url);a.play().then(()=>{toast("A tocar 10 segundos…");setTimeout(()=>a.pause(),10000)}).catch(()=>toast("Este link não toca. Verifique se é um ficheiro de áudio."))}}}
+  if(b.dataset.mut!==undefined){toast("A preparar…");musURL(L[+b.dataset.mut]).then(u=>{const a=new Audio(u);return a.play().then(()=>a)}).then(a=>{toast("A tocar 10 segundos…");setTimeout(()=>a.pause(),10000)}).catch(()=>toast("Esta música não toca. Verifique o ficheiro."));return}}}
 function aLoja(el){
  el.innerHTML=`<form class="panel" id="fL" style="max-width:560px"><h3>Dados da loja</h3>
  <label for="lT">Telefone / WhatsApp</label><input id="lT" value="${esc(D.loja.tel)}"><label for="lE">Email</label><input id="lE" value="${esc(D.loja.mail)}">
