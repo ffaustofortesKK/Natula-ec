@@ -1994,9 +1994,9 @@ function musFrase(tr,seed){const r=musRng(seed),f=[];let k=5+Math.floor(r()*3);
   const m=tr.raiz+24+tr.esc[k%5]+12*Math.floor(k/5);f.push({s,m,d:r()<.3?4:2})}return f}
 function musVoz(t,m,dur,vol,tipo){const c=MUS.ctx,g=c.createGain();g.connect(MUS.trk);
  const osc=(type,f,det)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;return o};
- if(tipo==="pad"){const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=850;f.connect(g);[-7,7].forEach(d=>{const o=osc("sawtooth",mtof(m),d);o.connect(f);o.start(t);o.stop(t+dur+1.3)});
+ if(tipo==="pad"){const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=1500;f.connect(g);[-7,7].forEach(d=>{const o=osc("sawtooth",mtof(m),d);o.connect(f);o.start(t);o.stop(t+dur+1.3)});
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.6);g.gain.setValueAtTime(vol,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+1.2);return}
- if(tipo==="baixo"){const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=420;f.connect(g);const o=osc("triangle",mtof(m)),o2=osc("sine",mtof(m));o.connect(f);o2.connect(f);[o,o2].forEach(x=>{x.start(t);x.stop(t+dur+.2)});
+ if(tipo==="baixo"){const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=900;f.connect(g);const o=osc("triangle",mtof(m)),o2=osc("sine",mtof(m)),o3=osc("triangle",mtof(m)*2),g3=c.createGain();g3.gain.value=.55;o.connect(f);o2.connect(f);o3.connect(g3);g3.connect(f);[o,o2,o3].forEach(x=>{x.start(t);x.stop(t+dur+.2)});
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(vol*.5,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+.15);return}
  if(tipo==="piano"){const o=osc("sine",mtof(m)),o2=osc("sine",mtof(m)*2),g2=c.createGain();g2.gain.value=.25;o.connect(g);o2.connect(g2);g2.connect(g);[o,o2].forEach(x=>{x.start(t);x.stop(t+dur+.9)});
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+dur+.8);return}
@@ -2013,25 +2013,31 @@ const MUS_RIT={
  suave:{bombo:[0],aro:[12],prato:[],baixo:[[0,8,0],[8,8,7]],piano:[],arp:true}};
 function musPasso(tr,st,t){const r=MUS_RIT[tr.estilo]||MUS_RIT.lounge,sd=60/tr.bpm/4,bar=Math.floor(st/16),s=st%16,ac=tr.acordes[bar%tr.acordes.length],fim=MUS.cur.bars;
  if(bar>=fim){if(bar>=fim+1){musProxima(1,true)}return}
- const ult=bar>=fim-2,intro=bar<2;
- if(s===0)ac.forEach(o=>musVoz(t,tr.raiz+12+o,sd*16,tr.estilo==="kizomba"?.045:.06,"pad"));
+ const ult=bar>=fim-2,intro=bar<1;
+ if(s===0)ac.forEach(o=>musVoz(t,tr.raiz+12+o,sd*16,tr.estilo==="kizomba"?.035:.045,"pad"));
  if(ult)return;
- r.baixo.forEach(([p,d,iv])=>{if(p===s)musVoz(t,tr.raiz-12+ac[0]+iv+(ac[0]<-2?12:0),sd*d,.32,"baixo")});
- if(!intro){if((r.bombo||[]).includes(s))musBat(t,"bombo",.55);if((r.caixa||[]).includes(s))musBat(t,"caixa",.12);if((r.aro||[]).includes(s))musBat(t,"aro",.16);if((r.prato||[]).includes(s))musBat(t,"prato",s%4===2?.07:.04)}
- if(r.piano.includes(s))ac.slice(1).forEach(o=>musVoz(t,tr.raiz+12+o,sd*1.5,.05,"piano"));
- if(r.arp&&s%2===0){const k=(s/2)%ac.length,up=Math.floor(s/2/ac.length)%2;musVoz(t,tr.raiz+24+ac[k]+(up?0:-12),sd*3,tr.estilo==="suave"?.07:.045,"piano")}
- if(bar>=4&&bar<fim-2){const sec=Math.floor((bar-4)/2)%4,fr=sec===2?MUS.cur.fB:MUS.cur.fA,pos=((bar-4)%2)*16+s;
-  fr.filter(n=>n.s===pos).forEach(n=>musVoz(t,n.m,sd*n.d,.075,tr.estilo==="suave"?"piano":"voz"))}}
+ r.baixo.forEach(([p,d,iv])=>{if(p===s)musVoz(t,tr.raiz-12+ac[0]+iv+(ac[0]<-2?12:0),sd*d,.24,"baixo")});
+ if(!intro){if((r.bombo||[]).includes(s))musBat(t,"bombo",.55);if((r.caixa||[]).includes(s))musBat(t,"caixa",.12);if((r.aro||[]).includes(s))musBat(t,"aro",.16);if((r.prato||[]).includes(s))musBat(t,"prato",s%4===2?.11:.06)}
+ if(r.piano.includes(s))ac.slice(1).forEach(o=>musVoz(t,tr.raiz+24+o,sd*1.5,.08,"piano"));
+ if(r.arp&&s%2===0){const k=(s/2)%ac.length,up=Math.floor(s/2/ac.length)%2;musVoz(t,tr.raiz+24+ac[k]+(up?0:-12),sd*3,tr.estilo==="suave"?.11:.08,"piano")}
+ if(bar>=2&&bar<fim-2){const sec=Math.floor((bar-2)/2)%4,fr=sec===2?MUS.cur.fB:MUS.cur.fA,pos=((bar-2)%2)*16+s;
+  fr.filter(n=>n.s===pos).forEach(n=>musVoz(t,n.m,sd*n.d,.13,tr.estilo==="suave"?"piano":"voz"))}}
+function musSilencio(){if(MUS.sil)return MUS.sil;const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+ const a=new Audio(URL.createObjectURL(new Blob([b],{type:"audio/wav"})));a.loop=true;a.setAttribute("playsinline","");a.volume=1;MUS.sil=a;return a}
 function musParar(){clearInterval(MUS.timer);MUS.timer=null;if(MUS.audio){MUS.audio.pause();MUS.audio.src="";MUS.audio=null}
  if(MUS.trk&&MUS.ctx){const a=MUS.trk,b=MUS.seco,t=MUS.ctx.currentTime;[a,b].forEach(x=>{x.gain.cancelScheduledValues(t);x.gain.setValueAtTime(x.gain.value,t);x.gain.linearRampToValueAtTime(0,t+.4)});setTimeout(()=>{try{a.disconnect();b.disconnect()}catch(e){}},600)}MUS.trk=null;MUS.cur=null}
 function musTocar(){const L=musLista();if(!L.length){toast("Não há músicas na lista.");return}MUS.i=((MUS.i%L.length)+L.length)%L.length;const tr=L[MUS.i];musParar();MUS.toca=true;MUS.quer=true;musGuardar();musUI();
  if(tr.url){const a=new Audio();a.src=tr.url;a.volume=.8;MUS.audio=a;a.onended=()=>musProxima(1,true);a.onerror=()=>{if(MUS.audio!==a)return;toast("Não foi possível tocar “"+tr.nome+"”. A passar à seguinte.");setTimeout(()=>musProxima(1,true),800)};
   a.play().catch(err=>{if(MUS.audio!==a)return;if(err&&err.name==="NotAllowedError"){MUS.toca=false;musUI()}else a.onerror()});return}
- const c=musCtx();if(!c){toast("Este aparelho não consegue tocar música.");MUS.toca=false;musUI();return}if(c.state==="suspended")c.resume();
+ const c=musCtx();if(!c){toast("Este aparelho não consegue tocar música.");MUS.toca=false;musUI();return}
+ try{musSilencio().play().catch(()=>{})}catch(e){}
+ if(c.state!=="running")c.resume().catch(()=>{});setTimeout(()=>{if(MUS.toca&&MUS.cur&&c.state!=="running")toast("Toque outra vez no botão 🎵 para ouvir a música.")},1500);
+ if(!MUS.dica){MUS.dica=1;setTimeout(()=>{if(MUS.toca)toast("🎵 A tocar. Se não ouvir, aumente o volume do telemóvel (e no iPhone tire o modo silencioso).")},900)}
  MUS.trk=c.createGain();MUS.trk.connect(MUS.out);MUS.trk.connect(MUS.rev);MUS.seco=c.createGain();MUS.seco.connect(MUS.out);
  const seed=Date.now()%100000;MUS.cur={tr,bars:36,fA:musFrase(tr,seed),fB:musFrase(tr,seed+7)};let st=0,nx=c.currentTime+.1;const cur=MUS.cur;
  MUS.timer=setInterval(()=>{if(MUS.cur!==cur)return;while(nx<c.currentTime+.3){musPasso(tr,st,nx);if(MUS.cur!==cur)return;st++;nx+=60/tr.bpm/4}},40)}
-function musPausar(){MUS.quer=false;MUS.toca=false;musGuardar();musParar();musUI()}
+function musPausar(){MUS.quer=false;MUS.toca=false;musGuardar();musParar();try{MUS.sil&&MUS.sil.pause()}catch(e){}musUI()}
 function musProxima(d,auto){const L=musLista();if(!L.length)return;MUS.i=(MUS.i+(d||1)+L.length)%L.length;musGuardar();if(MUS.toca||!auto)musTocar();else musUI()}
 function musUI(){const w=$("musica");if(!w)return;const L=musLista(),tr=L[((MUS.i%L.length)+L.length)%L.length];w.classList.toggle("toca",MUS.toca);
  $("muPlay").textContent=MUS.toca?"⏸":"🎵";$("muPlay").setAttribute("aria-label",MUS.toca?"Pausar a música":"Ouvir música");$("muPlay").title=MUS.toca?"Pausar":"Ouvir música";
