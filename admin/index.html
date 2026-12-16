@@ -1988,7 +1988,7 @@ const MUS_EMB=[
 const musCfg=()=>({on:true,embutidas:true,lista:[],...(D.loja.musica||{})});
 /* música própria da loja, publicada com o programa (pasta musica/) */
 const MUS_DIR=(document.documentElement.dataset.app?"../":"")+"musica/";
-const MUS_LOJA=[{nome:"Encanto de Natula",url:MUS_DIR+"Encanto_de_Natula.mp3",loja:1},{nome:"Ela é Linda",url:MUS_DIR+"Ela_e_Linda.mp3",loja:1}];
+const MUS_LOJA=[{nome:"Encanto de Natula",url:MUS_DIR+"Encanto_de_Natula.mp3",loja:1},{nome:"Ela é Linda",url:MUS_DIR+"Ela_e_Linda.mp3",loja:1},{nome:"O Segredo da Loja Natula",url:MUS_DIR+"O_Segredo_da_Loja_Natula.mp3",loja:1}];
 const musLista=()=>{const c=musCfg();return [...MUS_LOJA,...(c.lista||[]).filter(m=>m&&(m.url||m.mid))]};
 const MUS={ctx:null,toca:false,i:0,audio:null,timer:null,trk:null,cur:null};
 try{const s=JSON.parse(localStorage.getItem("natulaMusica")||"{}");MUS.quer=!!s.on;MUS.i=+s.i||0}catch(e){}
