@@ -543,6 +543,20 @@ img[data-anim]{transition:transform .2s}
  .gcur{font-size:11px;top:-28px!important;padding:3px 9px 3px 6px;line-height:1.2;white-space:nowrap}.gcur .gtx{display:none}.gcur .gtx2{display:inline}
  #gestor:has(.gcur:not(.hid)) .gbub{margin-bottom:30px!important}
  #gestor:has(.gcur:not(.hid)) .gbub{margin-bottom:38px!important}}
+/* música da loja (app do cliente) */
+#musica{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:4px;padding:4px;border-radius:30px;background:var(--plum);color:#f4ece0;box-shadow:0 8px 24px rgba(30,10,25,.35);border:1px solid rgba(214,178,94,.55);max-width:min(300px,calc(100vw - 170px))}
+#musica.hid{display:none}body.hasbar #musica{bottom:78px}
+#musica button{min-height:0;width:38px;height:38px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--gold2);font-size:18px;line-height:1;display:grid;place-items:center;flex:none;box-shadow:none}
+#musica button:hover{background:rgba(214,178,94,.28);transform:scale(1.08)}
+#musica button:active{transform:scale(.94)}
+#muNome{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding:0 2px;color:#f4ece0}
+#musica:not(.toca) #muNome{display:none}#musica:not(.toca) #muNext{display:none}
+#musica .eq{display:none;align-items:flex-end;gap:2px;height:14px;flex:none;margin-left:4px}#musica.toca .eq{display:flex}
+#musica .eq i{display:block;width:3px;height:4px;background:var(--gold2);border-radius:2px;animation:eqb .9s ease-in-out infinite}
+#musica .eq i:nth-child(2){animation-delay:.3s}#musica .eq i:nth-child(3){animation-delay:.6s}
+@keyframes eqb{0%,100%{height:4px}50%{height:14px}}
+@media(prefers-reduced-motion:reduce){#musica .eq i{animation:none;height:9px}}
+@media(max-width:600px){#musica{right:10px;max-width:calc(100vw - 165px)}#musica button{width:34px;height:34px;font-size:16px}#muNome{font-size:12px}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -721,7 +735,7 @@ const COLS={ferias:"ferias",faltas:"faltas",salarios:"salarios",clientes:"client
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
 const privOf=()=>({msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||"",sal:D.loja.sal||null});
-const pubOf=()=>({gestor:D.loja.gestor||null,upd:+D.loja.upd||0,tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
+const pubOf=()=>({gestor:D.loja.gestor||null,musica:D.loja.musica||null,upd:+D.loja.upd||0,tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function net(t,c){const n=$("net");if(n){n.textContent=t;n.style.color=c}}
 
@@ -834,7 +848,7 @@ function route(){
  const H=location.hash.slice(1);MODE=APP==="loja"?"":(APP||(["caixa","admin","stock"].includes(H)?H:""));
  document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":MODE==="stock"?"Natula-ec · Stock":"Natula-ec";
  $("hTitle").textContent=document.title;
- $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.add("hid");if($("gestor")&&MODE!=="")$("gestor").classList.add("hid");$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
+ $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.add("hid");if($("gestor")&&MODE!=="")$("gestor").classList.add("hid");if(MODE!=="")try{musMontar()}catch(e){}$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
  ["loja","contacto","carrinho","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
  if(MODE===""){renderNav();renderShop();renderContact();renderCart();if(VIEW==="cadastro"&&!$("v-cadastro").dataset.init){$("v-cadastro").dataset.init=1;cadForm()}cliFill();show(VIEW,true)}
  else{$("splash").classList.add("hid");$("v-"+(MODE==="stock"?"admin":MODE)).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
@@ -844,7 +858,7 @@ window.addEventListener("hashchange",route);
 /* ================= BOUTIQUE (clientes) ================= */
 let cat="Todos";
 let VIEW="loja";
-function show(v,keep){setTimeout(()=>{try{gestorMontar();if(v==="carrinho"&&!keep&&VIEW==="carrinho")gPerguntar()}catch(e){console.error(e)}},0);if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
+function show(v,keep){setTimeout(()=>{try{gestorMontar();musMontar();if(v==="carrinho"&&!keep&&VIEW==="carrinho")gPerguntar()}catch(e){console.error(e)}},0);if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
 $("btnStart").onclick=()=>{$("splash").classList.add("hid");show(CLI?"loja":"cadastro")};
 /* ---------- cadastro do cliente ---------- */
 const normTel=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.length===9&&d[0]==="9")d="244"+d;return d};
@@ -1101,7 +1115,7 @@ function bindPonto(){$("fPt").onsubmit=e=>{e.preventDefault();auth($("ptM").valu
 
 /* ================= ADMINISTRAÇÃO ================= */
 let adm=false,admTab="caixas";
-const ADICO={gestor:"🤵",caixas:"🧾",balanco:"📊",vendas:"🛍️",anul:"⛔",stock:"📦",cats:"🏷️",armazem:"🏬",rh:"👥",sal:"💰",conta:"📒",clientes:"🎂",msgs:"✉️",loja:"🏪",perfil:"👤"};
+const ADICO={gestor:"🤵",musica:"🎵",caixas:"🧾",balanco:"📊",vendas:"🛍️",anul:"⛔",stock:"📦",cats:"🏷️",armazem:"🏬",rh:"👥",sal:"💰",conta:"📒",clientes:"🎂",msgs:"✉️",loja:"🏪",perfil:"👤"};
 function renderAdmin(){
  const el=$("v-admin");
  if(FB.on){adm=FB.admin;if(!adm){
@@ -1114,7 +1128,7 @@ function renderAdmin(){
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários, faltas e férias",conta:"Contabilidade",clientes:"Clientes e aniversários",gestor:"Gestor de compras",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
+ const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários, faltas e férias",conta:"Contabilidade",clientes:"Clientes e aniversários",gestor:"Gestor de compras",musica:"Música da loja",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
@@ -1127,7 +1141,7 @@ function renderAdmin(){
   if(filaPend()&&window._filaAv!==hj){window._filaAv=hj;setTimeout(()=>toast("⏸️ Há um envio de mensagens por terminar em Clientes e aniversários."),1500)}
   setTimeout(anivAuto,1200);msgsAvisar()}
  stockAvisar();
- ({gestor:aGestor,sal:aSal,conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
+ ({gestor:aGestor,musica:aMusica,sal:aSal,conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
 function aCaixas(el){
@@ -1840,6 +1854,101 @@ function aMsgs(el){
  if($("ntMsg"))$("ntMsg").onclick=()=>Notification.requestPermission().then(()=>aMsgs(el));
  el.onclick=e=>{const b=e.target.closest("[data-i]");if(b){D.msgs.splice(+b.dataset.i,1);save();renderAdmin()}};
 }
+/* ================= MÚSICA DA LOJA (app do cliente) =================
+   Músicas próprias da Natula-ec, tocadas pelo próprio aparelho (Web Audio, sem ficheiros),
+   mais as músicas que o administrador juntar por link (ficheiro de áudio, ex.: .mp3). */
+const MUS_EMB=[
+ {id:"e1",nome:"Lounge Dourado",bpm:90,raiz:48,estilo:"lounge",esc:[0,2,4,7,9],acordes:[[0,4,7,11],[-3,0,4,7],[2,5,9,12],[-5,-1,2,5]]},
+ {id:"e2",nome:"Tarde em Luanda",bpm:88,raiz:45,estilo:"kizomba",esc:[0,3,5,7,10],acordes:[[0,3,7,12],[-4,0,3,8],[3,7,10,15],[-2,2,5,10]]},
+ {id:"e3",nome:"Noite Suave",bpm:70,raiz:41,estilo:"suave",esc:[0,2,4,7,9],acordes:[[0,4,7,11],[-1,2,6,9],[-3,0,4,7],[-5,-1,2,6]]},
+ {id:"e4",nome:"Passeio na Ilha",bpm:100,raiz:43,estilo:"lounge",esc:[0,2,4,7,9],acordes:[[0,4,7,11],[5,9,12,16],[-3,0,4,7],[2,5,9,12]]}];
+const musCfg=()=>({on:true,embutidas:true,lista:[],...(D.loja.musica||{})});
+const musLista=()=>{const c=musCfg();return [...(c.lista||[]).filter(m=>m&&m.url),...(c.embutidas!==false?MUS_EMB:[])]};
+const MUS={ctx:null,toca:false,i:0,audio:null,timer:null,trk:null,cur:null};
+try{const s=JSON.parse(localStorage.getItem("natulaMusica")||"{}");MUS.quer=!!s.on;MUS.i=+s.i||0}catch(e){}
+const musGuardar=()=>{try{localStorage.setItem("natulaMusica",JSON.stringify({on:MUS.quer,i:MUS.i}))}catch(e){}};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function musCtx(){if(MUS.ctx)return MUS.ctx;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;const c=new C();
+ const comp=c.createDynamicsCompressor();comp.connect(c.destination);const out=c.createGain();out.gain.value=.5;out.connect(comp);
+ const n=Math.floor(c.sampleRate*2.4),b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+ const rev=c.createConvolver();rev.buffer=b;const rg=c.createGain();rg.gain.value=.3;rev.connect(rg);rg.connect(out);
+ const nb=c.createBuffer(1,Math.floor(c.sampleRate*.4),c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ Object.assign(MUS,{ctx:c,out,rev,noise:nb});return c}
+function musRng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* uma frase de 2 compassos (32 semicolcheias) feita a partir da escala; repete-se para a melodia ser fácil de seguir */
+function musFrase(tr,seed){const r=musRng(seed),f=[];let k=5+Math.floor(r()*3);
+ for(let s=0;s<32;s+=2){if(s===30||r()<.38)continue;k=Math.max(0,Math.min(9,k+[-2,-1,-1,0,1,1,2][Math.floor(r()*7)]));
+  const m=tr.raiz+24+tr.esc[k%5]+12*Math.floor(k/5);f.push({s,m,d:r()<.3?4:2})}return f}
+function musVoz(t,m,dur,vol,tipo){const c=MUS.ctx,g=c.createGain();g.connect(MUS.trk);
+ const osc=(type,f,det)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;return o};
+ if(tipo==="pad"){const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=850;f.connect(g);[-7,7].forEach(d=>{const o=osc("sawtooth",mtof(m),d);o.connect(f);o.start(t);o.stop(t+dur+1.3)});
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.6);g.gain.setValueAtTime(vol,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+1.2);return}
+ if(tipo==="baixo"){const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=420;f.connect(g);const o=osc("triangle",mtof(m)),o2=osc("sine",mtof(m));o.connect(f);o2.connect(f);[o,o2].forEach(x=>{x.start(t);x.stop(t+dur+.2)});
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(vol*.5,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+.15);return}
+ if(tipo==="piano"){const o=osc("sine",mtof(m)),o2=osc("sine",mtof(m)*2),g2=c.createGain();g2.gain.value=.25;o.connect(g);o2.connect(g2);g2.connect(g);[o,o2].forEach(x=>{x.start(t);x.stop(t+dur+.9)});
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+dur+.8);return}
+ if(tipo==="voz"){const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=2200;f.connect(g);const o=osc("triangle",mtof(m)),o2=osc("sine",mtof(m),4);o.connect(f);o2.connect(f);[o,o2].forEach(x=>{x.start(t);x.stop(t+dur+.5)});
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.04);g.gain.setValueAtTime(vol*.8,t+dur*.8);g.gain.linearRampToValueAtTime(0,t+dur+.4)}}
+function musBat(t,tipo,vol){const c=MUS.ctx,g=c.createGain();g.connect(MUS.seco);
+ if(tipo==="bombo"){const o=c.createOscillator();o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(42,t+.16);o.connect(g);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.start(t);o.stop(t+.35);return}
+ const s=c.createBufferSource();s.buffer=MUS.noise;const f=c.createBiquadFilter();
+ if(tipo==="prato"){f.type="highpass";f.frequency.value=7500}else{f.type="bandpass";f.frequency.value=tipo==="aro"?2600:1700;f.Q.value=tipo==="aro"?4:.8}
+ s.connect(f);f.connect(g);const d=tipo==="prato"?.045:tipo==="aro"?.05:.13;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.start(t);s.stop(t+d+.02)}
+const MUS_RIT={
+ lounge:{bombo:[0,10],caixa:[4,12],prato:[0,2,4,6,8,10,12,14],baixo:[[0,6,0],[6,3,0],[10,4,7]],piano:[2,6,10,14],arp:false},
+ kizomba:{bombo:[0,7,8],aro:[4,12],prato:[2,6,10,14],baixo:[[0,3,0],[3,4,0],[8,3,0],[11,4,7]],piano:[],arp:true},
+ suave:{bombo:[0],aro:[12],prato:[],baixo:[[0,8,0],[8,8,7]],piano:[],arp:true}};
+function musPasso(tr,st,t){const r=MUS_RIT[tr.estilo]||MUS_RIT.lounge,sd=60/tr.bpm/4,bar=Math.floor(st/16),s=st%16,ac=tr.acordes[bar%tr.acordes.length],fim=MUS.cur.bars;
+ if(bar>=fim){if(bar>=fim+1){musProxima(1,true)}return}
+ const ult=bar>=fim-2,intro=bar<2;
+ if(s===0)ac.forEach(o=>musVoz(t,tr.raiz+12+o,sd*16,tr.estilo==="kizomba"?.045:.06,"pad"));
+ if(ult)return;
+ r.baixo.forEach(([p,d,iv])=>{if(p===s)musVoz(t,tr.raiz-12+ac[0]+iv+(ac[0]<-2?12:0),sd*d,.32,"baixo")});
+ if(!intro){if((r.bombo||[]).includes(s))musBat(t,"bombo",.55);if((r.caixa||[]).includes(s))musBat(t,"caixa",.12);if((r.aro||[]).includes(s))musBat(t,"aro",.16);if((r.prato||[]).includes(s))musBat(t,"prato",s%4===2?.07:.04)}
+ if(r.piano.includes(s))ac.slice(1).forEach(o=>musVoz(t,tr.raiz+12+o,sd*1.5,.05,"piano"));
+ if(r.arp&&s%2===0){const k=(s/2)%ac.length,up=Math.floor(s/2/ac.length)%2;musVoz(t,tr.raiz+24+ac[k]+(up?0:-12),sd*3,tr.estilo==="suave"?.07:.045,"piano")}
+ if(bar>=4&&bar<fim-2){const sec=Math.floor((bar-4)/2)%4,fr=sec===2?MUS.cur.fB:MUS.cur.fA,pos=((bar-4)%2)*16+s;
+  fr.filter(n=>n.s===pos).forEach(n=>musVoz(t,n.m,sd*n.d,.075,tr.estilo==="suave"?"piano":"voz"))}}
+function musParar(){clearInterval(MUS.timer);MUS.timer=null;if(MUS.audio){MUS.audio.pause();MUS.audio.src="";MUS.audio=null}
+ if(MUS.trk&&MUS.ctx){const a=MUS.trk,b=MUS.seco,t=MUS.ctx.currentTime;[a,b].forEach(x=>{x.gain.cancelScheduledValues(t);x.gain.setValueAtTime(x.gain.value,t);x.gain.linearRampToValueAtTime(0,t+.4)});setTimeout(()=>{try{a.disconnect();b.disconnect()}catch(e){}},600)}MUS.trk=null;MUS.cur=null}
+function musTocar(){const L=musLista();if(!L.length){toast("Não há músicas na lista.");return}MUS.i=((MUS.i%L.length)+L.length)%L.length;const tr=L[MUS.i];musParar();MUS.toca=true;MUS.quer=true;musGuardar();musUI();
+ if(tr.url){const a=new Audio();a.src=tr.url;a.volume=.8;MUS.audio=a;a.onended=()=>musProxima(1,true);a.onerror=()=>{if(MUS.audio!==a)return;toast("Não foi possível tocar “"+tr.nome+"”. A passar à seguinte.");setTimeout(()=>musProxima(1,true),800)};
+  a.play().catch(err=>{if(MUS.audio!==a)return;if(err&&err.name==="NotAllowedError"){MUS.toca=false;musUI()}else a.onerror()});return}
+ const c=musCtx();if(!c){toast("Este aparelho não consegue tocar música.");MUS.toca=false;musUI();return}if(c.state==="suspended")c.resume();
+ MUS.trk=c.createGain();MUS.trk.connect(MUS.out);MUS.trk.connect(MUS.rev);MUS.seco=c.createGain();MUS.seco.connect(MUS.out);
+ const seed=Date.now()%100000;MUS.cur={tr,bars:36,fA:musFrase(tr,seed),fB:musFrase(tr,seed+7)};let st=0,nx=c.currentTime+.1;const cur=MUS.cur;
+ MUS.timer=setInterval(()=>{if(MUS.cur!==cur)return;while(nx<c.currentTime+.3){musPasso(tr,st,nx);if(MUS.cur!==cur)return;st++;nx+=60/tr.bpm/4}},40)}
+function musPausar(){MUS.quer=false;MUS.toca=false;musGuardar();musParar();musUI()}
+function musProxima(d,auto){const L=musLista();if(!L.length)return;MUS.i=(MUS.i+(d||1)+L.length)%L.length;musGuardar();if(MUS.toca||!auto)musTocar();else musUI()}
+function musUI(){const w=$("musica");if(!w)return;const L=musLista(),tr=L[((MUS.i%L.length)+L.length)%L.length];w.classList.toggle("toca",MUS.toca);
+ $("muPlay").textContent=MUS.toca?"⏸":"🎵";$("muPlay").setAttribute("aria-label",MUS.toca?"Pausar a música":"Ouvir música");$("muPlay").title=MUS.toca?"Pausar":"Ouvir música";
+ $("muNome").textContent=tr?tr.nome:""}
+function musMontar(){let w=$("musica");const on=MODE===""&&musCfg().on!==false&&musLista().length&&$("splash").classList.contains("hid")&&VIEW!=="cadastro";
+ if(!on){if(w)w.classList.add("hid");if(MUS.toca&&MODE!=="")musParar();return}
+ if(!w){w=document.createElement("div");w.id="musica";w.setAttribute("role","group");w.setAttribute("aria-label","Música");
+  w.innerHTML=`<button id="muPlay" type="button">🎵</button><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="muNome" aria-live="polite"></span><button id="muNext" type="button" aria-label="Pular para a próxima música" title="Próxima música">⏭</button>`;document.body.appendChild(w);
+  $("muPlay").onclick=()=>MUS.toca?musPausar():musTocar();$("muNext").onclick=()=>musProxima(1);
+  if(MUS.quer){const go=()=>{document.removeEventListener("pointerdown",go,true);if(MUS.quer&&!MUS.toca&&MODE==="")musTocar()};document.addEventListener("pointerdown",go,true)}}
+ w.classList.remove("hid");musUI()}
+document.addEventListener("visibilitychange",()=>{if(!MUS.ctx&&!MUS.audio)return;if(document.hidden){if(MUS.ctx&&MUS.ctx.state==="running")MUS.ctx.suspend();if(MUS.audio)MUS.audio.pause()}else if(MUS.toca){if(MUS.ctx)MUS.ctx.resume();if(MUS.audio)MUS.audio.play().catch(()=>{})}});
+function aMusica(el){const c=musCfg(),L=c.lista||[];
+ el.innerHTML=`<div class="panel"><h3>Música no app do cliente</h3><p class="note">O cliente vê um botão 🎵 no canto de baixo: toca a música enquanto mexe na loja e pode <b>pular</b> para a seguinte (⏭). A música só começa quando o cliente toca no botão.</p>
+ <form id="fMu"><label class="chk"><input type="checkbox" id="muOn" ${c.on!==false?"checked":""}><span>Mostrar o botão de música na loja</span></label>
+ <label class="chk"><input type="checkbox" id="muEmb" ${c.embutidas!==false?"checked":""}><span>Incluir as músicas da Natula-ec (${MUS_EMB.map(m=>m.nome).join(", ")}): instrumentais feitas para a loja, tocadas pelo próprio aparelho</span></label>
+ <p><button class="pri">Guardar</button></p></form></div>
+ <div class="panel"><h3>As suas músicas (${L.length})</h3>${L.length?tbl("stack",["Nome","Link",""],L.map((m,i)=>`<tr><td>${esc(m.nome)}</td><td style="word-break:break-all"><span class="cat">${esc(m.url)}</span></td><td class="n"><span class="row" style="justify-content:flex-end"><button data-mup="${i}" ${i?"":"disabled"} aria-label="Subir">↑</button><button data-mut="${i}">▶ Ouvir</button><button class="dang" data-mux="${i}">Remover</button></span></td></tr>`),""):'<p class="note">Ainda não juntou músicas.</p>'}
+ <form id="fMuA"><div class="row"><div><label for="muN">Nome da música</label><input id="muN" required maxlength="80" placeholder="Ex.: Música da entrada"></div>
+ <div style="flex:2"><label for="muU">Link do ficheiro de áudio (.mp3, .m4a…)</label><input id="muU" required type="url" placeholder="https://…/musica.mp3"></div></div>
+ <p class="note">O link tem de abrir o próprio ficheiro de áudio (não serve um link do YouTube). Use músicas que a loja tem direito de pôr a tocar ao público, por exemplo músicas livres de direitos.</p>
+ <p><button class="pri">Juntar à lista</button></p></form></div>`;
+ const gravar=o=>{D.loja.musica={...musCfg(),...o};save();renderAdmin()};
+ $("fMu").onsubmit=e=>{e.preventDefault();gravar({on:$("muOn").checked,embutidas:$("muEmb").checked});toast("Música guardada.")};
+ $("fMuA").onsubmit=e=>{e.preventDefault();const u=$("muU").value.trim();if(!/^https:\/\//i.test(u))return toast("O link tem de começar por https://");
+  if(/youtu\.?be/i.test(u))return toast("Links do YouTube não tocam aqui: use o link de um ficheiro de áudio.");gravar({lista:[...L,{nome:$("muN").value.trim(),url:u}]});toast("Música juntada.")};
+ el.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.mux!==undefined){const l=L.slice();l.splice(+b.dataset.mux,1);gravar({lista:l});toast("Música removida.")}
+  if(b.dataset.mup!==undefined){const i=+b.dataset.mup,l=L.slice();[l[i-1],l[i]]=[l[i],l[i-1]];gravar({lista:l})}
+  if(b.dataset.mut!==undefined){const a=new Audio(L[+b.dataset.mut].url);a.play().then(()=>{toast("A tocar 10 segundos…");setTimeout(()=>a.pause(),10000)}).catch(()=>toast("Este link não toca. Verifique se é um ficheiro de áudio."))}}}
 function aLoja(el){
  el.innerHTML=`<form class="panel" id="fL" style="max-width:560px"><h3>Dados da loja</h3>
  <label for="lT">Telefone / WhatsApp</label><input id="lT" value="${esc(D.loja.tel)}"><label for="lE">Email</label><input id="lE" value="${esc(D.loja.mail)}">
