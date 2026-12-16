@@ -28,9 +28,29 @@ service cloud.firestore {
       allow read, update, delete: if equipa();
     }
 
-    // Documentos, faltas, férias e salários dos colaboradores: só o administrador.
+    // Pedidos da loja online: qualquer cliente pode criar um pedido novo; só a equipa vê e confirma.
+    match /pedidos/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['ts', 'nome', 'tel', 'itens', 'total', 'entrega', 'pag', 'morada', 'comps', 'estado'])
+        && request.resource.data.estado == 'pendente'
+        && request.resource.data.nome is string && request.resource.data.nome.size() < 120
+        && request.resource.data.tel is string && request.resource.data.tel.size() < 40
+        && request.resource.data.itens is list && request.resource.data.itens.size() <= 60
+        && request.resource.data.comps is list && request.resource.data.comps.size() <= 4
+        && request.resource.data.morada is string && request.resource.data.morada.size() <= 400;
+      allow read, update, delete: if equipa();
+    }
+
+    // Comprovativos de pagamento (foto ou PDF): o cliente envia, só a equipa abre.
+    match /comprovativos/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['id', 'tipo', 'nome', 'mime', 'data', 'tam', 'ts', 'origem', 'ref'])
+        && request.resource.data.data is string && request.resource.data.data.size() < 1000000
+        && request.resource.data.origem in ['pedido', 'caixa'];
+      allow read, update, delete: if equipa();
+    }
+
+    // Documentos, faltas, férias, salários e custos dos produtos: só o administrador.
     match /{col}/{id} {
-      allow read, write: if col in ['documentos', 'faltas', 'salarios', 'ferias']
+      allow read, write: if col in ['documentos', 'faltas', 'salarios', 'ferias', 'custos']
         && request.auth != null
         && request.auth.token.email == 'admin@natula-ec.ao';
     }
@@ -41,7 +61,7 @@ service cloud.firestore {
 
     // Tudo o resto (vendas, caixas, stock, colaboradores, anulações...): só a equipa.
     match /{colecao}/{id} {
-      allow read, write: if equipa() && !(colecao in ['documentos', 'faltas', 'salarios', 'ferias']);
+      allow read, write: if equipa() && !(colecao in ['documentos', 'faltas', 'salarios', 'ferias', 'custos', 'pedidos', 'comprovativos']);
     }
   }
 }

@@ -198,7 +198,7 @@ button:not(:disabled):active{transform:translateY(1px) scale(.99);box-shadow:0 1
 /* mesmo visual no Caixa e na Loja: menu vertical à esquerda e cartões 3D */
 #v-caixa:has(> #cxTabs),#v-loja:not(.hid){display:grid;grid-template-columns:250px minmax(0,1fr);column-gap:22px;align-items:start}
 #v-caixa:has(> #cxTabs)>*,#v-loja:not(.hid)>*{grid-column:2;min-width:0}
-#v-caixa>#cxTabs,#v-loja>#chips{grid-column:1;grid-row:1/span 30}
+#v-caixa>#cxTabs,#v-loja>.lcol{grid-column:1;grid-row:1/span 30;min-width:0}
 .adside button .ic img{width:22px;height:22px}
 .adside button em{margin-left:auto;font-style:normal;font-size:12px;opacity:.8;background:rgba(255,255,255,.14);border-radius:999px;padding:0 7px;line-height:20px}
 .adside button.on em{background:rgba(0,0,0,.12)}
@@ -557,6 +557,19 @@ img[data-anim]{transition:transform .2s}
 @keyframes eqb{0%,100%{height:4px}50%{height:14px}}
 @media(prefers-reduced-motion:reduce){#musica .eq i{animation:none;height:9px}}
 @media(max-width:600px){#musica{right:10px;max-width:calc(100vw - 165px)}#musica button{width:34px;height:34px;font-size:16px}#muNome{font-size:12px}}
+/* pedidos online e comprovativos */
+.compbox{margin-top:10px;padding:10px 12px;border:1.5px dashed var(--gold,#c9a24a);border-radius:12px;background:rgba(214,178,94,.08)}
+.compbox.hid{display:none}
+.pedc{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--card,#fff)}
+.pedc.pendente{border-color:#d6a740;box-shadow:0 0 0 3px rgba(214,167,64,.18)}.pedc.recusado{opacity:.7}
+.pedc table{margin-top:8px}
+a.wa.feito{opacity:.75}
+.lucro{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(46,125,50,.07);font-size:14px}
+button.sm{min-height:0;padding:5px 10px;font-size:13px}
+#musSlot #musica{position:static;margin-top:12px;max-width:none;width:100%;box-sizing:border-box;justify-content:flex-start}
+#musSlot #musica:not(.toca)::after{content:"Ouvir música";font-size:13px;color:#f4ece0;padding-right:8px}
+#musSlot #musica #muNome{flex:1}
+@media(max-width:600px){#musSlot #musica{gap:2px;padding:3px}#musSlot #musica:not(.toca)::after{font-size:11px;padding-right:4px}#musSlot #musica .eq{display:none}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -584,7 +597,7 @@ img[data-anim]{transition:transform .2s}
 <main>
   <section id="v-loja" class="hid">
     <h2>A nossa montra</h2><p class="hello" id="hello"></p>
-    <nav class="adside" id="chips" aria-label="Categorias"></nav>
+    <div class="lcol"><nav class="adside" id="chips" aria-label="Categorias"></nav><div id="musSlot"></div></div>
     <input id="q" placeholder="Procurar produto…" style="margin-bottom:16px">
     <div class="grid" id="grid"></div>
   </section>
@@ -599,8 +612,10 @@ img[data-anim]{transition:transform .2s}
       <label for="pyE">Entrega</label><select id="pyE"><option>Levanto na loja</option><option>Entrega ao domicílio (combinar preço)</option></select>
       <label for="pyM">Morada / observação (opcional)</label><textarea id="pyM" rows="2"></textarea>
       <label for="pyP">Forma de pagamento</label><select id="pyP"><option>Transferência / Express</option><option>Multicaixa na entrega</option><option>Dinheiro</option></select>
-      <p><button class="pri" id="pyGo" style="width:100%">Pagar e enviar pedido pelo WhatsApp</button></p>
-      <p class="note">O pedido segue para o WhatsApp da loja com a lista e o total. A loja confirma a disponibilidade e o pagamento consigo.</p>
+      <div id="pyCB" class="compbox"><div id="pyInfo" class="note"></div><label for="pyC">Comprovativo do pagamento (foto ou PDF) <span class="req">*</span></label><input id="pyC" type="file" accept="image/*,application/pdf"><p class="note" style="margin:4px 0 0">Faça o pagamento e anexe aqui o comprovativo. A loja confirma a compra quando o vir.</p></div>
+      <p class="note hid" id="pyEnt">Paga no momento da entrega ou do levantamento.</p>
+      <p><button class="pri" id="pyGo" style="width:100%">Enviar pedido</button></p>
+      <p class="note">O pedido chega à loja com a lista, o total e o comprovativo, e segue também para o WhatsApp da loja.</p>
     </form></div>
   </section>
 
@@ -730,19 +745,19 @@ const FIREBASE_CONFIG={
 const ADMIN_EMAILS=["admin@natula-ec.ao"];
 const FBV="10.12.2";
 const FB={on:false,user:null,admin:false,db:null,auth:null,f:null,unsub:[]};
-const SO_ADMIN=["faltas","salarios","ferias"];
-const COLS={ferias:"ferias",faltas:"faltas",salarios:"salarios",clientes:"clientes",prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
+const SO_ADMIN=["faltas","salarios","ferias","custos"];
+const COLS={pedidos:"pedidos",custos:"custos",ferias:"ferias",faltas:"faltas",salarios:"salarios",clientes:"clientes",prods:"produtos",funcs:"funcionarios",movs:"movimentos",vendas:"vendas",ponto:"ponto",msgs:"mensagens",caixas:"caixas",anul:"anulacoes",excl:"excluidos"};
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
-const privOf=()=>({msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||"",sal:D.loja.sal||null});
-const pubOf=()=>({gestor:D.loja.gestor||null,musica:D.loja.musica||null,upd:+D.loja.upd||0,tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
+const privOf=()=>({whatsMsg:D.loja.whatsMsg||"",msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||"",sal:D.loja.sal||null});
+const pubOf=()=>({gestor:D.loja.gestor||null,musica:D.loja.musica||null,pagInfo:D.loja.pagInfo||"",upd:+D.loja.upd||0,tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function net(t,c){const n=$("net");if(n){n.textContent=t;n.style.color=c}}
 
 /* ---------- dados (partilhados pelas três partes) ---------- */
 const KEY="sandraLoja2";
 const SEED={
- loja:{tel:"+244 950 897 817",mail:"loja@natula-ec.ao",morada:"Rotunda do Camama, por trás do Arreiou que está junto do viaduto, Luanda",adminPass:"sandra2404",whats:"244950897817"},
+ loja:{whatsMsg:"244950896688",tel:"+244 950 897 817",mail:"loja@natula-ec.ao",morada:"Rotunda do Camama, por trás do Arreiou que está junto do viaduto, Luanda",adminPass:"sandra2404",whats:"244950896688,244950897817"},
  prods:[
   {id:1,nome:"Vestido floral midi",cat:"Vestuário",preco:18500,stock:12,min:3},
   {id:2,nome:"Blusa de seda",cat:"Vestuário",preco:12000,stock:8,min:3},
@@ -763,7 +778,7 @@ const SEED={
 };
 let D;
 const load=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!d||!d.prods)d=JSON.parse(JSON.stringify(SEED));
- for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl","clientes","faltas","salarios","ferias"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
+ for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl","clientes","faltas","salarios","ferias","pedidos","custos"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
 D=load();
 const save=()=>{if(!FB.on){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}else syncAll()};
 const LOCAL=JSON.parse(JSON.stringify(D));
@@ -900,6 +915,12 @@ $("q").oninput=renderShop;
 /* ---------- carrinho do cliente ---------- */
 let CART=[];try{CART=JSON.parse(localStorage.getItem("natulaCarrinho"))||[]}catch(e){}
 const saveCart=()=>{try{localStorage.setItem("natulaCarrinho",JSON.stringify(CART))}catch(e){}renderCart();try{if($("gestor"))gCesto()}catch(e){}};
+/* WhatsApp da loja: pedidos vão para todos os números da lista; mensagens aos clientes saem do número de mensagens */
+const WA_PED_DEF="244950896688,244950897817",WA_MSG_DEF="244950896688";
+const waNum=x=>{let d=String(x||"").replace(/\D/g,"");if(d.length===9)d="244"+d;return d.length>=11?d:""};
+const whatsPedidos=()=>{let w=String(D.loja.whats||"").trim();if(!w||w==="244950897817")w=WA_PED_DEF;return [...new Set(w.split(/[,;/\s]+/).map(waNum).filter(Boolean))]};
+const whatsMsg=()=>waNum(D.loja.whatsMsg)||WA_MSG_DEF;
+const telFmt=n=>{const d=String(n).replace(/\D/g,"");return d.length===12?`+${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6,9)} ${d.slice(9)}`:"+"+d};
 const cartItems=()=>CART.map(c=>({...c,p:D.prods.find(x=>x.id===c.id)})).filter(c=>c.p);
 $("grid").onclick=e=>{const b=e.target.closest("[data-buy]");if(!b)return;const p=D.prods.find(x=>x.id==b.dataset.buy);if(!p)return;
  const c=CART.find(x=>x.id===p.id);if((c?c.q:0)>=p.stock)return toast("Não há mais unidades disponíveis deste produto.");
@@ -912,7 +933,7 @@ function updBar(n,tot){if(n===undefined){const it=cartItems();n=it.reduce((a,c)=
  if(on)$("cartBar").innerHTML=`${BASKET}Ver carrinho · ${n} ${n===1?"produto":"produtos"} · <span>${kz(tot)}</span>`}
 function renderCart(){
  const it=cartItems(),n=it.reduce((a,c)=>a+c.q,0),tot=it.reduce((a,c)=>a+c.q*pr(c.p),0);
- $("cartN").textContent=n;updBar(n,tot);$("cartTot").textContent=kz(tot);$("pyGo").disabled=!n;
+ $("cartN").textContent=n;updBar(n,tot);$("cartTot").textContent=kz(tot);$("pyGo").disabled=!n;try{pyModo()}catch(e){}
  $("cartList").innerHTML=`<h3>Produtos guardados</h3>`+(n?it.map(c=>`<div class="cartrow"><span><b>${esc(c.p.nome)}</b><br><span class="cat">${esc(c.p.cat)} · ${kz(pr(c.p))} cada${promoAtiva(c.p)?" 🔥 promoção":""}${c.q>c.p.stock?` · <span class="red">só há ${c.p.stock}</span>`:""}</span></span>
  <span class="qty"><button data-cm="${c.id}" aria-label="Menos um">−</button><b>${c.q}</b><button data-cp="${c.id}" aria-label="Mais um">+</button><button class="dang" data-cx="${c.id}">Excluir</button></span>
  <span class="n price">${kz(c.q*pr(c.p))}</span></div>`).join("")+`<p><button id="cartMore">Continuar a comprar</button></p>`
@@ -924,21 +945,35 @@ $("cartList").onclick=e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.cp){if(p&&c.q>=p.stock)return toast("Não há mais unidades disponíveis.");c.q++}
  if(b.dataset.cm){c.q--;if(c.q<=0)CART=CART.filter(x=>x!==c)}
  if(b.dataset.cx)CART=CART.filter(x=>x!==c);saveCart()};
-$("fPay").onsubmit=e=>{e.preventDefault();const it=cartItems();if(!it.length)return toast("O carrinho está vazio.");
+const pyTransf=()=>/^Transfer/i.test($("pyP").value);
+function pyModo(){const t=pyTransf();$("pyCB").classList.toggle("hid",!t);$("pyEnt").classList.toggle("hid",t);
+ const i=String(D.loja.pagInfo||"").trim();$("pyInfo").innerHTML=i?`<b>Dados para pagamento:</b><br>${esc(i).replace(/\n/g,"<br>")}`:""}
+$("pyP").onchange=pyModo;try{pyModo()}catch(e){}
+$("fPay").onsubmit=async e=>{e.preventDefault();const it=cartItems();if(!it.length)return toast("O carrinho está vazio.");
  const bad=it.find(c=>c.q>c.p.stock);if(bad)return toast(`Só há ${bad.p.stock} de ${bad.p.nome}. Ajuste o carrinho.`);
- const tot=it.reduce((a,c)=>a+c.q*pr(c.p),0),nome=$("pyN").value.trim(),tel=$("pyT").value.trim();
- const txt=`Olá Natula-ec! Quero fazer este pedido:\n\n${it.map(c=>`• ${c.q}× ${c.p.nome} = ${kz(c.q*pr(c.p))}${promoAtiva(c.p)?" (promoção)":""}`).join("\n")}\n\n*Total: ${kz(tot)}*\n\nNome: ${nome}\nTelefone: ${tel}\nEntrega: ${$("pyE").value}\nPagamento: ${$("pyP").value}${$("pyM").value.trim()?"\nMorada / observação: "+$("pyM").value.trim():""}`;
- const num=String(D.loja.whats||"").replace(/\D/g,"");const url=`https://wa.me/${num}?text=${encodeURIComponent(txt)}`;
- const r={ts:Date.now(),nome,tel,msg:"PEDIDO PELO SITE\n"+txt.split("\n").slice(2).join("\n")};
- modal(`<h3>Pedido pronto</h3><p>${it.length} produto(s) · <b>${kz(tot)}</b></p><p class="pedest" id="pedEst">A registar o pedido na loja…</p><p>Para a loja receber também no WhatsApp: toque no botão verde e, no WhatsApp, carregue em <b>Enviar</b> ➤.</p>
- <p><a class="wa" id="waGo" href="${esc(url)}" target="_blank" rel="noopener">Abrir WhatsApp e enviar pedido</a></p>
- <p class="note">Número da loja: +${esc(num)}</p><p class="row"><button data-close>Voltar</button><button id="pyClear">Pedido enviado, limpar carrinho</button></p>`);
- $("pyClear").onclick=()=>{CART=[];saveCart();closeModal();show("loja");toast("Obrigado pelo seu pedido!")};
+ const tot=it.reduce((a,c)=>a+c.q*pr(c.p),0),nome=$("pyN").value.trim(),tel=$("pyT").value.trim(),pag=$("pyP").value,file=$("pyC").files[0];
+ if(pyTransf()&&!file){toast("Anexe o comprovativo do pagamento.");$("pyC").focus();return}
+ let comps=[];if(pyTransf()){const bt=$("pyGo");bt.disabled=true;bt.textContent="A preparar o comprovativo…";
+  try{comps=await docPreparar(file,"Comprovativo")}catch(err){toast(err.message||"Não foi possível ler o comprovativo.");return}finally{bt.disabled=false;bt.textContent="Enviar pedido"}
+  if(comps.some(d=>d.data.length>MAXDOC))return toast("O comprovativo é grande demais. Tire uma fotografia mais pequena.")}
+ const pid="ped"+newId(),morada=$("pyM").value.trim().slice(0,400);
+ const ped={id:pid,ts:Date.now(),nome:nome.slice(0,110),tel:tel.slice(0,30),itens:it.map(c=>({id:c.p.id,nome:c.p.nome+(promoAtiva(c.p)?" (promoção)":""),preco:pr(c.p),qtd:c.q})),total:tot,entrega:$("pyE").value,pag,morada,comps:comps.map(d=>d.id),estado:"pendente"};
+ const txt=`Olá Natula-ec! Quero fazer este pedido:\n\n${it.map(c=>`• ${c.q}× ${c.p.nome} = ${kz(c.q*pr(c.p))}${promoAtiva(c.p)?" (promoção)":""}`).join("\n")}\n\n*Total: ${kz(tot)}*\n\nNome: ${nome}\nTelefone: ${tel}\nEntrega: ${ped.entrega}\nPagamento: ${pag}${comps.length?" (comprovativo enviado pelo site)":""}${morada?"\nMorada / observação: "+morada:""}\nPedido nº ${pid.slice(-6).toUpperCase()}`;
+ const nums=whatsPedidos();
+ modal(`<h3>Pedido pronto</h3><p>${it.length} produto(s) · <b>${kz(tot)}</b>${comps.length?" · 📎 comprovativo anexado":""}</p><p class="pedest" id="pedEst">A enviar o pedido para a loja…</p>
+ <p>Envie também pelo WhatsApp para ${nums.length>1?"os dois números da loja":"a loja"}: toque em cada botão verde e, no WhatsApp, carregue em <b>Enviar</b> ➤.</p>
+ ${nums.map((n,i)=>`<p><a class="wa" data-wan="${i}" href="${esc(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`)}" target="_blank" rel="noopener">Enviar para ${esc(telFmt(n))}</a></p>`).join("")}
+ <p class="row"><button data-close>Voltar</button><button id="pyClear">Pedido enviado, limpar carrinho</button></p>`);
+ $("modal").querySelectorAll("[data-wan]").forEach(a=>a.addEventListener("click",()=>{setTimeout(()=>{a.textContent="✓ "+a.textContent.replace(/^✓ /,"");a.classList.add("feito")},400)}));
+ $("pyClear").onclick=()=>{CART=[];saveCart();$("pyC").value="";closeModal();show("loja");toast("Obrigado pelo seu pedido!")};
  const est=(h,cl)=>{const e=$("pedEst");if(e){e.innerHTML=h;e.className="pedest "+(cl||"")}};
- if(FB.on){Promise.race([FB.f.setDoc(FB.f.doc(FB.db,"mensagens",newId()),r),new Promise((_,ko)=>setTimeout(()=>ko(new Error("sem-resposta")),15000))])
-  .then(()=>est("✅ O seu pedido já chegou à loja (Administração › Mensagens).","ok"))
-  .catch(err=>{console.error(err);est(err.message==="sem-resposta"?"⏳ A internet está lenta: o pedido fica guardado e chega à loja assim que houver ligação. Envie também pelo WhatsApp.":"⚠️ Não foi possível registar o pedido na loja ("+esc(err.code||err.message||"erro")+"). Envie pelo WhatsApp, por favor.","no")})}
- else{D.msgs.unshift(r);save();est("✅ Pedido registado (modo local, só neste aparelho).","ok")}};
+ if(FB.on){const {doc,setDoc}=FB.f,lim=(pp,ms)=>Promise.race([pp,new Promise((_,ko)=>setTimeout(()=>ko(new Error("sem-resposta")),ms))]);
+  const reserva=()=>setDoc(doc(FB.db,"mensagens",newId()),{ts:ped.ts,nome:ped.nome,tel:ped.tel,msg:"PEDIDO PELO SITE\n"+txt.split("\n").slice(2).join("\n").slice(0,1900)});
+  lim((async()=>{for(const d of comps)await setDoc(doc(FB.db,"comprovativos",d.id),{...d,origem:"pedido",ref:pid});const o={...ped};delete o.id;await setDoc(doc(FB.db,"pedidos",pid),o)})(),40000)
+  .then(()=>est("✅ O seu pedido "+(comps.length?"e o comprovativo já chegaram":"já chegou")+" à loja. Vai receber a confirmação.","ok"))
+  .catch(err=>{console.error(err);if(err.message==="sem-resposta")return est("⏳ A internet está lenta: o pedido fica guardado e chega à loja assim que houver ligação. Envie também pelo WhatsApp.");
+   reserva().then(()=>est("✅ O pedido chegou à loja"+(comps.length?" (envie o comprovativo também pelo WhatsApp)":"")+".","ok")).catch(e2=>{console.error(e2);est("⚠️ Não foi possível registar o pedido na loja ("+esc(err.code||err.message||"erro")+"). Envie pelo WhatsApp, por favor.","no")})})}
+ else{for(const d of comps)compGuardarLocal({...d,origem:"pedido",ref:pid});D.pedidos.unshift(ped);save();est("✅ Pedido registado (modo local, só neste aparelho).","ok")}};
 /* nas apps Android, os links do WhatsApp (e outros externos) abrem fora da app */
 document.addEventListener("click",e=>{const a=e.target.closest('a[target="_blank"]');if(!a||!window.NatulaAndroid)return;const h=a.getAttribute("href")||"";if(!/^https?:/i.test(h))return;
  e.preventDefault();try{if(NatulaAndroid.abrir){NatulaAndroid.abrir(h);return}}catch(x){}location.href=h},true);
@@ -973,9 +1008,9 @@ function stats(s){
  const total=ok.reduce((a,v)=>a+v.total,0),din=ok.filter(v=>v.pag==="Dinheiro").reduce((a,v)=>a+v.total,0);
  return{vs,ok,n:ok.length,total,din,esperado:(s.fundo||0)+din,nAnul:D.anul.filter(a=>a.caixa===s.id).length,vendAnul:vs.length-ok.length}
 }
-let cxU=null,cart=[],cq="",cxTab="caixa",cxCli="",cxCat=null,cxPagV="Dinheiro",cxRef="";
+let cxCompF=null,cxU=null,cart=[],cq="",cxTab="caixa",cxCli="",cxCat=null,cxPagV="Dinheiro",cxRef="";
 const PAGREF={"Multicaixa (TPA)":"Referência do comprovativo do TPA","Transferência":"Referência da transferência"};
-const pagTxt=v=>esc(v.pag)+(v.ref?`<br><span class="cat">Ref. ${esc(v.ref)}</span>`:"");
+const pagTxt=v=>esc(v.pag)+(v.ref?`<br><span class="cat">Ref. ${esc(v.ref)}</span>`:"")+(v.comps&&v.comps.length?`<br>${compBtn(v)}`:"");
 const cliByTel=t=>{const n=normTel(t);return n?D.clientes.find(c=>c.tel===n):null};
 const cliNome=c=>c?(c.nome+" "+(c.sobrenome||"")).trim():"";
 const iniciais=n=>String(n||"").trim().split(/\s+/).filter(Boolean).map(x=>x[0]).filter((x,i,a)=>i===0||i===a.length-1).join("").toUpperCase();
@@ -994,8 +1029,10 @@ function renderCaixa(){
   <label for="dvP">Senha da conta da loja</label><input id="dvP" type="password" autocomplete="current-password" required>
   <p><button class="pri">Ligar aparelho</button></p></form>`;
   $("fDev").onsubmit=e=>{e.preventDefault();FB.f.signInWithEmailAndPassword(FB.auth,contaDe($("dvE").value,"caixa@natula-ec.ao"),$("dvP").value).then(()=>toast("Aparelho ligado à loja.")).catch(()=>toast("Utilizador ou senha incorretos."))};return}
- const tabs=`<nav class="adside" id="cxTabs" aria-label="Menu do caixa">${[["caixa","🧾","Caixa"],["ponto","⏱️","Ponto (entrada / saída)"]].map(([k,i,t])=>`<button data-t="${k}" class="${cxTab===k?"on":""}" ${cxTab===k?'aria-current="page"':""}><span class="ic" aria-hidden="true">${i}</span><span class="tx">${t}</span></button>`).join("")}</nav>`;
+ const tabs=`<nav class="adside" id="cxTabs" aria-label="Menu do caixa">${[["caixa","🧾","Caixa"],["pedidos","📥","Pedidos online"],["ponto","⏱️","Ponto (entrada / saída)"]].map(([k,i,t])=>`<button data-t="${k}" class="${cxTab===k?"on":""}${k==="pedidos"&&pedPend().length?" novo":""}" ${cxTab===k?'aria-current="page"':""}><span class="ic" aria-hidden="true">${i}</span><span class="tx">${t}</span>${k==="pedidos"&&pedPend().length?`<span class="bdg">${pedPend().length}</span>`:""}</button>`).join("")}</nav>`;
+ pedAvisar("caixa");
  if(cxTab==="ponto"){el.innerHTML=`<h2>Ponto dos funcionários</h2>${tabs}`+pontoHTML();bindTabs();bindPonto();return}
+ if(cxTab==="pedidos"){el.innerHTML=`<h2>Pedidos online</h2>${tabs}`+pedidosHTML("caixa");bindTabs();bindPedidos(el,"caixa");return}
  if(!cxU){
   el.innerHTML=`<h2>Caixa</h2>${tabs}<form class="panel" id="fCx" style="max-width:420px"><h3>Entrar no caixa</h3>
   ${nameFields("cx")}<p><button class="pri">Entrar</button></p>
@@ -1030,7 +1067,8 @@ function renderCaixa(){
  <div class="total"><span>Total</span><span>${kz(tot)}</span></div>
  <label for="cxCl">Cliente (telefone, opcional)</label><input id="cxCl" type="tel" list="cxClL" value="${esc(cxCli)}" placeholder="Para contar nas compras do cliente"><datalist id="cxClL">${D.clientes.map(c=>`<option value="${esc(c.tel)}">${esc(cliNome(c))}</option>`).join("")}</datalist><p class="note" id="cxClN" style="margin:4px 0 0">${cliByTel(cxCli)?"Cliente: "+esc(cliNome(cliByTel(cxCli))):""}</p>
  <label for="cxPag">Pagamento</label><select id="cxPag">${["Dinheiro","Multicaixa (TPA)","Transferência"].map(o=>`<option ${o===cxPagV?"selected":""}>${o}</option>`).join("")}</select>
- <div id="cxRefB" class="${PAGREF[cxPagV]?"":"hid"}"><label for="cxRef" id="cxRefL">${PAGREF[cxPagV]||""} <span class="req">*</span></label><input id="cxRef" value="${esc(cxRef)}" maxlength="60" autocomplete="off" placeholder="Nº que vem no talão / comprovativo"></div>
+ <div id="cxRefB" class="${PAGREF[cxPagV]?"":"hid"}"><label for="cxRef" id="cxRefL">${PAGREF[cxPagV]||""} <span class="req">*</span></label><input id="cxRef" value="${esc(cxRef)}" maxlength="60" autocomplete="off" placeholder="Nº que vem no talão / comprovativo">
+ <label for="cxComp">Anexar comprovativo (foto ou PDF, opcional)</label><input id="cxComp" type="file" accept="image/*,application/pdf"><p class="note" id="cxCompN" style="margin:4px 0 0">${cxCompF?"📎 "+esc(cxCompF.name):""}</p></div>
  <p class="row"><button class="dang" id="cxClr" ${cart.length?"":"disabled"}>Anular venda em curso</button><button class="pri" id="cxOk" ${cart.length?"":"disabled"}>Finalizar venda</button></p>
  <p class="note">Excluir ou anular pede sempre uma justificação, que fica registada.</p></div></div>
  <div class="panel"><h3>Vendas desta caixa</h3>${tbl("stack",["Nº","Hora","Itens","Pagamento","#Total","Estado"],
@@ -1051,6 +1089,7 @@ function renderCaixa(){
  $("cxOk").onclick=()=>finalizar(s,tot);
  $("cxPag").onchange=e=>{cxPagV=e.target.value;const l=PAGREF[cxPagV];$("cxRefB").classList.toggle("hid",!l);if(l){$("cxRefL").innerHTML=l+' <span class="req">*</span>';$("cxRef").focus()}};
  $("cxRef").oninput=e=>{cxRef=e.target.value};
+ $("cxComp").onchange=e=>{cxCompF=e.target.files[0]||null;$("cxCompN").textContent=cxCompF?"📎 "+cxCompF.name:""};
  $("cxCl").oninput=e=>{cxCli=e.target.value;const c=cliByTel(cxCli);$("cxClN").textContent=c?"Cliente: "+cliNome(c):cxCli.trim()?"Cliente não cadastrado (a venda grava na mesma)":""};
  el.onclick=e=>{const b=e.target.closest("[data-av]");if(b)anularVenda(s,D.vendas.find(v=>v.n==b.dataset.av))};
  $("cxFecho").onclick=()=>fecharCaixa(s);
@@ -1074,7 +1113,9 @@ function finalizar(s,tot){
   D.movs.unshift({ts,tipo:"Saída",prod:p.nome,qtd:i.qtd,motivo:"Venda nº "+n,por:cxU.nome})});
  const v={n,ts,caixa:s.id,func:cxU.nome,mec:cxU.mec,itens:cart.map(i=>({...i})),total:tot,pag,anulada:false};if(ref)v.ref=ref;
  const cl=cliByTel(cxCli);if(normTel(cxCli)){v.cliTel=normTel(cxCli);if(cl)v.cliNome=cliNome(cl)}
+ const cf=PAGREF[pag]?cxCompF:null;cxCompF=null;
  D.vendas.unshift(v);save();cart=[];cxCli="";cxRef="";cxPagV="Dinheiro";renderCaixa();
+ if(cf)docPreparar(cf,"Comprovativo").then(async ds=>{for(const d of ds)await compGuardar({...d,origem:"caixa",ref:"venda "+n});v.comps=ds.map(d=>d.id);save();toast("📎 Comprovativo guardado na venda nº "+n+".")}).catch(err=>{console.error(err);toast("Atenção: o comprovativo não foi guardado ("+(err.message||err.code)+").")});
  modal(`<h3>Recibo nº ${n}</h3><p class="note">${dt(ts)} · ${esc(v.func)} · ${esc(pag)}${ref?" (ref. "+esc(ref)+")":""} · Caixa nº ${s.id}${v.cliNome?" · Cliente: "+esc(v.cliNome):""}</p><table>${v.itens.map(i=>`<tr><td>${i.qtd}× ${esc(i.nome)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}
  <tr><th>Total</th><th class="n">${kz(v.total)}</th></tr></table><p class="note">Stock atualizado automaticamente.</p><p><button class="pri" data-close>Nova venda</button></p>`);
 }
@@ -1115,7 +1156,7 @@ function bindPonto(){$("fPt").onsubmit=e=>{e.preventDefault();auth($("ptM").valu
 
 /* ================= ADMINISTRAÇÃO ================= */
 let adm=false,admTab="caixas";
-const ADICO={gestor:"🤵",musica:"🎵",caixas:"🧾",balanco:"📊",vendas:"🛍️",anul:"⛔",stock:"📦",cats:"🏷️",armazem:"🏬",rh:"👥",sal:"💰",conta:"📒",clientes:"🎂",msgs:"✉️",loja:"🏪",perfil:"👤"};
+const ADICO={gestor:"🤵",musica:"🎵",pedidos:"📥",caixas:"🧾",balanco:"📊",vendas:"🛍️",anul:"⛔",stock:"📦",cats:"🏷️",armazem:"🏬",rh:"👥",sal:"💰",conta:"📒",clientes:"🎂",msgs:"✉️",loja:"🏪",perfil:"👤"};
 function renderAdmin(){
  const el=$("v-admin");
  if(FB.on){adm=FB.admin;if(!adm){
@@ -1128,20 +1169,20 @@ function renderAdmin(){
   <label for="adP">Senha de administrador</label><input id="adP" type="password" required><p><button class="pri">Entrar</button></p>
 </form>`;
   $("fAd").onsubmit=e=>{e.preventDefault();if($("adP").value===D.loja.adminPass){adm=true;renderAdmin()}else toast("Senha incorreta.")};return}
- const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários, faltas e férias",conta:"Contabilidade",clientes:"Clientes e aniversários",gestor:"Gestor de compras",musica:"Música da loja",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
+ const ST=MODE==="stock";let T={caixas:"Caixas e funcionários",balanco:"Balanço",vendas:"Vendas",anul:"Anulações e exclusões",stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém",rh:"Recursos humanos",sal:"Salários, faltas e férias",conta:"Contabilidade",clientes:"Clientes e aniversários",gestor:"Gestor de compras",musica:"Música da loja",pedidos:"Pedidos online",msgs:"Mensagens",loja:"Loja",perfil:"O meu perfil"};
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
- <div class="adwrap"><nav class="adside" id="adTabs" aria-label="Menu da administração">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" ${k===admTab?'aria-current="page"':""} class="${k===admTab?"on":""}${k==="msgs"&&msgsNovas().length?" novo":""}${k==="stock"&&stockBaixo().length?" novo":""}"><span class="ic" aria-hidden="true">${ADICO[k]||"•"}</span><span class="tx">${v}</span>${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}${k==="clientes"&&anivBreve().length?" 🎂":""}${k==="msgs"&&msgsNovas().length?`<span class="bdg">${msgsNovas().length}</span>`:""}${k==="stock"&&stockBaixo().length?`<span class="bdg" title="Produtos no stock mínimo ou abaixo">${stockBaixo().length}</span>`:""}</button>`).join("")}</nav><div class="admain">${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}${ST?"":anivAlerta()}<div id="adBody"></div></div></div>`;
+ <div class="adwrap"><nav class="adside" id="adTabs" aria-label="Menu da administração">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" ${k===admTab?'aria-current="page"':""} class="${k===admTab?"on":""}${k==="msgs"&&msgsNovas().length?" novo":""}${k==="stock"&&stockBaixo().length?" novo":""}${k==="pedidos"&&pedPend().length?" novo":""}"><span class="ic" aria-hidden="true">${ADICO[k]||"•"}</span><span class="tx">${v}</span>${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}${k==="clientes"&&anivBreve().length?" 🎂":""}${k==="msgs"&&msgsNovas().length?`<span class="bdg">${msgsNovas().length}</span>`:""}${k==="stock"&&stockBaixo().length?`<span class="bdg" title="Produtos no stock mínimo ou abaixo">${stockBaixo().length}</span>`:""}${k==="pedidos"&&pedPend().length?`<span class="bdg" title="Pedidos à espera de confirmação">${pedPend().length}</span>`:""}</button>`).join("")}</nav><div class="admain">${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}${ST?"":anivAlerta()}<div id="adBody"></div></div></div>`;
  $("adOut").onclick=()=>{adm=false;if(FB.on)FB.f.signOut(FB.auth);renderAdmin()};
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
  const body=$("adBody");body.onclick=null;
  if(!ST){const al=$("anivAl");if(al)al.onclick=e=>{const b=e.target.closest("[data-pb]");if(b)parabens(D.clientes.find(c=>c.id===b.dataset.pb));if(e.target.closest("[data-vc]")){admTab="clientes";renderAdmin()}};
   const hj=new Date().toDateString();if(anivBreve().length&&window._anivAv!==hj){window._anivAv=hj;toast("🎂 Há clientes a fazer anos: veja o aviso no topo.")}
   if(filaPend()&&window._filaAv!==hj){window._filaAv=hj;setTimeout(()=>toast("⏸️ Há um envio de mensagens por terminar em Clientes e aniversários."),1500)}
-  setTimeout(anivAuto,1200);msgsAvisar()}
+  setTimeout(anivAuto,1200);msgsAvisar();if(!ST)pedAvisar("admin")}
  stockAvisar();
- ({gestor:aGestor,musica:aMusica,sal:aSal,conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
+ ({gestor:aGestor,musica:aMusica,pedidos:aAdmPedidos,sal:aSal,conta:aConta,clientes:aClientes,caixas:aCaixas,balanco:aBal,vendas:aVendas,anul:aAnul,stock:aStock,cats:aCats,armazem:aArm,rh:aRH,msgs:aMsgs,loja:aLoja,perfil:aPerfil})[admTab](body);
 }
 
 function aCaixas(el){
@@ -1180,6 +1221,7 @@ function aBal(el){
  const vs=D.vendas.filter(v=>inR(v.ts)),ok=vs.filter(v=>!v.anulada);
  const total=ok.reduce((a,v)=>a+v.total,0),un=ok.reduce((a,v)=>a+v.itens.reduce((x,i)=>x+i.qtd,0),0);
  const anR=D.anul.filter(a=>inR(a.ts)),anV=anR.reduce((a,x)=>a+(x.valor||0),0);
+ let luC=0,luS=0;ok.forEach(v=>v.itens.forEach(i=>{const cu=custoUn(i.id);if(cu===null)luS+=i.qtd;else luC+=i.qtd*(i.preco-cu)}));const luOn=custosOk()&&(D.custos||[]).length;
  const grp=(arr,key)=>{const m={};arr.forEach(x=>{const k=key(x);(m[k]=m[k]||{n:0,t:0,q:0}).n++;});return m};
  const pag={};ok.forEach(v=>{const o=pag[v.pag]=pag[v.pag]||{n:0,t:0};o.n++;o.t+=v.total});
  const fun={};ok.forEach(v=>{const o=fun[v.func]=fun[v.func]||{n:0,t:0,a:0};o.n++;o.t+=v.total});anR.forEach(a=>{(fun[a.func]=fun[a.func]||{n:0,t:0,a:0}).a++});
@@ -1197,7 +1239,7 @@ function aBal(el){
  <h3>Balanço · ${esc(r.txt)}</h3>
  <div class="kpis"><div class="kpi"><b>${kz(total)}</b><span>total vendido</span></div><div class="kpi"><b>${ok.length}</b><span>vendas</span></div>
  <div class="kpi"><b>${kz(ok.length?Math.round(total/ok.length):0)}</b><span>valor médio por venda</span></div><div class="kpi"><b>${un}</b><span>unidades vendidas</span></div>
- <div class="kpi"><b class="${anR.length?"red":""}">${kz(anV)}</b><span>anulado / excluído (${anR.length})</span></div></div>
+ <div class="kpi"><b class="${anR.length?"red":""}">${kz(anV)}</b><span>anulado / excluído (${anR.length})</span></div>${luOn?`<div class="kpi"><b class="${luC<0?"red":""}">${kz(luC)}</b><span>lucro estimado${luS?` (${luS} un. sem custo registado)`:""}</span></div>`:""}</div>
  ${dayRows.length>1?`<div class="panel"><h3>Vendas por dia</h3><div class="bars">${dayRows.map(([d,t])=>`<div class="bar"><span>${esc(d)}</span><i style="width:${Math.max(1,t/mx*100)}%"></i><span>${kz(t)}</span></div>`).join("")}</div></div>`:""}
  <div class="bal2"><div class="panel"><h3>Por forma de pagamento</h3>${tbl("",["Pagamento","#Vendas","#Total","#%"],sorted(pag,o=>o.t).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${kz(o.t)}</td><td class="n">${pct(o.t)}</td></tr>`),"Sem vendas no período.")}</div>
  <div class="panel"><h3>Por funcionário</h3>${tbl("",["Funcionário","#Vendas","#Total","#Anulações"],sorted(fun,o=>o.t).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${kz(o.t)}</td><td class="n">${o.a}</td></tr>`),"Sem vendas no período.")}</div>
@@ -1255,7 +1297,7 @@ function aStock(el){
  <div class="doclist">${low.slice().sort((a,b)=>a.stock-b.stock).map(p=>`<div class="doci"><span class="t"><b>${esc(p.nome)}</b><span>${esc(p.cat)} · ${p.stock<=0?'<b class="red">esgotado</b>':`restam <b>${p.stock}</b>`} · mínimo ${p.min}</span></span><button data-ent="${p.id}">Registar entrada</button></div>`).join("")}</div></div>`:""}
  <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="flex:1">Produtos por grupo</h3><button id="pImp">Importar do Excel</button><button class="pri" id="pNew">+ Novo produto</button></div>
  ${CATS().map(c=>{const ps=D.prods.filter(p=>p.cat===c);return `<div class="grpbox" style="--gc:${colOf(c)}"><h3 style="color:${colOf(c)}">${esc(c)} <span class="note">(${ps.length})</span></h3>
- ${tbl("stack",["Produto","#Preço","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr class="${p.stock<=p.min?"lowrow":""}"><td><span class="pn">${thumb(p)}${esc(p.nome)}</span></td><td class="n">${kz(p.preco)}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
+ ${tbl("stack",["Produto","#Valor de venda","#Stock","#Mínimo","Estado",""],ps.map(p=>`<tr class="${p.stock<=p.min?"lowrow":""}"><td><span class="pn">${thumb(p)}${esc(p.nome)}</span></td><td class="n">${kz(p.preco)}${custosOk()?lucroTxt(p):""}</td><td class="n">${p.stock}</td><td class="n">${p.min}</td><td>${stockTag(p)}</td>
  <td class="n"><button data-dst="${p.id}" class="${p.destaque?"on":""}" title="Destacar no gestor de compras">${p.destaque?"⭐ Destacado":"☆ Destacar"}</button> <button data-e="${p.id}">Editar</button> <button class="dang" data-d="${p.id}">Apagar</button></td></tr>`),"Sem produtos neste grupo.")}</div>`}).join("")}
  ${(()=>{const o=D.prods.filter(p=>!CATS().includes(p.cat));return o.length?`<h3 style="margin-top:18px" class="red">Sem categoria válida (${o.length})</h3><p class="note">Edite estes produtos e escolha uma categoria.</p>${tbl("stack",["Produto","Categoria antiga","#Stock",""],o.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td class="n">${p.stock}</td><td class="n"><button data-e="${p.id}">Editar</button></td></tr>`),"")}`:""})()}</div>`;
  $("pNew").onclick=()=>prodForm();$("pImp").onclick=()=>impDialog();
@@ -1550,13 +1592,23 @@ function catForm(i){
   if(n)cats.push(nova);else{const old=cats[i].nome;cats[i]=nova;if(old!==nome){D.prods.forEach(p=>{if(p.cat===old)p.cat=nome});D.excl.forEach(p=>{if(p.cat===old)p.cat=nome})}}
   save();closeModal();renderAdmin();renderShop();toast(n?"Categoria criada.":"Categoria atualizada.")};
 }
+/* custos do produto: valor de compra e custos de venda ficam numa coleção só do administrador (os clientes não os veem) */
+const custosOk=()=>!FB.on||!!FB.admin;
+const custoDe=id=>(D.custos||[]).find(c=>c.pid===id)||null;
+const custoUn=id=>{const c=custoDe(id);return c?(+c.compra||0)+(+c.venda||0):null};
+function custoGravar(pid,compra,venda){let c=custoDe(pid);if(!(compra>0)&&!(venda>0)){if(c)D.custos=D.custos.filter(x=>x!==c);return}
+ if(!c){c={pid};D.custos.push(c)}c.compra=Math.max(0,Math.round(+compra||0));c.venda=Math.max(0,Math.round(+venda||0));c._ts=Date.now()}
+const lucroTxt=p=>{const cu=custoUn(p.id);if(cu===null)return "";const l=pr(p)-cu;return `<br><span class="cat ${l<0?"red":""}">lucro ${kz(l)}</span>`};
 function prodForm(p,op={}){
  const n=!p,ex=!!op.excl;p=p||{nome:"",cat:CATS()[0],preco:"",stock:0,min:3};
  modal(`<h3>${n?"Novo produto":ex?"Editar produto apagado":"Editar produto"}</h3>${ex?'<p class="note" style="margin-top:0">Este produto está fora do catálogo. Corrija o que for preciso e carregue em <b>Guardar e repor</b> para voltar a vendê-lo.</p>':""}<form id="fP"><label for="pN">Nome</label><input id="pN" required value="${esc(p.nome)}">
  <label for="pC">Grupo / categoria</label><select id="pC">${CATS().map(c=>`<option ${c===p.cat?"selected":""}>${esc(c)}</option>`).join("")}</select>
- <div class="row"><div><label for="pPr">Preço (Kz)</label><input id="pPr" type="number" min="0" required value="${esc(p.preco)}"></div>
+ ${custosOk()?`<div class="row"><div><label for="pCu">Valor de compra (Kz)</label><input id="pCu" type="number" min="0" value="${esc((custoDe(p.id)||{}).compra||"")}" placeholder="Quanto pagou pelo produto"></div>
+ <div><label for="pCv">Custos de venda (Kz)</label><input id="pCv" type="number" min="0" value="${esc((custoDe(p.id)||{}).venda||"")}" placeholder="Ex.: embalagem, arranjos"></div></div>`:""}
+ <div class="row"><div><label for="pPr">Valor de venda (Kz)</label><input id="pPr" type="number" min="0" required value="${esc(p.preco)}"></div>
  ${n?`<div><label for="pS">Stock inicial</label><input id="pS" type="number" min="0" value="0"></div>`:ex?`<div><label for="pS">Stock</label><input id="pS" type="number" min="0" value="${esc(p.stock)}"></div>`:""}
  <div><label for="pM">Stock mínimo</label><input id="pM" type="number" min="0" value="${esc(p.min)}"></div></div>
+ ${custosOk()?'<p class="lucro" id="pLu"></p>':""}
  <label class="chk"><input type="checkbox" id="pDest" ${n||p.destaque?"checked":""}><span>⭐ Destacar no gestor de compras (novidade): o gestor avisa os clientes na loja</span></label>
  <label>Foto do produto</label><div class="fotobox"><div id="pFv" class="fotoprev"></div>
  <div class="fotobt"><label class="btnlike" for="pF">${fotoOk(p.foto)?"Trocar foto":"Escolher foto"}</label><input id="pF" type="file" accept="image/*" class="hid">
@@ -1564,12 +1616,17 @@ function prodForm(p,op={}){
  <p class="note">${n||ex?"":"Para alterar a quantidade use o Armazém (entrada / saída)."}</p>
  <p class="row"><button type="button" data-close>Cancelar</button>${ex?'<button type="submit" data-so="1">Só guardar</button><button class="pri" type="submit">Guardar e repor</button>':'<button class="pri">Guardar</button>'}</p></form>`,true);
  let foto=fotoOk(p.foto)?p.foto:"";
+ const lu=()=>{const e=$("pLu");if(!e)return;const c=+$("pCu").value||0,v=+$("pCv").value||0,pv=+$("pPr").value||0;
+  if(!c&&!v){e.innerHTML='<span class="note">Preencha o valor de compra e os custos de venda para ver o lucro por unidade.</span>';return}
+  const l=pv-c-v;e.innerHTML=`Custo total: <b>${kz(c+v)}</b> · Lucro por unidade: <b class="${l<0?"red":""}">${kz(l)}</b>${pv?` (${Math.round(l/pv*100)}% do valor de venda)`:""}${l<0?" · ⚠️ está a vender abaixo do custo":""}`};
+ ["pCu","pCv","pPr"].forEach(i=>{if($(i))$(i).addEventListener("input",lu)});lu();
  const vf=()=>{$("pFv").innerHTML=foto?`<img src="${foto}" alt="">`:`<span class="note">Sem foto: aparece o ícone da categoria.</span>`;$("pFx").classList.toggle("hid",!foto)};vf();
  $("pF").onchange=async()=>{const f=$("pF").files[0];if(!f)return;try{$("pFv").innerHTML='<span class="note">A preparar a foto…</span>';foto=await reduzirFoto(f);vf()}catch(err){toast(err.message);vf()}};
  $("pFx").onclick=()=>{foto="";vf()};
  $("fP").onsubmit=e=>{e.preventDefault();const o={nome:$("pN").value.trim(),cat:$("pC").value,preco:+$("pPr").value,min:+$("pM").value,foto};
   const dz=$("pDest").checked;o.destaque=dz;if(dz&&!p.destaque)o.destTs=Date.now();
-  if(n){const s=+$("pS").value||0;D.prods.push({id:D.nextId++,...o,stock:s});if(s)D.movs.unshift({ts:Date.now(),tipo:"Entrada",prod:o.nome,qtd:s,motivo:"Stock inicial",por:"Administrador"})}
+  const cuGr=id=>{if(custosOk()&&$("pCu"))custoGravar(id,+$("pCu").value,+$("pCv").value)};if(!n)cuGr(p.id);
+  if(n){const s=+$("pS").value||0,nid=D.nextId++;D.prods.push({id:nid,...o,stock:s});cuGr(nid);if(s)D.movs.unshift({ts:Date.now(),tipo:"Entrada",prod:o.nome,qtd:s,motivo:"Stock inicial",por:"Administrador"})}
   else if(ex){const s0=+p.stock||0,s1=Math.max(0,+$("pS").value||0);Object.assign(p,o,{stock:s1});
    if(s1!==s0)D.movs.unshift({ts:Date.now(),tipo:s1>s0?"Entrada":"Saída",prod:o.nome,qtd:Math.abs(s1-s0),motivo:"Acerto ao editar produto apagado",por:"Administrador"});
    if(e.submitter&&e.submitter.dataset.so){save();closeModal();renderAdmin();toast("Produto guardado (continua fora do catálogo).");return}
@@ -1793,6 +1850,20 @@ async function docGuardar(d){d.func=String(d.func);const o={...d};delete o.pend;
 async function docApagar(d){if(FB.on){const {doc,deleteDoc}=FB.f;await deleteDoc(doc(FB.db,"documentos",d.id));return}docsGravarLocal(docsLocais().filter(x=>x.id!==d.id))}
 async function docsMover(de,para){const l=await docsLista(de);for(const d of l){d.func=String(para);if(FB.on){const {doc,setDoc}=FB.f;await setDoc(doc(FB.db,"documentos",d.id),d)}}
  if(!FB.on){const a=docsLocais();a.forEach(d=>{if(d.func===String(de))d.func=String(para)});docsGravarLocal(a)}}
+/* ---------- comprovativos de pagamento (Firestore: coleção "comprovativos"; modo local: este aparelho) ---------- */
+const COMPKEY="natulaComprovativos";
+const compsLocais=()=>{try{return JSON.parse(localStorage.getItem(COMPKEY))||[]}catch(e){return []}};
+function compGuardarLocal(d){const l=compsLocais();l.push(d);try{localStorage.setItem(COMPKEY,JSON.stringify(l))}catch(e){throw new Error("Não há espaço neste aparelho para guardar o comprovativo.")}}
+async function compGuardar(d){if(d.data.length>MAXDOC)throw new Error("O comprovativo é grande demais.");if(FB.on){const {doc,setDoc}=FB.f;await setDoc(doc(FB.db,"comprovativos",d.id),d);return}compGuardarLocal(d)}
+async function compLer(id){if(FB.on){const {doc,getDoc}=FB.f;const s=await getDoc(doc(FB.db,"comprovativos",id));return s.exists()?{...s.data(),id}:null}return compsLocais().find(d=>d.id===id)||null}
+async function compVer(ids){ids=String(ids||"").split(",").filter(Boolean);if(!ids.length)return;toast("A abrir o comprovativo…");
+ try{const l=(await Promise.all(ids.map(compLer))).filter(Boolean);if(!l.length)return toast("Comprovativo não encontrado.");
+  const img=l.filter(d=>/^image/.test(d.mime));if(img.length!==l.length){l.filter(d=>!/^image/.test(d.mime)).forEach(docAbrir);if(!img.length)return}
+  modal(`<h3>📎 Comprovativo</h3>${img.map((d,i)=>`<p><img src="${d.data}" alt="Comprovativo ${i+1}" style="max-width:100%;border:1px solid var(--line);border-radius:8px"></p><p><button data-cdl="${i}">Descarregar</button></p>`).join("")}<p class="note">${esc(l[0].nome||"")} · ${dt(l[0].ts)}</p><p><button class="pri" data-close>Fechar</button></p>`,true);
+  $("modal").querySelectorAll("[data-cdl]").forEach(b=>b.onclick=()=>docAbrir(img[+b.dataset.cdl]))}
+ catch(e){console.error(e);toast("Não foi possível abrir o comprovativo ("+(e.code||e.message)+").")}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-comp]");if(b){e.preventDefault();compVer(b.dataset.comp)}});
+const compBtn=v=>v&&v.comps&&v.comps.length?` <button class="sm" data-comp="${esc(v.comps.join(","))}" title="Ver comprovativo">📎 Comprovativo</button>`:"";
 function docAbrir(d){
  const b64=d.data.split(",")[1],ext=/pdf/.test(d.mime)?".pdf":".jpg",nome=d.nome.endsWith(ext)?d.nome:d.nome+ext;
  if(window.NatulaAndroid&&NatulaAndroid.saveBase64){NatulaAndroid.saveBase64(nome,d.mime,b64);return}
@@ -1845,6 +1916,50 @@ function msgsAvisar(){
   try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}
   try{if(window.Notification&&Notification.permission==="granted")new Notification("Natula-ec · "+(ped?"Novo pedido":"Nova mensagem"),{body:(m.nome||"")+": "+String(m.msg||"").slice(0,120)})}catch(e){}}
  msgsAntes=n}
+/* ================= PEDIDOS ONLINE (com comprovativo) ================= */
+const pedPend=()=>(D.pedidos||[]).filter(p=>p.estado==="pendente");
+const pedEstado=p=>p.estado==="confirmado"?`<span class="tag">✓ Venda nº ${esc(p.venda)}</span><br><span class="cat">${esc(p.confPor||"")} · ${dt(p.confTs)}</span>`:p.estado==="recusado"?`<span class="tag no">Recusado</span><br><span class="cat">${esc(p.motivo||"")}</span>`:'<span class="tag low">⏳ À espera de confirmação</span>';
+const PAGPED=x=>/^Transfer/i.test(x)?"Transferência":/Multicaixa/i.test(x)?"Multicaixa (TPA)":"Dinheiro";
+let pedAntes={},pedFiltro="pendente";
+function pedAvisar(onde){const l=pedPend(),n=l.length,a=pedAntes[onde];pedAntes[onde]=n;if(a===undefined){if(n)setTimeout(()=>toast(`📥 Há ${n} pedido${n>1?"s":""} online à espera de confirmação.`),1100);return}
+ if(n>a){const m=l.reduce((x,y)=>(y.ts||0)>(x.ts||0)?y:x);toast(`📥 Novo pedido online de ${m.nome||"cliente"} · ${kz(m.total)}${m.comps&&m.comps.length?" · com comprovativo":""}`);somAviso();
+  try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}
+  try{if(window.Notification&&Notification.permission==="granted")new Notification("Natula-ec · Novo pedido online",{body:(m.nome||"")+" · "+kz(m.total)})}catch(e){}}}
+function pedidosHTML(onde){const todos=(D.pedidos||[]).slice().sort((a,b)=>(b.estado==="pendente")-(a.estado==="pendente")||(b.ts||0)-(a.ts||0));
+ const l=pedFiltro==="todos"?todos:todos.filter(p=>p.estado==="pendente"),np=pedPend().length;
+ return `<div class="panel"><div class="chips" id="pedF"><button data-pf="pendente" class="${pedFiltro==="pendente"?"on":""}">À espera (${np})</button><button data-pf="todos" class="${pedFiltro==="todos"?"on":""}">Todos (${todos.length})</button></div>
+ <p class="note">O cliente faz o pedido no site ou na app e anexa o comprovativo. ${onde==="caixa"?"Veja o comprovativo e, se o pagamento estiver certo, carregue em <b>Confirmar venda</b>: a venda entra na sua caixa e o stock baixa.":"O caixa confirma a venda depois de ver o comprovativo; o comprovativo fica guardado."}</p>
+ ${l.length?l.map(p=>`<div class="pedc ${p.estado}"><div class="who" style="margin:0"><span><b>${esc(p.nome)}</b> · <a href="${esc(waLink(p.tel,"Olá "+String(p.nome||"").split(" ")[0]+"! "))}" target="_blank" rel="noopener">${esc(p.tel)}</a><br><span class="cat">Pedido nº ${esc(String(p._id||p.id||"").slice(-6).toUpperCase())} · ${dt(p.ts)}</span></span><span>${pedEstado(p)}</span></div>
+  <table>${(p.itens||[]).map(i=>`<tr><td>${i.qtd}× ${esc(i.nome)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}<tr><th>Total</th><th class="n">${kz(p.total)}</th></tr></table>
+  <p class="note" style="margin:6px 0">${esc(p.entrega||"")} · ${esc(p.pag||"")}${p.morada?" · "+esc(p.morada):""}</p>
+  <p class="row">${p.comps&&p.comps.length?compBtn(p):'<span class="note">Sem comprovativo (paga na entrega).</span>'}
+  ${p.estado==="pendente"&&onde==="caixa"?`<button class="dang" data-pr="${esc(p._id||p.id)}">Recusar</button><button class="pri" data-pc="${esc(p._id||p.id)}">Confirmar venda</button>`:""}
+  ${onde==="admin"?`<button class="dang" data-pd="${esc(p._id||p.id)}">Apagar</button>`:""}</p></div>`).join(""):`<p class="note">${pedFiltro==="todos"?"Ainda não há pedidos online.":"Não há pedidos à espera."}</p>`}</div>`}
+function bindPedidos(el,onde){const ach=id=>D.pedidos.find(p=>(p._id||p.id)===id);
+ el.onclick=e=>{const f=e.target.closest("[data-pf]");if(f){pedFiltro=f.dataset.pf;onde==="caixa"?renderCaixa():renderAdmin();return}
+  const b=e.target.closest("[data-pc],[data-pr],[data-pd]");if(!b)return;const p=ach(b.dataset.pc||b.dataset.pr||b.dataset.pd);if(!p)return;
+  if(b.dataset.pd)return confirmBox("Apagar este pedido? O comprovativo continua guardado.",()=>{D.pedidos=D.pedidos.filter(x=>x!==p);save();renderAdmin()});
+  if(b.dataset.pr)return motivoBox("Recusar o pedido",`<p><b>${esc(p.nome)}</b> · ${kz(p.total)}</p>`,m=>{Object.assign(p,{estado:"recusado",motivo:m,confPor:cxU?cxU.nome:"Caixa",confTs:Date.now()});save();renderCaixa();toast("Pedido recusado.")});
+  pedConfirmar(p)}}
+function pedConfirmar(p){
+ if(!cxU){cxTab="caixa";renderCaixa();return toast("Entre no caixa com o seu nome para confirmar o pedido.")}
+ const s=openSess(cxU.mec);if(!s){cxTab="caixa";renderCaixa();return toast("Abra a sua caixa para confirmar o pedido.")}
+ for(const i of p.itens){const q=D.prods.find(x=>x.id===i.id);if(!q||q.stock<i.qtd)return toast("Stock insuficiente: "+i.nome)}
+ const pag=PAGPED(p.pag),precisa=PAGREF[pag]&&!(p.comps&&p.comps.length);
+ modal(`<h3>Confirmar a venda do pedido</h3><p><b>${esc(p.nome)}</b> · ${esc(p.tel)}</p><table>${p.itens.map(i=>`<tr><td>${i.qtd}× ${esc(i.nome)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}<tr><th>Total</th><th class="n">${kz(p.total)}</th></tr></table>
+ <p>Pagamento: <b>${esc(pag)}</b>${compBtn(p)}</p>${p.comps&&p.comps.length?'<p class="note">Abra o comprovativo e verifique o valor e o destinatário antes de confirmar.</p>':""}
+ <label for="pcRef">${PAGREF[pag]||"Referência / observação"}${precisa?' <span class="req">*</span>':" (opcional)"}</label><input id="pcRef" maxlength="60" autocomplete="off">
+ <p class="row"><button data-close>Cancelar</button><button class="pri" id="pcOk">Confirmar venda</button></p>`);
+ $("pcOk").onclick=()=>{const ref=$("pcRef").value.trim();if(precisa&&ref.length<3)return toast("Escreva a referência do pagamento.");
+  for(const i of p.itens){const q=D.prods.find(x=>x.id===i.id);if(!q||q.stock<i.qtd)return toast("Stock insuficiente: "+i.nome)}
+  const n=D.nextVenda++,ts=Date.now();
+  p.itens.forEach(i=>{const q=D.prods.find(x=>x.id===i.id);q.stock-=i.qtd;D.movs.unshift({ts,tipo:"Saída",prod:q.nome,qtd:i.qtd,motivo:"Venda nº "+n+" (pedido online)",por:cxU.nome})});
+  const v={n,ts,caixa:s.id,func:cxU.nome,mec:cxU.mec,itens:p.itens.map(i=>({...i})),total:p.total,pag,anulada:false,pedido:p._id||p.id,ref:ref||"Pedido online"};
+  if(p.comps&&p.comps.length)v.comps=p.comps.slice();const t=normTel(p.tel);if(t){v.cliTel=t;const c=cliByTel(p.tel);v.cliNome=c?cliNome(c):p.nome}
+  D.vendas.unshift(v);Object.assign(p,{estado:"confirmado",venda:n,confPor:cxU.nome,confTs:ts});save();closeModal();renderCaixa();
+  modal(`<h3>✅ Venda nº ${n} confirmada</h3><p>${esc(p.nome)} · <b>${kz(p.total)}</b></p><p class="note">A venda entrou na caixa nº ${s.id}, o stock foi atualizado e o comprovativo ficou guardado.</p>
+  ${normTel(p.tel).length>=9?`<p><a class="wa" href="${esc(waLink(p.tel,`Olá ${String(p.nome||"").split(" ")[0]}! A Natula-ec confirmou o seu pagamento de ${kz(p.total)}. O seu pedido (venda nº ${n}) está confirmado. Obrigada pela preferência! 💛`))}" target="_blank" rel="noopener">Avisar o cliente no WhatsApp</a></p>`:""}<p><button class="pri" data-close>Fechar</button></p>`)}}
+function aAdmPedidos(el){el.innerHTML=pedidosHTML("admin");bindPedidos(el,"admin")}
 function aMsgs(el){
  const v=msgVisto(),l=msgsReais(),nv=l.filter(m=>(m.ts||0)>v).length;
  el.innerHTML=`<div class="panel"><div class="who"><h3 style="margin:0">Mensagens dos clientes${nv?` <span class="bdg">${nv} nova${nv>1?"s":""}</span>`:""}</h3>${window.Notification&&Notification.permission==="default"?'<button id="ntMsg">🔔 Avisar-me neste computador</button>':""}</div>
@@ -1926,7 +2041,7 @@ function musUI(){const w=$("musica");if(!w)return;const L=musLista(),tr=L[((MUS.
 function musMontar(){let w=$("musica");const on=MODE===""&&musCfg().on!==false&&musLista().length&&$("splash").classList.contains("hid")&&VIEW!=="cadastro";
  if(!on){if(w)w.classList.add("hid");if(MUS.toca&&MODE!=="")musParar();return}
  if(!w){w=document.createElement("div");w.id="musica";w.setAttribute("role","group");w.setAttribute("aria-label","Música");
-  w.innerHTML=`<button id="muPlay" type="button">🎵</button><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="muNome" aria-live="polite"></span><button id="muNext" type="button" aria-label="Pular para a próxima música" title="Próxima música">⏭</button>`;document.body.appendChild(w);
+  w.innerHTML=`<button id="muPlay" type="button">🎵</button><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="muNome" aria-live="polite"></span><button id="muNext" type="button" aria-label="Pular para a próxima música" title="Próxima música">⏭</button>`;($("musSlot")||document.body).appendChild(w);
   $("muPlay").onclick=()=>MUS.toca?musPausar():musTocar();$("muNext").onclick=()=>musProxima(1);
   if(MUS.quer){const go=()=>{document.removeEventListener("pointerdown",go,true);if(MUS.quer&&!MUS.toca&&MODE==="")musTocar()};document.addEventListener("pointerdown",go,true)}}
  w.classList.remove("hid");musUI()}
@@ -1953,12 +2068,15 @@ function aLoja(el){
  el.innerHTML=`<form class="panel" id="fL" style="max-width:560px"><h3>Dados da loja</h3>
  <label for="lT">Telefone / WhatsApp</label><input id="lT" value="${esc(D.loja.tel)}"><label for="lE">Email</label><input id="lE" value="${esc(D.loja.mail)}">
  <label for="lM">Morada</label><input id="lM" value="${esc(D.loja.morada)}">
- <label for="lW">WhatsApp que recebe os pedidos do carrinho (com indicativo, ex.: 244950897817)</label><input id="lW" inputmode="numeric" value="${esc(D.loja.whats||"")}">
+ <label for="lW">WhatsApp que recebe os pedidos (pode pôr vários, separados por vírgula)</label><input id="lW" value="${esc(whatsPedidos().join(", "))}">
+ <label for="lWm">WhatsApp da loja para enviar mensagens aos clientes</label><input id="lWm" inputmode="numeric" value="${esc(whatsMsg())}">
+ <label for="lPg">Dados para pagamento (aparecem ao cliente quando escolhe transferência)</label><textarea id="lPg" rows="3" placeholder="Ex.: IBAN AO06 0000 0000 0000 0000 0000 0 · Titular: Natula-ec · Express: 9xx xxx xxx">${esc(D.loja.pagInfo||"")}</textarea>
  
  <p class="row"><button class="pri">Guardar</button>${FB.on?"":'<button type="button" class="dang" id="lR">Repor dados de exemplo</button>'}</p>
  <p class="note">${FB.on?"Ligado ao Firebase: os dados são os mesmos em todos os aparelhos. A senha de administrador muda-se em O meu perfil.":"Modo local: os dados ficam só neste navegador."}</p></form>
  ${FB.on?`<div class="panel" style="max-width:560px"><h3>Enviar dados deste aparelho</h3><p class="note">Copia para o Firebase os produtos, colaboradores e registos guardados neste navegador (por exemplo, os de antes da ligação). Os que já existem online não são apagados.</p><p><button id="lUp">Enviar dados deste aparelho para o Firebase</button></p></div>`:""}`;
- $("fL").onsubmit=e=>{e.preventDefault();Object.assign(D.loja,{tel:$("lT").value,mail:$("lE").value,morada:$("lM").value,whats:$("lW").value.replace(/\D/g,"")});save();toast("Dados guardados.")};
+ $("fL").onsubmit=e=>{e.preventDefault();const ws=$("lW").value.split(/[,;/\s]+/).map(waNum).filter(Boolean);if(!ws.length)return toast("Escreva pelo menos um número de WhatsApp para os pedidos.");
+  Object.assign(D.loja,{tel:$("lT").value,mail:$("lE").value,morada:$("lM").value,whats:[...new Set(ws)].join(","),whatsMsg:waNum($("lWm").value)||WA_MSG_DEF,pagInfo:$("lPg").value.trim().slice(0,500)});save();renderAdmin();toast("Dados guardados.")};
  if(FB.on){$("lUp").onclick=()=>confirmBox("Enviar para o Firebase os dados guardados neste aparelho? Nada do que já está online é apagado.",()=>{
   let n=0;for(const k in COLS){const ids=new Set(D[k].map(r=>r._id)),pids=new Set(D.prods.map(p=>p.id));
    for(const r0 of (LOCAL[k]||[])){const r=JSON.parse(JSON.stringify(r0));if(!r._id)r._id=k==="prods"?"p"+r.id:newId();
@@ -2351,7 +2469,7 @@ function contXlsx(){
   {nome:"Anulações e exclusões",larg:[17,14,34,7,13,24,8,34],linhas:[["Data","Tipo","Produto(s)","Qtd","Valor (Kz)","Funcionário","Caixa","Motivo"],...c.excl.map(a=>[dt(a.ts),a.tipo,a.prod,a.qtd,a.valor||0,a.func,a.caixa,a.motivo])]},
   {nome:"Caixas",larg:[7,24,17,17,9,14,14,14,14,14],linhas:[["Caixa","Funcionário","Abertura","Fecho","Vendas","Total (Kz)","Fundo (Kz)","Contado (Kz)","Diferença (Kz)","Anulações"],...c.cx.map(x=>[x.id,x.nome,dt(x.abertura),x.fecho?dt(x.fecho):"Aberta",x.nVendas??"",x.total??"",x.fundo||0,x.contado??"",x.dif??"",x.nAnul??""])]},
   {nome:"Movimentos de stock",larg:[17,10,34,7,30,18],linhas:[["Data","Tipo","Produto","Qtd","Motivo","Por"],...c.movs.slice().sort((a,b)=>a.ts-b.ts).map(m=>[dt(m.ts),m.tipo,m.prod,m.qtd,m.motivo,m.por])]},
-  {nome:"Inventário",larg:[34,18,13,9,15],linhas:[["Produto","Categoria","Preço (Kz)","Stock","Valor (Kz)"],...D.prods.map(p=>[p.nome,p.cat,p.preco,p.stock,p.stock*p.preco])]},
+  {nome:"Inventário",larg:[34,18,15,15,15,13,9,15,15],linhas:[["Produto","Categoria","Valor de compra (Kz)","Custos de venda (Kz)","Valor de venda (Kz)","Lucro / un. (Kz)","Stock","Valor de venda do stock (Kz)","Custo do stock (Kz)"],...D.prods.map(p=>{const c=custoDe(p.id)||{},cu=(+c.compra||0)+(+c.venda||0);return [p.nome,p.cat,+c.compra||0,+c.venda||0,p.preco,c.pid?p.preco-cu:"",p.stock,p.stock*p.preco,c.pid?p.stock*cu:""]})]},
   {nome:"Salários",larg:[10,9,30,14,12,14,14,13,12,14,13,12],linhas:[["Mês","Nº mec.","Nome","Salário base","Desc. faltas","Subsídios","Ilíquido","INSS colab.","IRT","Líquido","INSS empresa","Estado"],...contMeses(r).flatMap(mm=>salFuncs(mm).map(f=>{const x=calcSal(f,mm);return [mm,x.mec,x.nome,x.base,x.descF,x.sa+x.st+x.so,x.bruto,x.inss,x.irt,x.liq,x.inssEmp,x.pago?"Pago":"Por pagar"]}))]},
   {nome:"Colaboradores",larg:[9,30,18,14,18,16,13,14,14],linhas:[["Nº mec.","Nome completo","Nº do B.I.","NIF","Cargo","Contrato","Admissão","Salário base (Kz)","Estado"],
    ...D.funcs.map(f=>[f.mec,f.nome,f.bi||"",f.nif||"",f.cargo||"",f.contrato||"",f.admissao?dia(+new Date(f.admissao+"T12:00")):"",+f.salario||0,f.ativo!==false?"Ativo":"Anulado"])]}])}
@@ -2436,7 +2554,7 @@ function filaComecar(txt,ids){
  if(!txt.trim())return toast("Escreva a mensagem.");
  modal(`<h3>📣 Vai enviar a mensagem a ${ids.length} cliente${ids.length>1?"s":""}</h3>
  <div class="aniv"><b>⚠️ Para não haver interrupções durante o envio:</b><ol style="margin:8px 0 0;padding-left:20px">
- <li>Tenha a <b>internet ligada</b> e a <b>bateria carregada</b>.</li><li><b>Não feche este programa</b> até ao fim.</li>
+ <li>Envie a partir do <b>WhatsApp da loja ${esc(telFmt(whatsMsg()))}</b> (o WhatsApp aberto neste aparelho).</li><li>Tenha a <b>internet ligada</b> e a <b>bateria carregada</b>.</li><li><b>Não feche este programa</b> até ao fim.</li>
  <li>Para cada cliente, o WhatsApp abre com a mensagem pronta: toque em <b>Enviar</b> e volte aqui para o próximo.</li>
  <li>Envie com calma (não muitos seguidos a desconhecidos), para o WhatsApp não bloquear o número.</li>
  <li>Se for interrompida, pode <b>continuar depois</b> do ponto onde parou.</li></ol></div>
