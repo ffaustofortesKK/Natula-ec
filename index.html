@@ -561,6 +561,10 @@ button.sm{min-height:0;padding:5px 10px;font-size:13px}
 #musSlot #musica:not(.toca)::after{content:"Ouvir música";font-size:13px;color:#f4ece0;padding-right:8px}
 #musSlot #musica #muNome{flex:1}
 @media(max-width:600px){#musSlot #musica{gap:2px;padding:3px}#musSlot #musica:not(.toca)::after{font-size:11px;padding-right:4px}#musSlot #musica .eq{display:none}}
+/* coluna das categorias fixa: só a montra sobe */
+#v-loja>.lcol>#chips{position:static;max-height:none;overflow:visible}
+#v-loja>.lcol{position:sticky;top:calc(var(--hdrH,64px) + 10px);align-self:start;max-height:calc(100vh - var(--hdrH,64px) - 20px);max-height:calc(100dvh - var(--hdrH,64px) - 20px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;padding:0 8px 26px;margin:0 -8px;background:transparent}
+#v-loja>.lcol::-webkit-scrollbar{display:none}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -912,6 +916,9 @@ const waNum=x=>{let d=String(x||"").replace(/\D/g,"");if(d.length===9)d="244"+d;
 const whatsPedidos=()=>{let w=String(D.loja.whats||"").trim();if(!w||w==="244950897817")w=WA_PED_DEF;return [...new Set(w.split(/[,;/\s]+/).map(waNum).filter(Boolean))]};
 const whatsMsg=()=>waNum(D.loja.whatsMsg)||WA_MSG_DEF;
 const telFmt=n=>{const d=String(n).replace(/\D/g,"");return d.length===12?`+${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6,9)} ${d.slice(9)}`:"+"+d};
+/* altura do cabeçalho, para a coluna das categorias ficar fixa logo por baixo */
+const hdrAlt=()=>{const h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--hdrH",h.offsetHeight+"px")};
+addEventListener("resize",hdrAlt);setTimeout(hdrAlt,0);setTimeout(hdrAlt,1500);
 const cartItems=()=>CART.map(c=>({...c,p:D.prods.find(x=>x.id===c.id)})).filter(c=>c.p);
 $("grid").onclick=e=>{const b=e.target.closest("[data-buy]");if(!b)return;const p=D.prods.find(x=>x.id==b.dataset.buy);if(!p)return;
  const c=CART.find(x=>x.id===p.id);if((c?c.q:0)>=p.stock)return toast("Não há mais unidades disponíveis deste produto.");
