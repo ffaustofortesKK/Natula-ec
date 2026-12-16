@@ -1986,7 +1986,9 @@ const MUS_EMB=[
  {id:"e3",nome:"Noite Suave",bpm:70,raiz:41,estilo:"suave",esc:[0,2,4,7,9],acordes:[[0,4,7,11],[-1,2,6,9],[-3,0,4,7],[-5,-1,2,6]]},
  {id:"e4",nome:"Passeio na Ilha",bpm:100,raiz:43,estilo:"lounge",esc:[0,2,4,7,9],acordes:[[0,4,7,11],[5,9,12,16],[-3,0,4,7],[2,5,9,12]]}];
 const musCfg=()=>({on:true,embutidas:true,lista:[],...(D.loja.musica||{})});
-const musLista=()=>{const c=musCfg();return [...(c.lista||[]).filter(m=>m&&(m.url||m.mid)),...(c.embutidas!==false?MUS_EMB:[])]};
+/* música própria da loja, publicada com o programa (pasta musica/) */
+const MUS_LOJA=[{nome:"Encanto de Natula",url:(document.documentElement.dataset.app?"../":"")+"musica/Encanto_de_Natula.mp3",loja:1}];
+const musLista=()=>{const c=musCfg();return [...MUS_LOJA,...(c.lista||[]).filter(m=>m&&(m.url||m.mid))]};
 const MUS={ctx:null,toca:false,i:0,audio:null,timer:null,trk:null,cur:null};
 try{const s=JSON.parse(localStorage.getItem("natulaMusica")||"{}");MUS.quer=!!s.on;MUS.i=+s.i||0}catch(e){}
 const musGuardar=()=>{try{localStorage.setItem("natulaMusica",JSON.stringify({on:MUS.quer,i:MUS.i}))}catch(e){}};
@@ -2081,7 +2083,7 @@ document.addEventListener("visibilitychange",()=>{if(!MUS.ctx&&!MUS.audio)return
 function aMusica(el){const c=musCfg(),L=c.lista||[];
  el.innerHTML=`<div class="panel"><h3>Música no app do cliente</h3><p class="note">O cliente vê o botão 🎵 por baixo das categorias: toca a música enquanto mexe na loja e pode <b>pular</b> para a seguinte (⏭). A música só começa quando o cliente toca no botão.</p>
  <form id="fMu"><label class="chk"><input type="checkbox" id="muOn" ${c.on!==false?"checked":""}><span>Mostrar o botão de música na loja</span></label>
- <label class="chk"><input type="checkbox" id="muEmb" ${c.embutidas!==false?"checked":""}><span>Incluir as músicas da Natula-ec (${MUS_EMB.map(m=>m.nome).join(", ")}): instrumentais feitas para a loja, tocadas pelo próprio aparelho</span></label>
+ <p class="note">🎶 Música da loja: <b>${esc(MUS_LOJA.map(m=>m.nome).join(", "))}</b> (incluída no programa, toca sempre em primeiro).</p>
  <p><button class="pri">Guardar</button></p></form></div>
  <div class="panel"><h3>📱 Carregar música do telemóvel</h3>
  <form id="fMuF"><label for="muFN">Nome da música</label><input id="muFN" required maxlength="80" placeholder="Ex.: Música da entrada">
@@ -2095,7 +2097,7 @@ function aMusica(el){const c=musCfg(),L=c.lista||[];
  <p class="note">O link tem de abrir o próprio ficheiro de áudio (não serve um link do YouTube). Use músicas que a loja tem direito de pôr a tocar ao público, por exemplo músicas livres de direitos.</p>
  <p><button class="pri">Juntar à lista</button></p></form></details></div>`;
  const gravar=o=>{D.loja.musica={...musCfg(),...o};save();renderAdmin()};
- $("fMu").onsubmit=e=>{e.preventDefault();gravar({on:$("muOn").checked,embutidas:$("muEmb").checked});toast("Música guardada.")};
+ $("fMu").onsubmit=e=>{e.preventDefault();gravar({on:$("muOn").checked});toast("Música guardada.")};
  $("fMuF").onsubmit=async e=>{e.preventDefault();const f=$("muF").files[0];if(!f)return toast("Escolha o ficheiro da música.");
   if(f.size>MUS_MAX)return toast("A música é grande demais (máximo 15 MB).");if(FB.on&&!FB.admin)return toast("Só a conta de administrador pode carregar músicas.");
   const bt=$("muFGo"),pg=$("muProg");bt.disabled=true;pg.classList.remove("hid");
