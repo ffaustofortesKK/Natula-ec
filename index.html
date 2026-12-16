@@ -1978,7 +1978,8 @@ const MUS_EMB=[
  {id:"e4",nome:"Passeio na Ilha",bpm:100,raiz:43,estilo:"lounge",esc:[0,2,4,7,9],acordes:[[0,4,7,11],[5,9,12,16],[-3,0,4,7],[2,5,9,12]]}];
 const musCfg=()=>({on:true,embutidas:true,lista:[],...(D.loja.musica||{})});
 /* música própria da loja, publicada com o programa (pasta musica/) */
-const MUS_LOJA=[{nome:"Encanto de Natula",url:(document.documentElement.dataset.app?"../":"")+"musica/Encanto_de_Natula.mp3",loja:1}];
+const MUS_DIR=(document.documentElement.dataset.app?"../":"")+"musica/";
+const MUS_LOJA=[{nome:"Encanto de Natula",url:MUS_DIR+"Encanto_de_Natula.mp3",loja:1},{nome:"Ela é Linda",url:MUS_DIR+"Ela_e_Linda.mp3",loja:1}];
 const musLista=()=>{const c=musCfg();return [...MUS_LOJA,...(c.lista||[]).filter(m=>m&&(m.url||m.mid))]};
 const MUS={ctx:null,toca:false,i:0,audio:null,timer:null,trk:null,cur:null};
 try{const s=JSON.parse(localStorage.getItem("natulaMusica")||"{}");MUS.quer=!!s.on;MUS.i=+s.i||0}catch(e){}
