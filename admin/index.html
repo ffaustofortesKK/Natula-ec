@@ -575,6 +575,8 @@ button.sm{min-height:0;padding:5px 10px;font-size:13px}
 #v-loja>.lcol{position:sticky;top:calc(var(--hdrH,64px) + 10px);align-self:start;max-height:calc(100vh - var(--hdrH,64px) - 20px);max-height:calc(100dvh - var(--hdrH,64px) - 20px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;padding:0 8px 26px;margin:0 -8px;background:transparent}
 #v-loja>.lcol::-webkit-scrollbar{display:none}
 .prog{height:8px;border-radius:6px;background:rgba(0,0,0,.08);overflow:hidden;margin:10px 0 0}.prog.hid{display:none}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d6b25e,#a8822f);transition:width .3s}
+/* janelas por cima do gestor de compras */
+#modal{z-index:70}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -878,7 +880,8 @@ window.addEventListener("hashchange",route);
 /* ================= BOUTIQUE (clientes) ================= */
 let cat="Todos";
 let VIEW="loja";
-function show(v,keep){setTimeout(()=>{try{gestorMontar();musMontar();if(v==="carrinho"&&!keep&&VIEW==="carrinho")gPerguntar()}catch(e){console.error(e)}},0);if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
+function show(v,keep){setTimeout(()=>{try{cliParabens();}catch(e){console.error(e)}
+ try{gestorMontar();musMontar();if(v==="carrinho"&&!keep&&VIEW==="carrinho")gPerguntar()}catch(e){console.error(e)}},0);if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
 $("btnStart").onclick=()=>{$("splash").classList.add("hid");show(CLI?"loja":"cadastro")};
 /* ---------- cadastro do cliente ---------- */
 const normTel=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.length===9&&d[0]==="9")d="244"+d;return d};
@@ -2056,6 +2059,20 @@ async function musCarregar(file,nome,prog){if(file.size>MUS_MAX)throw new Error(
  const mid="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),n=Math.ceil(file.size/MUS_PARTE);
  for(let i=0;i<n;i++){const d=await lerURL(file.slice(i*MUS_PARTE,(i+1)*MUS_PARTE));await musParteGravar(mid,i,n,d.split(",")[1]);prog&&prog((i+1)/n)}
  return {nome,mid,partes:n,mime:file.type||"audio/mpeg",tam:file.size}}
+/* no dia do aniversário, o cliente recebe os parabéns e a música ao abrir a loja (uma vez por ano) */
+function cliParabens(){if(MODE!==""||VIEW!=="loja"||!CLI||!CLI.nasc||!$("splash").classList.contains("hid")||!$("modal").classList.contains("hid"))return;
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(CLI.nasc);if(!m)return;const h=new Date(),y=h.getFullYear();
+ const fev29=+m[2]===2&&+m[3]===29&&!(y%4===0&&(y%100!==0||y%400===0));if(!((h.getMonth()+1===+m[2])&&(h.getDate()===+m[3]||(fev29&&h.getDate()===28))))return;
+ const k="natulaParabens";try{if(localStorage.getItem(k)===String(y))return;localStorage.setItem(k,String(y))}catch(e){}
+ if(MUS.toca)musPausar();
+ modal(`<div style="text-align:center"><div style="font-size:64px;line-height:1">🎂</div><h3 style="font-size:26px;margin:8px 0">Feliz aniversário, ${esc(CLI.nome)}!</h3>
+ <p>Hoje o dia é todo seu! A família <b>Natula-ec</b> deseja-lhe muita saúde, amor e alegria. 💐</p><p>Preparámos uma música especial para si:</p>
+ <p><button class="pri" id="cpTocar" style="font-size:18px">▶ Ouvir a minha música</button></p>
+ <audio id="cpSom" src="${MUS_DIR}Feliz_Aniversario.mp3" preload="auto" playsinline></audio>
+ <p class="note">Com carinho, Natula-ec 🌿</p><p><button data-close>Continuar a ver a loja</button></p></div>`);
+ const a=$("cpSom"),b=$("cpTocar"),ui=()=>{b.textContent=a.paused?"▶ Ouvir a minha música":"⏸ Pausar"};
+ b.onclick=()=>a.paused?a.play().catch(()=>{}):a.pause();a.onplay=a.onpause=a.onended=ui;a.play().then(ui).catch(ui);
+ const fechar=new MutationObserver(()=>{if($("modal").classList.contains("hid")){a.pause();fechar.disconnect()}});fechar.observe($("modal"),{attributes:true,attributeFilter:["class"]})}
 function musTocar(){const L=musLista();if(!L.length){toast("Não há músicas na lista.");return}MUS.i=((MUS.i%L.length)+L.length)%L.length;const tr=L[MUS.i];musParar();MUS.toca=true;MUS.quer=true;musGuardar();musUI();
  if(tr.mid&&!MUS.urls[tr.mid]){const tok=MUS.tok=Date.now();$("muNome")&&($("muNome").textContent="A carregar “"+tr.nome+"”…");
   musURL(tr).then(()=>{if(MUS.tok===tok&&MUS.toca&&!MUS.audio&&!MUS.cur)musTocar()}).catch(err=>{console.error(err);if(MUS.tok!==tok)return;toast("Não foi possível carregar “"+tr.nome+"”. A passar à seguinte.");setTimeout(()=>musProxima(1,true),800)});return}
@@ -2568,17 +2585,25 @@ const PARABS={
  "Com presente":"🎂 Parabéns, {nome}! 🎁\n\nNeste dia tão especial, a *Natula-ec* quer celebrar consigo! 🥂\nPasse pela nossa loja esta semana: tem um *mimo de aniversário* à sua espera. 💝\n\n📍 Rotunda do Camama\n🕘 Terça a domingo, 9h–18h\n\nMuitas felicidades! 🌸\n*Natula-ec* 🌿",
  "Carinhoso":"🌸 Olá {nome}! 🌸\n\nQue a vida lhe sorria hoje e sempre! 😊\nDesejamos-lhe um aniversário maravilhoso, rodeado de quem mais ama, com muita paz, alegria e saúde. 🎈🎶\n\nUm grande abraço de toda a equipa *Natula-ec*! 💖🌿"};
 const parabModelos=()=>D.loja.msgAniv?{"O meu modelo":D.loja.msgAniv,...PARABS}:PARABS;
-const parabTxt=(c,mod)=>{const M=parabModelos(),k=mod&&M[mod]?mod:Object.keys(M)[0];return M[k].replace(/\{nome\}/g,c.nome)};
+/* página com a música de aniversário (parabens/), personalizada com o nome */
+const cartaoUrl=(pg,n)=>new URL((document.documentElement.dataset.app?"../":"")+pg+"/?n="+encodeURIComponent(n),location.href).href;
+const parabUrl=n=>cartaoUrl("parabens",n);
+/* {musicaNatal} numa mensagem vira o link da música de Natal com o nome do cliente */
+const trocaVars=(t,c)=>String(t).replace(/\{musicaNatal\}/g,cartaoUrl("natal",c?c.nome:"")).replace(/\{nome\}/g,c?c.nome:"");
+const PARAB_LINHA="🎵 Ouça a sua música de aniversário:";
+const semLinkParab=t=>String(t).split("\n").filter(l=>!l.includes("/parabens/")&&!l.startsWith(PARAB_LINHA)).join("\n").replace(/\n{3,}$/,"\n").trimEnd();
+const parabTxt=(c,mod)=>{const M=parabModelos(),k=mod&&M[mod]?mod:Object.keys(M)[0];return semLinkParab(M[k].replace(/\{nome\}/g,c.nome))+`\n\n${PARAB_LINHA}\n${parabUrl(c.nome)}`};
 const AVISO_ENVIO='<div class="aniv" style="margin:10px 0"><b>⚠️ Antes de enviar:</b> confirme que tem <b>internet</b> e <b>bateria</b>, não feche este programa e, quando o WhatsApp abrir, toque em <b>Enviar</b> e volte aqui.</div>';
 function parabens(c,auto){if(!c)return;const a=proxAniv(c.nasc),M=parabModelos();
  modal(`<h3>${auto?"🎂 São horas dos parabéns!":"🎂 Mensagem de aniversário"}</h3><p>${auto?"Hoje é o aniversário de ":"Para "}<b>${esc(cliNome(c))}</b> · +${esc(c.tel)}${a?` · faz ${a.idade} anos ${aniTxt(a.dias)}`:""}</p>
  <label for="pbM">Modelo</label><select id="pbM">${Object.keys(M).map(k=>`<option>${esc(k)}</option>`).join("")}</select>
+ <p class="note">🎵 A mensagem leva o link da <b>música de aniversário</b> da Natula-ec, com o nome do cliente. <a href="${esc(parabUrl(c.nome))}" target="_blank" rel="noopener">Ouvir</a></p>
  <label for="pbT">Mensagem pessoal (pode alterar)</label><textarea id="pbT" rows="10">${esc(parabTxt(c))}</textarea>
  <label class="chk"><input type="checkbox" id="pbG"><span>Guardar este texto como o meu modelo de aniversário (o nome é trocado sozinho)</span></label>
  ${AVISO_ENVIO}
  <p class="row"><button data-close>${auto?"Mais tarde":"Cancelar"}</button><a class="wa" id="pbGo" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a></p>`);
  const upd=()=>{$("pbGo").href=waLink(c.tel,$("pbT").value)};upd();$("pbT").oninput=upd;$("pbM").onchange=e=>{$("pbT").value=parabTxt(c,e.target.value);upd()};
- $("pbGo").onclick=()=>{if($("pbG").checked)D.loja.msgAniv=$("pbT").value.split(c.nome).join("{nome}");if(a)c.parabens=a.data.getFullYear();save();setTimeout(()=>{closeModal();renderAdmin();toast("Parabéns enviados a "+c.nome+".")},400)}}
+ $("pbGo").onclick=()=>{if($("pbG").checked)D.loja.msgAniv=semLinkParab($("pbT").value).split(c.nome).join("{nome}");if(a)c.parabens=a.data.getFullYear();save();setTimeout(()=>{closeModal();renderAdmin();toast("Parabéns enviados a "+c.nome+".")},400)}}
 /* automação: às 12h (ou quando a Administração abrir depois das 12h) lembra e prepara os parabéns de cada aniversariante */
 const ANIV_HORA=12,snoozeAniv={};
 function anivAuto(){
@@ -2605,7 +2630,7 @@ function filaComecar(txt,ids){
  <li>Para cada cliente, o WhatsApp abre com a mensagem pronta: toque em <b>Enviar</b> e volte aqui para o próximo.</li>
  <li>Envie com calma (não muitos seguidos a desconhecidos), para o WhatsApp não bloquear o número.</li>
  <li>Se for interrompida, pode <b>continuar depois</b> do ponto onde parou.</li></ol></div>
- <p class="climsg" style="margin-top:12px">${esc(txt.replace(/\{nome\}/g,"[nome do cliente]"))}</p>
+ <p class="climsg" style="margin-top:12px">${esc(txt.replace(/\{musicaNatal\}/g,"[link da música de Natal]").replace(/\{nome\}/g,"[nome do cliente]"))}</p>
  <label class="chk"><input type="checkbox" id="fqOk"><span>Li o aviso e estou pronta para enviar.</span></label>
  <p class="row"><button data-close>Cancelar</button><button class="pri" id="fqGo">Começar o envio</button></p>`);
  $("fqGo").onclick=()=>{if(!$("fqOk").checked)return toast("Confirme que leu o aviso.");filaGravar({txt,ids,i:0,env:0,ts:Date.now()});filaPasso()}}
@@ -2613,7 +2638,7 @@ function filaPasso(){
  const f=filaLer();if(!f)return closeModal();
  while(f.i<f.ids.length&&!D.clientes.some(c=>c.id===f.ids[f.i]))f.i++;
  if(f.i>=f.ids.length){filaGravar(null);modal(`<h3>✅ Envio terminado</h3><p>Mensagem enviada a <b>${f.env}</b> de ${f.ids.length} cliente${f.ids.length>1?"s":""}.</p><p><button class="pri" data-close>Fechar</button></p>`);renderAdmin();return}
- filaGravar(f);const c=D.clientes.find(x=>x.id===f.ids[f.i]),txt=f.txt.replace(/\{nome\}/g,c.nome);
+ filaGravar(f);const c=D.clientes.find(x=>x.id===f.ids[f.i]),txt=trocaVars(f.txt,c);
  modal(`<h3>📣 A enviar · ${f.i+1} de ${f.ids.length}</h3><progress max="${f.ids.length}" value="${f.i}" style="width:100%"></progress>
  <p style="margin-top:10px">Agora: <b>${esc(cliNome(c))}</b> · +${esc(c.tel)}</p><p class="climsg">${esc(txt)}</p>
  <p class="note">Toque no botão verde, envie no WhatsApp e volte a este programa. O próximo cliente aparece sozinho.</p>
@@ -2623,7 +2648,7 @@ function filaPasso(){
  $("fqP").onclick=()=>{closeModal();renderAdmin();toast(`Envio em pausa (${f.i} de ${f.ids.length}). Continue em Clientes e aniversários.`)}}
 const MODELOS={
  "Promoção":"Olá {nome}! 🛍️\nTemos PROMOÇÃO na Natula-ec: descontos especiais em vestuário, bijuteria, relógios e perfumes.\nVenha ver antes que acabe!\n\nNatula-ec · Rotunda do Camama · Terça a domingo, 9h–18h",
- "Natal":"Olá {nome}! 🎄\nA Natula-ec deseja-lhe um Feliz Natal, com muita paz e alegria junto de quem mais ama.\nTemos presentes lindos à sua espera na loja!",
+ "Natal":"Olá {nome}! 🎄\nA Natula-ec deseja-lhe um Feliz Natal, com muita paz e alegria junto de quem mais ama.\nTemos presentes lindos à sua espera na loja!\n\n🎵 Ouça a nossa música de Natal para si:\n{musicaNatal}",
  "Ano Novo":"Olá {nome}! 🎆\nObrigado por estar connosco este ano. A Natula-ec deseja-lhe um Feliz Ano Novo, cheio de sucesso e saúde!",
  "Feriado":"Olá {nome}!\nInformamos que no feriado de [dia] a Natula-ec [estará aberta / estará fechada].\nBom feriado!",
  "Dia da Mulher":"Olá {nome}! 🌸\nFeliz Dia da Mulher! Para celebrar, temos ofertas especiais na Natula-ec esta semana.",
@@ -2655,7 +2680,7 @@ function aClientes(el){
  <div class="panel" id="mgP"><h3>📣 Mensagem para os clientes (promoção, Natal, feriado…)</h3>
  ${(()=>{const f=filaPend();return f?`<div class="aniv">⏸️ Há um envio por terminar: <b>${f.i} de ${f.ids.length}</b> já feitos. <span class="row" style="margin-top:6px"><button class="pri" id="fqC">Continuar o envio</button><button id="fqX">Cancelar esse envio</button></span></div>`:""})()}
  <label for="mgM">Modelo</label><select id="mgM">${Object.keys(MODELOS).map(k=>`<option ${k===msgMod?"selected":""}>${k}</option>`).join("")}</select>
- <label for="mgT">Mensagem (<b>{nome}</b> é trocado pelo nome de cada cliente)</label><textarea id="mgT" rows="7">${esc(msgTxt)}</textarea>
+ <label for="mgT">Mensagem (<b>{nome}</b> é trocado pelo nome de cada cliente; <b>{musicaNatal}</b> pelo link da música de Natal)</label><textarea id="mgT" rows="7">${esc(msgTxt)}</textarea>
  <label>Quem recebe</label><div class="chips" id="mgModo"><button type="button" data-m="todos" class="${mgModo==="todos"?"on":""}">Todos os clientes (${dest.length})</button><button type="button" data-m="escolher" class="${mgModo==="escolher"?"on":""}">Escolher os clientes</button></div>
  ${mgModo==="escolher"?(dest.length?`<p class="row" style="margin:10px 0 4px"><button type="button" id="mgAll">Selecionar todos</button><button type="button" id="mgNone">Limpar</button><span class="note" id="mgCnt">${[...mgSel].filter(id=>dest.some(c=>c.id===id)).length} selecionado(s)</span></p>
  <div class="doclist" id="mgL">${dest.map(c=>`<label class="doci chk" style="margin:0"><input type="checkbox" data-sel="${esc(c.id)}" ${mgSel.has(c.id)?"checked":""}><span class="t"><b>${esc(cliNome(c))}</b><span>+${esc(c.tel)}</span></span></label>`).join("")}</div>`:""):""}
@@ -2675,7 +2700,7 @@ function aClientes(el){
  if($("fqC"))$("fqC").onclick=filaPasso;
  if($("fqX"))$("fqX").onclick=()=>confirmBox("Cancelar o envio que ficou por terminar?",()=>{filaGravar(null);renderAdmin()});
  const cp=(t,ok)=>{(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(ok)).catch(()=>modal(`<h3>Copiar</h3><textarea rows="8" readonly>${esc(t)}</textarea><p><button data-close>Fechar</button></p>`))};
- if($("mgCp"))$("mgCp").onclick=()=>cp(msgTxt.replace(/\{nome\}/g,"").replace("Olá !","Olá!"),"Mensagem copiada.");
+ if($("mgCp"))$("mgCp").onclick=()=>cp(trocaVars(msgTxt,null).replace("Olá !","Olá!"),"Mensagem copiada.");
  if($("mgNr"))$("mgNr").onclick=()=>cp((mgModo==="todos"?dest:dest.filter(c=>mgSel.has(c.id))).map(c=>"+"+c.tel).join("\n"),"Números copiados.");
  el.onclick=e=>{const b=e.target.closest("[data-pb],[data-pm],[data-ce],[data-cd]");if(!b)return;const id=b.dataset.pb||b.dataset.pm||b.dataset.ce||b.dataset.cd,c=D.clientes.find(x=>x.id===id);if(!c)return;
   if(b.dataset.pb)parabens(c);

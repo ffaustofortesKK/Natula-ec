@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feliz Natal! 🎄 · Natula-ec</title>
+<meta name="description" content="A Natula-ec deseja-lhe um Feliz Natal. Toque para ouvir a nossa música de Natal.">
+<meta property="og:title" content="🎄 Feliz Natal! Uma música da Natula-ec para si">
+<meta property="og:description" content="Toque para ouvir a nossa música de Natal. Com carinho, Natula-ec 🌿">
+<meta property="og:image" content="https://ffaustoforteskk.github.io/Natula-ec/loja/icon-512.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#3b1230">
+<link rel="icon" href="../loja/icon-192.png">
+<style>
+:root{--plum:#1f3a24;--plum2:#7a1f24;--gold:#d6b25e;--gold2:#f1d48a;--cream:#fbf6ee}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Georgia,"Times New Roman",serif;color:var(--cream);background:radial-gradient(120% 80% at 50% 0%,var(--plum2),var(--plum) 60%,#1e0818);min-height:100vh;display:grid;place-items:center;padding:24px;overflow-x:hidden}
+.card{position:relative;z-index:1;width:min(440px,100%);text-align:center;padding:34px 26px 28px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid rgba(214,178,94,.5);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.logo{font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold2);margin:0 0 18px}
+.bolo{font-size:76px;line-height:1;margin:0 0 6px;animation:sobe 2.4s ease-in-out infinite}
+h1{font-size:clamp(28px,7vw,38px);margin:8px 0 6px;color:var(--gold2);font-weight:normal}
+#nome{display:block;font-size:clamp(30px,8vw,44px);color:#fff;margin-top:4px;word-break:break-word}
+p{font-size:17px;line-height:1.5;margin:12px 0}
+#tocar{margin:20px auto 6px;display:inline-flex;align-items:center;gap:10px;padding:15px 28px;border:0;border-radius:40px;font:inherit;font-size:19px;color:var(--plum);background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 6px 0 #8a6a25,0 14px 30px rgba(0,0,0,.35);cursor:pointer;transition:transform .15s}
+#tocar:hover{transform:translateY(-2px) scale(1.03)}#tocar:active{transform:translateY(3px);box-shadow:0 2px 0 #8a6a25}
+#tocar:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.barra{height:6px;border-radius:4px;background:rgba(255,255,255,.15);margin:16px 8px 0;overflow:hidden}.barra i{display:block;height:100%;width:0;background:var(--gold2)}
+.assin{margin-top:22px;color:var(--gold2);font-size:16px}
+a.loja{display:inline-block;margin-top:14px;color:var(--cream);font-size:15px}
+.confete{position:fixed;top:-20px;font-size:22px;animation:cai linear infinite;z-index:0;pointer-events:none}
+@keyframes sobe{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes cai{to{transform:translateY(110vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.bolo,.confete{animation:none}.confete{display:none}}
+</style>
+</head>
+<body>
+<main class="card">
+  <p class="logo">Natula-ec</p>
+  <div class="bolo" aria-hidden="true">🎄</div>
+  <h1>Feliz Natal<span id="nome"></span></h1>
+  <p>A família Natula-ec deseja-lhe um Natal cheio de paz, amor e alegria junto de quem mais ama. Preparámos uma música especial para si. ✨</p>
+  <button id="tocar" type="button">▶ Ouvir a música de Natal</button>
+  <div class="barra" aria-hidden="true"><i id="prog"></i></div>
+  <p class="assin">Com carinho, Natula-ec 🌿</p>
+  <a class="loja" href="../loja/">Visitar a loja Natula-ec</a>
+</main>
+<audio id="som" src="../musica/Um_Excelente_Natal.mp3" preload="auto" playsinline></audio>
+<script>
+const q=new URLSearchParams(location.search),n=(q.get("n")||"").trim().slice(0,60);
+const nome=document.getElementById("nome");
+if(n){nome.textContent=n+"!";document.title="Feliz Natal, "+n+"! 🎄 · Natula-ec"}else{nome.textContent="!";nome.style.display="inline"}
+const som=document.getElementById("som"),bt=document.getElementById("tocar"),pr=document.getElementById("prog");
+const ui=()=>{bt.textContent=som.paused?"▶ Ouvir a música de Natal":"⏸ Pausar"};
+bt.onclick=()=>{som.paused?som.play().catch(()=>{}):som.pause()};
+som.onplay=som.onpause=som.onended=ui;
+som.ontimeupdate=()=>{if(som.duration)pr.style.width=(som.currentTime/som.duration*100)+"%"};
+som.play().then(ui).catch(ui);
+const ems=["❄️","⭐","🎁","✨","🔔","❄️"];
+for(let i=0;i<18;i++){const e=document.createElement("span");e.className="confete";e.setAttribute("aria-hidden","true");e.textContent=ems[i%ems.length];e.style.left=Math.random()*100+"vw";e.style.animationDuration=(6+Math.random()*7)+"s";e.style.animationDelay=(-Math.random()*10)+"s";document.body.appendChild(e)}
+</script>
+</body>
+</html>
