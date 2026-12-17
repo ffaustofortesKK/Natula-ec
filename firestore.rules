@@ -30,7 +30,7 @@ service cloud.firestore {
 
     // Pedidos da loja online: qualquer cliente pode criar um pedido novo; só a equipa vê e confirma.
     match /pedidos/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['ts', 'nome', 'tel', 'itens', 'total', 'entrega', 'pag', 'morada', 'comps', 'estado'])
+      allow create: if request.resource.data.keys().hasOnly(['ts', 'nome', 'tel', 'itens', 'total', 'entrega', 'pag', 'morada', 'comps', 'estado', 'cid'])
         && request.resource.data.estado == 'pendente'
         && request.resource.data.nome is string && request.resource.data.nome.size() < 120
         && request.resource.data.tel is string && request.resource.data.tel.size() < 40
@@ -44,8 +44,36 @@ service cloud.firestore {
     match /comprovativos/{id} {
       allow create: if request.resource.data.keys().hasOnly(['id', 'tipo', 'nome', 'mime', 'data', 'tam', 'ts', 'origem', 'ref'])
         && request.resource.data.data is string && request.resource.data.data.size() < 1000000
-        && request.resource.data.origem in ['pedido', 'caixa'];
+        && request.resource.data.origem in ['pedido', 'caixa', 'mensagem'];
       allow read, update, delete: if equipa();
+    }
+
+    // Caixa de correio da app: cada cliente tem um código secreto e aleatório (cid) guardado no seu aparelho.
+    // Só quem conhece o código lê a conversa; a equipa vê todas. O cliente só escreve como "cliente".
+    match /conversas/{cid} {
+      allow get: if cid.size() >= 16;
+      allow list, delete: if equipa();
+      allow create: if equipa() || (cid.size() >= 16
+        && request.resource.data.keys().hasOnly(['nome', 'tel', 'ts', 'ult', 'txt', 'criado'])
+        && request.resource.data.ult in ['cliente', 'registo']
+        && request.resource.data.nome is string && request.resource.data.nome.size() < 120
+        && request.resource.data.tel is string && request.resource.data.tel.size() < 40
+        && request.resource.data.txt is string && request.resource.data.txt.size() <= 200);
+      allow update: if equipa() || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'tel', 'ts', 'ult', 'txt', 'criado'])
+        && request.resource.data.ult in ['cliente', 'registo']
+        && request.resource.data.nome is string && request.resource.data.nome.size() < 120
+        && request.resource.data.tel is string && request.resource.data.tel.size() < 40
+        && request.resource.data.txt is string && request.resource.data.txt.size() <= 200);
+
+      match /msgs/{mid} {
+        allow get, list: if cid.size() >= 16;
+        allow create: if equipa() || (request.resource.data.keys().hasOnly(['ts', 'de', 'txt', 'tipo', 'comps'])
+          && request.resource.data.de == 'cliente'
+          && request.resource.data.txt is string && request.resource.data.txt.size() <= 2000
+          && (!('comps' in request.resource.data) || (request.resource.data.comps is list && request.resource.data.comps.size() <= 4))
+          && (!('tipo' in request.resource.data) || request.resource.data.tipo in ['pedido', 'comprovativo']));
+        allow update, delete: if equipa();
+      }
     }
 
     // Músicas carregadas pelo administrador: todos ouvem, só o administrador muda.
@@ -67,7 +95,7 @@ service cloud.firestore {
 
     // Tudo o resto (vendas, caixas, stock, colaboradores, anulações...): só a equipa.
     match /{colecao}/{id} {
-      allow read, write: if equipa() && !(colecao in ['documentos', 'faltas', 'salarios', 'ferias', 'custos', 'pedidos', 'comprovativos', 'musicas']);
+      allow read, write: if equipa() && !(colecao in ['documentos', 'faltas', 'salarios', 'ferias', 'custos', 'pedidos', 'comprovativos', 'musicas', 'conversas']);
     }
   }
 }

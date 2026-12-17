@@ -591,6 +591,26 @@ button.sm{min-height:0;padding:5px 10px;font-size:13px}
 .rcbTot{font-weight:bold;font-size:16px;border-top:1px solid #111;border-bottom:1px solid #111;padding:4px 0;margin:2px 0}
 .rcbF{text-align:center;margin:10px 0 4px}.rcbX{text-align:center;font-size:10px;color:#555;margin:6px 0 0}
 @media print{#printArea .rcb{max-width:80mm;font-size:12px}}
+/* caixa de correio */
+#btnMail{position:relative}#btnMail .bdg{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#c0392b;color:#fff;font-size:12px;display:grid;place-items:center;padding:0 5px}
+#btnMail .bdg.hid{display:none}#btnMail.novo{animation:cvglow 1.6s ease-in-out infinite}
+.cvfio{display:flex;flex-direction:column;gap:8px;max-height:min(58vh,560px);overflow-y:auto;padding:10px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#fbf6ee,#f4ece0)}
+.cvm{display:flex}.cvm.eu{justify-content:flex-end}
+.cvb{max-width:82%;padding:9px 12px 6px;border-radius:14px;line-height:1.45;font-size:15px;box-shadow:0 1px 2px rgba(0,0,0,.12);word-wrap:break-word;overflow-wrap:anywhere}
+.cvm.ele .cvb{background:#fff;border:1px solid #e8dccb;border-top-left-radius:4px;color:#2a1a24}
+.cvm.eu .cvb{background:#f3e3b8;border:1px solid #e0c87d;border-top-right-radius:4px;color:#2a1a24}
+.cvb a{color:#6b2a5a;font-weight:600}
+.cvt{display:block;font-size:12px;font-weight:700;color:#7a4b6b;margin-bottom:3px}
+.cvh{display:block;text-align:right;font-size:11px;color:#8a7a70;margin-top:4px}
+.cvform{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.cvform textarea{flex:1;min-height:46px;margin:0}
+.cvlista{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.cvi{display:flex;justify-content:space-between;gap:10px;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);min-height:0}
+.cvi.nova{border-color:#d6a740;box-shadow:0 0 0 3px rgba(214,167,64,.2)}
+.cvi .cat{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw;display:inline-block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:600px){.cvb{max-width:90%;font-size:14px}.cvform{flex-direction:column;align-items:stretch}.cvform textarea{width:100%}}
+@keyframes cvglow{0%,100%{box-shadow:0 0 0 0 rgba(241,212,138,0)}50%{box-shadow:0 0 0 5px rgba(241,212,138,.55)}}
+@media(prefers-reduced-motion:reduce){#btnMail.novo{animation:none;box-shadow:0 0 0 3px rgba(241,212,138,.6)}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -606,6 +626,7 @@ button.sm{min-height:0;padding:5px 10px;font-size:13px}
 <header>
   <div class="logo" aria-hidden="true">N</div><b id="hTitle">Natula-ec</b>
   <span id="net" style="font-size:13px;color:#ddd"></span>
+  <button id="btnMail" aria-label="A minha caixa de correio" title="A minha caixa de correio">📬<span class="lbl"> Mensagens</span><span class="bdg hid" id="mailN"></span></button>
   <button id="btnCart" aria-label="Abrir carrinho"><span class="lbl">Carrinho</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-left:4px"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L22 7H6"/></svg><b id="cartN">0</b></button>
   <button id="btnUpd" aria-label="Atualizar o programa" title="Atualizar">↻<span class="lbl"> Atualizar</span></button>
   <button id="btnTam" aria-label="Tamanho do texto e dos ícones" title="Tamanho do texto e dos ícones">Aa<span class="lbl"> Tamanho</span></button>
@@ -654,6 +675,14 @@ button.sm{min-height:0;padding:5px 10px;font-size:13px}
     </form>
   </section>
 
+  <section id="v-correio" class="hid">
+    <h2>📬 A minha caixa de correio</h2>
+    <p class="note">Mensagens entre si e a Natula-ec: novidades, promoções, pedidos e pagamentos. Escreva-nos aqui sempre que precisar.</p>
+    <div class="cvfio" id="cvFio" aria-live="polite"></div>
+    <form id="fCv" class="cvform" style="flex-wrap:wrap"><label for="cvT" class="sr">Mensagem</label><textarea id="cvT" rows="2" maxlength="2000" placeholder="Escreva a sua mensagem…"></textarea>
+      <button class="pri" id="cvGo">Enviar</button>
+      <div style="flex-basis:100%"><label for="cvF" style="display:inline;font-size:14px">📎 Anexar comprovativo (foto ou PDF):</label> <input id="cvF" type="file" accept="image/*,application/pdf" style="width:auto;display:inline"> <span class="note" id="cvFN"></span></div></form>
+  </section>
   <section id="v-contacto" class="hid">
     <h2>Contacto</h2>
     <div class="contact">
@@ -771,7 +800,7 @@ const COLS={pedidos:"pedidos",custos:"custos",ferias:"ferias",faltas:"faltas",sa
 const LAST={},READY={},LASTCFG={};
 const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
 const privOf=()=>({whatsMsg:D.loja.whatsMsg||"",msgAniv:D.loja.msgAniv||"",iva:D.loja.iva??14,nif:D.loja.nif||"",sal:D.loja.sal||null});
-const pubOf=()=>({gestor:D.loja.gestor||null,musica:D.loja.musica||null,pagInfo:D.loja.pagInfo||"",upd:+D.loja.upd||0,tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
+const pubOf=()=>({boasVindas:D.loja.boasVindas||"",gestor:D.loja.gestor||null,musica:D.loja.musica||null,pagInfo:D.loja.pagInfo||"",upd:+D.loja.upd||0,tel:D.loja.tel||"",mail:D.loja.mail||"",morada:D.loja.morada||"",whats:D.loja.whats||"",cats:catList()});
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function net(t,c){const n=$("net");if(n){n.textContent=t;n.style.color=c}}
 
@@ -799,7 +828,7 @@ const SEED={
 };
 let D;
 const load=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!d||!d.prods)d=JSON.parse(JSON.stringify(SEED));
- for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl","clientes","faltas","salarios","ferias","pedidos","custos"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
+ for(const k of ["movs","vendas","ponto","msgs","caixas","anul","excl","clientes","faltas","salarios","ferias","pedidos","custos","conv"])d[k]=d[k]||[];if(!d.loja.whats)d.loja.whats="244950897817";if(!Array.isArray(d.loja.cats)||!d.loja.cats.length)d.loja.cats=JSON.parse(JSON.stringify(DEF_CATS));if(d.loja.adminPass==="admin123"||d.loja.adminPass==="sanda2404")d.loja.adminPass="sandra2404";if(d.loja.tel==="+244 923 000 000"){d.loja.tel=SEED.loja.tel;d.loja.morada=SEED.loja.morada}return d};
 D=load();
 const save=()=>{if(!FB.on){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}else syncAll()};
 const LOCAL=JSON.parse(JSON.stringify(D));
@@ -884,8 +913,8 @@ function route(){
  const H=location.hash.slice(1);MODE=APP==="loja"?"":(APP||(["caixa","admin","stock"].includes(H)?H:""));
  document.title=MODE==="caixa"?"Natula-ec · Caixa":MODE==="admin"?"Natula-ec · Administração":MODE==="stock"?"Natula-ec · Stock":"Natula-ec";
  $("hTitle").textContent=document.title;
- $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.add("hid");if($("gestor")&&MODE!=="")$("gestor").classList.add("hid");if(MODE!=="")try{musMontar()}catch(e){}$("btnCart").classList.toggle("hid",MODE!=="");$("net").classList.toggle("hid",MODE==="");
- ["loja","contacto","carrinho","caixa","admin"].forEach(x=>$("v-"+x).classList.add("hid"));
+ $("btnMenu").classList.toggle("hid",MODE!=="");$("btnHelp").classList.toggle("hid",MODE==="");$("btnUpd").classList.add("hid");if($("gestor")&&MODE!=="")$("gestor").classList.add("hid");if(MODE!=="")try{musMontar()}catch(e){}$("btnCart").classList.toggle("hid",MODE!=="");$("btnMail").classList.toggle("hid",MODE!==""||!CLI);$("net").classList.toggle("hid",MODE==="");
+ ["loja","contacto","carrinho","caixa","admin","correio"].forEach(x=>$("v-"+x).classList.add("hid"));try{cvIniciar()}catch(e){console.error(e)}
  if(MODE===""){renderNav();renderShop();renderContact();renderCart();if(VIEW==="cadastro"&&!$("v-cadastro").dataset.init){$("v-cadastro").dataset.init=1;cadForm()}cliFill();show(VIEW,true)}
  else{$("splash").classList.add("hid");$("v-"+(MODE==="stock"?"admin":MODE)).classList.remove("hid");MODE==="caixa"?renderCaixa():renderAdmin();updBar(0,0)}
 }
@@ -895,7 +924,8 @@ window.addEventListener("hashchange",route);
 let cat="Todos";
 let VIEW="loja";
 function show(v,keep){setTimeout(()=>{try{cliParabens();}catch(e){console.error(e)}
- try{gestorMontar();musMontar();if(v==="carrinho"&&!keep&&VIEW==="carrinho")gPerguntar()}catch(e){console.error(e)}},0);if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
+ if(v==="loja")setTimeout(()=>{try{cvPopup()}catch(e){console.error(e)}},1200);
+ try{gestorMontar();musMontar();if(v==="carrinho"&&!keep&&VIEW==="carrinho")gPerguntar()}catch(e){console.error(e)}},0);if(MODE===""&&!CLI&&v!=="cadastro"&&$("splash").classList.contains("hid"))v="cadastro";VIEW=v;["loja","contacto","carrinho","cadastro","correio"].forEach(x=>$("v-"+x).classList.toggle("hid",x!==v));if(v==="correio")try{renderCorreio()}catch(e){console.error(e)}$("drawer").classList.add("hid");if(v==="carrinho")renderCart();updBar();if(!keep)window.scrollTo(0,0)}
 $("btnStart").onclick=()=>{$("splash").classList.add("hid");show(CLI?"loja":"cadastro")};
 /* ---------- cadastro do cliente ---------- */
 const normTel=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.length===9&&d[0]==="9")d="244"+d;return d};
@@ -909,8 +939,8 @@ $("fCad").onsubmit=e=>{e.preventDefault();
  const y=+c.nasc.slice(0,4);if(!y||y<1920||c.nasc>new Date().toISOString().slice(0,10))return toast("Escolha uma data de nascimento válida.");
  c.sexo=(document.querySelector('[name=cdX]:checked')||{}).value||"";
  const r={ts:c.ts,nome:c.nome+" "+c.sobrenome,tel:c.tel,msg:`#CADASTRO\nNome: ${c.nome}\nSobrenome: ${c.sobrenome}\nNascimento: ${c.nasc}\nPromoções: ${c.promo?"Sim":"Não"}\nTratamento: ${c.sexo==="F"?"Sra.":c.sexo==="M"?"Sr.":""}`};
- const novo=!CLI;
- const ok=()=>{CLI=c;try{localStorage.setItem("natulaCliente",JSON.stringify(c))}catch(e){}$("pyN").value=$("pyT").value=$("mNome").value=$("mTel").value="";cliFill();renderNav();show("loja");toast(novo?`Bem-vindo(a), ${c.nome}!`:"Dados atualizados.")};
+ const novo=!CLI;if(CLI&&CLI.cid){c.cid=CLI.cid;c.convReg=0}
+ const ok=()=>{CLI=c;try{localStorage.setItem("natulaCliente",JSON.stringify(c))}catch(e){}$("pyN").value=$("pyT").value=$("mNome").value=$("mTel").value="";cliFill();renderNav();CV.cliOn=false;CV.reg=0;$("btnMail").classList.remove("hid");try{cvIniciar()}catch(e){}show("loja");toast(novo?`Bem-vindo(a), ${c.nome}!`:"Dados atualizados.")};
  if(FB.on){toast("A gravar…");FB.f.setDoc(FB.f.doc(FB.db,"mensagens",newId()),r).then(ok).catch(err=>{console.error(err);toast("Não foi possível gravar. Verifique a internet e tente de novo.")});return}
  D.msgs.unshift(r);save();ok()};
 $("btnMenu").onclick=()=>$("drawer").classList.remove("hid");
@@ -920,7 +950,7 @@ function renderNav(){
  $("nav").innerHTML=`<h3>Menu</h3><small>Categorias</small>
  <button data-c="Todos" class="${cat==="Todos"?"on":""}"><span class="ni" style="--c:#c9962b">${emoImg("sacos")}</span><span>Todos os produtos</span><em>${n("Todos")}</em></button>
  ${CATS().map(c=>`<button data-c="${esc(c)}" class="${cat===c?"on":""}"><span class="ni" style="--c:${esc(colOf(c))}">${emoImg(catInfo(c).emo)}</span><span>${esc(c)}</span><em>${n(c)}</em></button>`).join("")}
- <small>Loja</small><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button>${CLI?`<button data-cad="1">O meu cadastro (${esc(CLI.nome)})</button>`:""}<button data-help="1">Ajuda: como comprar</button>`;
+ <small>Loja</small><button data-v="correio">📬 A minha caixa de correio</button><button data-v="carrinho">O meu carrinho</button><button data-v="contacto">Contacto</button>${CLI?`<button data-cad="1">O meu cadastro (${esc(CLI.nome)})</button>`:""}<button data-help="1">Ajuda: como comprar</button>`;
 }
 $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.cad){cadForm();return show("cadastro")}if(b.dataset.upd){$("drawer").classList.add("hid");return atualizar(false)}if(b.dataset.help){$("drawer").classList.add("hid");return ajuda()}if(b.dataset.c){cat=b.dataset.c;renderShop();show("loja")}else show(b.dataset.v)};
 function renderShop(){
@@ -982,32 +1012,128 @@ $("fPay").onsubmit=async e=>{e.preventDefault();const it=cartItems();if(!it.leng
   try{comps=await docPreparar(file,"Comprovativo")}catch(err){toast(err.message||"Não foi possível ler o comprovativo.");return}finally{bt.disabled=false;bt.textContent="Enviar pedido"}
   if(comps.some(d=>d.data.length>MAXDOC))return toast("O comprovativo é grande demais. Tire uma fotografia mais pequena.")}
  const pid="ped"+newId(),morada=$("pyM").value.trim().slice(0,400);
- const ped={id:pid,ts:Date.now(),nome:nome.slice(0,110),tel:tel.slice(0,30),itens:it.map(c=>({id:c.p.id,nome:c.p.nome+(promoAtiva(c.p)?" (promoção)":""),preco:pr(c.p),qtd:c.q})),total:tot,entrega:$("pyE").value,pag,morada,comps:comps.map(d=>d.id),estado:"pendente"};
+ const ped={id:pid,ts:Date.now(),nome:nome.slice(0,110),tel:tel.slice(0,30),itens:it.map(c=>({id:c.p.id,nome:c.p.nome+(promoAtiva(c.p)?" (promoção)":""),preco:pr(c.p),qtd:c.q})),total:tot,entrega:$("pyE").value,pag,morada,comps:comps.map(d=>d.id),estado:"pendente",cid:cvMeu()||""};
  const txt=`Olá Natula-ec! Quero fazer este pedido:\n\n${it.map(c=>`• ${c.q}× ${c.p.nome} = ${kz(c.q*pr(c.p))}${promoAtiva(c.p)?" (promoção)":""}`).join("\n")}\n\n*Total: ${kz(tot)}*\n\nNome: ${nome}\nTelefone: ${tel}\nEntrega: ${ped.entrega}\nPagamento: ${pag}${comps.length?" (comprovativo enviado pelo site)":""}${morada?"\nMorada / observação: "+morada:""}\nPedido nº ${pid.slice(-6).toUpperCase()}`;
  const nums=whatsPedidos();
  modal(`<h3>Pedido pronto</h3><p>${it.length} produto(s) · <b>${kz(tot)}</b>${comps.length?" · 📎 comprovativo anexado":""}</p><p class="pedest" id="pedEst">A enviar o pedido para a loja…</p>
- <p>Envie também pelo WhatsApp para ${nums.length>1?"os dois números da loja":"a loja"}: toque em cada botão verde e, no WhatsApp, carregue em <b>Enviar</b> ➤.</p>
- ${nums.map((n,i)=>`<p><a class="wa" data-wan="${i}" href="${esc(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`)}" target="_blank" rel="noopener">Enviar para ${esc(telFmt(n))}</a></p>`).join("")}
- <p class="row"><button data-close>Voltar</button><button id="pyClear">Pedido enviado, limpar carrinho</button></p>`);
+ <p>📬 A confirmação do pagamento chega à sua <b>caixa de correio</b> aqui na app.</p>
+ <details><summary class="note" style="cursor:pointer">Enviar também pelo WhatsApp (opcional)</summary>${nums.map((n,i)=>`<p><a class="wa" data-wan="${i}" href="${esc(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`)}" target="_blank" rel="noopener">Enviar para ${esc(telFmt(n))}</a></p>`).join("")}</details>
+ <p class="row"><button id="pyMail">📬 Ver a minha caixa de correio</button><button class="pri" id="pyClear">Concluído, limpar carrinho</button></p>`);
+ const cvPed=()=>{if(!CLI)return;cvEnviar(cvMeu(),{de:"cliente",tipo:"pedido",txt:`Fiz o pedido nº ${pid.slice(-6).toUpperCase()}:\n${it.map(c=>`• ${c.q}× ${c.p.nome} = ${kz(c.q*pr(c.p))}`).join("\n")}\nTotal: ${kz(tot)}\nEntrega: ${ped.entrega} · Pagamento: ${pag}${comps.length?"\n📎 Comprovativo enviado com o pedido.":""}`,...(comps.length?{comps:ped.comps}:{})},{nome:ped.nome,tel:ped.tel}).catch(e=>console.error("correio",e))};
+ $("pyMail").onclick=()=>{CART=[];saveCart();$("pyC").value="";closeModal();show("correio")};
  $("modal").querySelectorAll("[data-wan]").forEach(a=>a.addEventListener("click",()=>{setTimeout(()=>{a.textContent="✓ "+a.textContent.replace(/^✓ /,"");a.classList.add("feito")},400)}));
  $("pyClear").onclick=()=>{CART=[];saveCart();$("pyC").value="";closeModal();show("loja");toast("Obrigado pelo seu pedido!")};
  const est=(h,cl)=>{const e=$("pedEst");if(e){e.innerHTML=h;e.className="pedest "+(cl||"")}};
  if(FB.on){const {doc,setDoc}=FB.f,lim=(pp,ms)=>Promise.race([pp,new Promise((_,ko)=>setTimeout(()=>ko(new Error("sem-resposta")),ms))]);
   const reserva=()=>setDoc(doc(FB.db,"mensagens",newId()),{ts:ped.ts,nome:ped.nome,tel:ped.tel,msg:"PEDIDO PELO SITE\n"+txt.split("\n").slice(2).join("\n").slice(0,1900)});
   lim((async()=>{for(const d of comps)await setDoc(doc(FB.db,"comprovativos",d.id),{...d,origem:"pedido",ref:pid});const o={...ped};delete o.id;await setDoc(doc(FB.db,"pedidos",pid),o)})(),40000)
-  .then(()=>est("✅ O seu pedido "+(comps.length?"e o comprovativo já chegaram":"já chegou")+" à loja. Vai receber a confirmação.","ok"))
+  .then(()=>{cvPed();est("✅ O seu pedido "+(comps.length?"e o comprovativo já chegaram":"já chegou")+" à loja. Vai receber a confirmação na caixa de correio 📬","ok")})
   .catch(err=>{console.error(err);if(err.message==="sem-resposta")return est("⏳ A internet está lenta: o pedido fica guardado e chega à loja assim que houver ligação. Envie também pelo WhatsApp.");
    reserva().then(()=>est("✅ O pedido chegou à loja"+(comps.length?" (envie o comprovativo também pelo WhatsApp)":"")+".","ok")).catch(e2=>{console.error(e2);est("⚠️ Não foi possível registar o pedido na loja ("+esc(err.code||err.message||"erro")+"). Envie pelo WhatsApp, por favor.","no")})})}
- else{for(const d of comps)compGuardarLocal({...d,origem:"pedido",ref:pid});D.pedidos.unshift(ped);save();est("✅ Pedido registado (modo local, só neste aparelho).","ok")}};
+ else{for(const d of comps)compGuardarLocal({...d,origem:"pedido",ref:pid});D.pedidos.unshift(ped);save();cvPed();est("✅ Pedido registado (modo local, só neste aparelho).","ok")}};
 /* nas apps Android, os links do WhatsApp (e outros externos) abrem fora da app */
 document.addEventListener("click",e=>{const a=e.target.closest('a[target="_blank"]');if(!a||!window.NatulaAndroid)return;const h=a.getAttribute("href")||"";if(!/^https?:/i.test(h))return;
  e.preventDefault();try{if(NatulaAndroid.abrir){NatulaAndroid.abrir(h);return}}catch(x){}location.href=h},true);
 
 function renderContact(){$("cTel").textContent=D.loja.tel;$("cMail").textContent=D.loja.mail;$("cMor").textContent=D.loja.morada}
 $("fContacto").onsubmit=e=>{e.preventDefault();const fm=e.target,r={ts:Date.now(),nome:$("mNome").value.trim(),tel:$("mTel").value.trim(),msg:$("mMsg").value.trim()};
+ if(CLI){toast("A enviar…");cvEnviar(cvMeu(),{de:"cliente",txt:r.msg},{nome:r.nome.slice(0,110),tel:r.tel.slice(0,30)}).then(()=>{fm.reset();cliFill();toast("Mensagem enviada ✓ A resposta chega à sua caixa de correio 📬")}).catch(err=>{console.error(err);toast("Não foi possível enviar. Verifique a internet e tente de novo.")});return}
  if(FB.on){toast("A enviar…");FB.f.setDoc(FB.f.doc(FB.db,"mensagens",newId()),r).then(()=>{fm.reset();toast("Mensagem enviada à loja. Obrigado!")}).catch(err=>{console.error(err);toast("Não foi possível enviar. Verifique a internet e tente de novo.")});return}
  D.msgs.unshift(r);save();fm.reset();toast("Mensagem enviada à loja. Obrigado!")};
 
+/* ================= CAIXA DE CORREIO (app do cliente ⇄ loja) =================
+   Firebase: conversas/{cid} (resumo) e conversas/{cid}/msgs/{id} (mensagens).
+   O cid é um código secreto e aleatório guardado no aparelho do cliente: só quem o tem lê a conversa. */
+const CV={lista:[],msgs:{},unL:null,unM:{},aberta:null,cliOn:false,admOn:false,antesCli:null,antesAdm:null};
+const cvNovoId=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(x=>(x%36).toString(36)).join("")};
+function cvMeu(){if(!CLI)return null;if(!CLI.cid){CLI.cid=cvNovoId();try{localStorage.setItem("natulaCliente",JSON.stringify(CLI))}catch(e){}}return CLI.cid}
+const cvLoc=cid=>{D.conv=D.conv||[];return D.conv.find(x=>x.cid===cid)};
+const cvMid=ts=>ts.toString(36)+Math.random().toString(36).slice(2,7);
+async function cvMeta(cid,meta){if(FB.on){const {doc,setDoc}=FB.f;await setDoc(doc(FB.db,"conversas",cid),meta,{merge:true});return}
+ let c=cvLoc(cid);if(!c){c={cid,msgs:[]};D.conv.push(c)}Object.assign(c,meta);save();cvLocalMudou()}
+async function cvEnviar(cid,m,meta){if(!cid)throw new Error("Este cliente ainda não tem a app.");m={...m,ts:Date.now()};m.txt=String(m.txt||"").slice(0,2000);
+ const resumo={...(meta||{}),ts:m.ts,ult:m.de,txt:m.txt.replace(/\s+/g," ").slice(0,140)};
+ if(FB.on){const {doc,setDoc}=FB.f;const o={...m};if(!o.comps)delete o.comps;if(!o.tipo)delete o.tipo;if(!o.por)delete o.por;
+  await setDoc(doc(FB.db,"conversas",cid,"msgs",cvMid(m.ts)),o);await setDoc(doc(FB.db,"conversas",cid),resumo,{merge:true});return}
+ let c=cvLoc(cid);if(!c){c={cid,criado:m.ts,msgs:[]};D.conv.push(c)}c.msgs.push({id:cvMid(m.ts),...m});Object.assign(c,resumo);save();cvLocalMudou()}
+function cvLocalMudou(quieto){if(FB.on)return;CV.lista=(D.conv||[]).map(c=>({...c,_id:c.cid})).sort((a,b)=>(b.ts||0)-(a.ts||0));(D.conv||[]).forEach(c=>{CV.msgs[c.cid]=c.msgs.slice()});cvChegou(quieto)}
+/* liga ao Firebase (ou ao modo local) conforme o aparelho */
+function cvIniciar(){
+ if(MODE===""&&CLI&&!CLI.convReg&&!CV.reg){CV.reg=1;const cid=cvMeu();
+  cvMeta(cid,{nome:(CLI.nome+" "+CLI.sobrenome).slice(0,110),tel:String(CLI.tel).slice(0,30),criado:CLI.ts||Date.now(),ts:Date.now(),ult:"registo",txt:""}).then(()=>{CLI.convReg=1;try{localStorage.setItem("natulaCliente",JSON.stringify(CLI))}catch(e){}}).catch(e=>{CV.reg=0;console.error("correio",e)})}
+ if(!FB.on){cvLocalMudou(true);return}
+ const {collection,query,orderBy,limit,onSnapshot}=FB.f;
+ if(MODE===""&&CLI&&!CV.cliOn){CV.cliOn=true;const cid=cvMeu();
+  CV.unM[cid]=onSnapshot(query(collection(FB.db,"conversas",cid,"msgs"),orderBy("ts","desc"),limit(150)),s=>{CV.msgs[cid]=s.docs.map(d=>({id:d.id,...d.data()})).reverse();cvChegou()},err=>console.error("correio",err));
+}
+ if(MODE==="admin"&&FB.admin&&!CV.admOn){CV.admOn=true;
+  CV.unL=onSnapshot(query(collection(FB.db,"conversas"),orderBy("ts","desc"),limit(400)),s=>{CV.lista=s.docs.map(d=>({_id:d.id,cid:d.id,...d.data()}));cvChegou()},err=>{console.error("correio",err);CV.admOn=false})}}
+function cvAbrirFio(cid){if(!FB.on||CV.unM[cid])return;const {collection,query,orderBy,limit,onSnapshot}=FB.f;
+ CV.unM[cid]=onSnapshot(query(collection(FB.db,"conversas",cid,"msgs"),orderBy("ts","desc"),limit(200)),s=>{CV.msgs[cid]=s.docs.map(d=>({id:d.id,...d.data()})).reverse();cvChegou()},err=>console.error("correio",err))}
+/* chegou algo novo: avisa e volta a desenhar o que estiver aberto */
+function cvChegou(quieto){
+ if(MODE===""&&CLI){const n=cvPorLerCli();if(CV.antesCli!==null&&n>CV.antesCli&&VIEW!=="correio"){try{somAviso()}catch(e){}let g=false;try{g=cvPopup()||gCorreio()}catch(e){}if(!g)toast("📬 Tem uma nova mensagem da Natula-ec.")}
+  else if(CV.antesCli===null&&n&&!CV.avisouAbrir){CV.avisouAbrir=1;setTimeout(()=>{try{cvPopup()||gCorreio()}catch(e){}},1500)}CV.antesCli=n;cvBadgeCli();if(VIEW==="correio"&&!quieto)renderCorreio()}
+ if(MODE==="admin"){cvLigarClientes();const n=cvPorLerAdm().length;if(CV.antesAdm!==null&&n>CV.antesAdm){const c=cvPorLerAdm()[0];toast(`📬 Nova mensagem na app de ${c.nome||"cliente"}: ${c.txt||""}`.slice(0,140));try{somAviso()}catch(e){}
+   try{if(window.Notification&&Notification.permission==="granted")new Notification("Natula-ec · Caixa de correio",{body:(c.nome||"")+": "+(c.txt||"")})}catch(e){}}
+  CV.antesAdm=n;if(adm&&admTab==="msgs"){if(!quieto)rerender()}else{const t=$("adTabs")&&$("adTabs").querySelector('[data-a="msgs"]');if(t){const k=msgsNovas().length+n;t.classList.toggle("novo",k>0);let b=t.querySelector(".bdg");if(k){if(!b){b=document.createElement("span");b.className="bdg";t.appendChild(b)}b.textContent=k}else if(b)b.remove()}}}}
+/* liga cada conversa ao cliente certo (pelo telefone), para a loja lhe poder escrever */
+function cvLigarClientes(){if(FB.on&&!READY.clientes)return;let ch=false;
+ CV.lista.forEach(v=>{const t=normTel(v.tel);if(t.length<9)return;const c=D.clientes.find(x=>x.tel===t);if(c&&c.cid!==v.cid&&!(c.cidTs>(v.criado||0))){c.cid=v.cid;c.cidTs=v.criado||v.ts||Date.now();ch=true}});if(ch)save()}
+const cvPorLerAdm=()=>CV.lista.filter(v=>v.ult==="cliente"&&(v.ts||0)>(v.lida||0));
+const CVK="natulaCorreioVisto";
+const cvVistoCli=()=>+(localStorage.getItem(CVK)||0);
+function cvBoasVindas(){const sx=CLI&&CLI.sexo,bv=sx==="F"?"Bem-vinda":sx==="M"?"Bem-vindo":"Bem-vindo(a)";
+ const t=String(D.loja.boasVindas||"").trim()||"Olá {nome}! 🌿\n{bemvindo} à Natula-ec.\n\nEsta é a sua caixa de correio: aqui recebe as nossas novidades e promoções, e a confirmação dos seus pedidos e pagamentos.\n\nSe tiver alguma dúvida, escreva-nos aqui mesmo. Estamos ao seu dispor! 💛";
+ return {id:"bv",de:"loja",tipo:"boasvindas",ts:(CLI&&CLI.ts)||1,txt:t.replace(/\{nome\}/g,CLI?CLI.nome:"").replace(/\{bemvindo\}/g,bv)}}
+const cvMsgsCli=()=>{if(!CLI)return [];return [cvBoasVindas(),...(CV.msgs[CLI.cid]||[])]};
+const cvPorLerCli=()=>{const v=cvVistoCli();return cvMsgsCli().filter(m=>m.de==="loja"&&(m.ts||0)>v).length};
+function cvBadgeCli(){const b=$("mailN");if(!b)return;const n=cvPorLerCli();b.textContent=n;b.classList.toggle("hid",!n);$("btnMail").classList.toggle("novo",n>0)}
+const cvLinks=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.length>48?u.slice(0,45)+"…":u}</a>`).replace(/\n/g,"<br>");
+const CV_TIPO={boasvindas:"👋 Boas-vindas",pedido:"🛍️ Pedido",pagamento:"✅ Pagamento",recusa:"⚠️ Pedido",aniversario:"🎂 Aniversário",promo:"📣 Novidade",comprovativo:"📎 Comprovativo"};
+const cvBolha=(m,lado)=>`<div class="cvm ${m.de===lado?"eu":"ele"}"><div class="cvb">${m.tipo&&CV_TIPO[m.tipo]?`<span class="cvt">${CV_TIPO[m.tipo]}</span>`:""}${cvLinks(m.txt)}${m.comps&&m.comps.length?(lado==="loja"?`<div>${compBtn(m)}</div>`:'<div class="cat">📎 Comprovativo enviado</div>'):""}<span class="cvh">${m.de==="loja"&&m.por&&lado==="loja"?esc(m.por)+" · ":""}${dt(m.ts)}</span></div></div>`;
+/* ---------- lado do cliente ---------- */
+function renderCorreio(){const el=$("v-correio");if(!el||!CLI)return;const l=cvMsgsCli(),cid=cvMeu();
+ const box=$("cvFio"),noFim=!box||box.scrollHeight-box.scrollTop-box.clientHeight<60;
+ $("cvFio").innerHTML=l.map(m=>cvBolha(m,"cliente")).join("")||'<p class="note">Ainda não há mensagens.</p>';
+ if(noFim)$("cvFio").scrollTop=$("cvFio").scrollHeight;
+ const mx=Math.max(0,...l.filter(m=>m.de==="loja").map(m=>m.ts||0));if(mx>cvVistoCli()){try{localStorage.setItem(CVK,String(mx))}catch(e){}}CV.antesCli=cvPorLerCli();cvBadgeCli();
+ if(!cid)return}
+$("fCv").onsubmit=async e=>{e.preventDefault();if(!CLI)return;const t=$("cvT").value.trim(),f=$("cvF").files[0];if(!t&&!f)return toast("Escreva a mensagem.");
+ const bt=$("cvGo");bt.disabled=true;bt.textContent="A enviar…";
+ try{let comps=[];if(f){const ds=await docPreparar(f,"Comprovativo");for(const d of ds)await compGuardar({...d,origem:"mensagem",ref:cvMeu()});comps=ds.map(d=>d.id)}
+  const m={de:"cliente",txt:t||"📎 Envio o comprovativo de pagamento."};if(comps.length){m.comps=comps;m.tipo="comprovativo"}
+  await cvEnviar(cvMeu(),m,{nome:(CLI.nome+" "+CLI.sobrenome).slice(0,110),tel:String(CLI.tel).slice(0,30)});
+  $("cvT").value="";$("cvF").value="";$("cvFN").textContent="";if(!FB.on)renderCorreio();toast("Mensagem enviada à loja ✓")}
+ catch(err){console.error(err);toast("Não foi possível enviar ("+(err.code||err.message)+"). Verifique a internet.")}
+ finally{bt.disabled=false;bt.textContent="Enviar"}};
+$("cvF").onchange=e=>{const f=e.target.files[0];$("cvFN").textContent=f?"📎 "+f.name:""};
+$("btnMail").onclick=()=>{$("splash").classList.add("hid");show("correio")};
+/* ---------- lado da loja (Administração › Mensagens) ---------- */
+function cvPainelAdm(){const l=CV.lista.filter(v=>v.ult==="cliente"||v.ult==="loja"),pl=cvPorLerAdm().length;
+ if(CV.aberta){const v=CV.lista.find(x=>x.cid===CV.aberta)||{cid:CV.aberta},ms=CV.msgs[CV.aberta]||[],c=D.clientes.find(x=>x.cid===CV.aberta);
+  return `<div class="panel"><p><button id="cvVolta">← Todas as conversas</button></p><div class="who"><h3 style="margin:0">📬 ${esc(c?cliNome(c):v.nome||"Cliente")}</h3><span class="note">${esc(v.tel||"")}</span></div>
+  <div class="cvfio adm" id="cvAdmFio">${ms.map(m=>cvBolha(m,"loja")).join("")||'<p class="note">A carregar…</p>'}</div>
+  <form id="fCvA" class="cvform"><label for="cvAT" class="sr">Resposta</label><textarea id="cvAT" rows="3" maxlength="2000" placeholder="Escreva a resposta ao cliente…"></textarea><button class="pri" id="cvAGo">Enviar</button></form>
+  ${normTel(v.tel).length>=9?`<p class="note">Ou responda pelo <a href="${esc(waLink(v.tel,"Olá "+String(v.nome||"").split(" ")[0]+"! "))}" target="_blank" rel="noopener">WhatsApp</a>.</p>`:""}</div>`}
+ return `<div class="panel"><div class="who"><h3 style="margin:0">📬 Caixa de correio da app${pl?` <span class="bdg">${pl} por ler</span>`:""}</h3></div>
+ <p class="note">Conversas com os clientes dentro da app. Toque numa conversa para ler e responder.</p>
+ ${l.length?`<div class="cvlista">${l.map(v=>{const c=D.clientes.find(x=>x.cid===v.cid),nl=v.ult==="cliente"&&(v.ts||0)>(v.lida||0);
+  return `<button class="cvi ${nl?"nova":""}" data-cv="${esc(v.cid)}"><span><b>${esc(c?cliNome(c):v.nome||"Cliente")}</b>${nl?' <span class="tag no">Nova</span>':""}<br><span class="cat">${v.ult==="loja"?"Loja: ":""}${esc(v.txt||"")}</span></span><span class="cat">${dt(v.ts)}</span></button>`}).join("")}</div>`:'<p class="note">Ainda não há conversas na app.</p>'}</div>`}
+function cvBindAdm(el){
+ if($("cvVolta"))$("cvVolta").onclick=()=>{CV.aberta=null;renderAdmin()};
+ if(CV.aberta){const cid=CV.aberta,v=CV.lista.find(x=>x.cid===cid);cvAbrirFio(cid);const f=$("cvAdmFio");if(f)f.scrollTop=f.scrollHeight;
+  if(v&&v.ult==="cliente"&&(v.ts||0)>(v.lida||0)){v.lida=Date.now();cvMeta(cid,{lida:v.lida}).catch(e=>console.error(e))}
+  $("fCvA").onsubmit=async e=>{e.preventDefault();const t=$("cvAT").value.trim();if(!t)return toast("Escreva a resposta.");const b=$("cvAGo");b.disabled=true;
+   try{await cvEnviar(cid,{de:"loja",txt:t,por:FB.user?String(FB.user.email||"").split("@")[0]:"Loja"},{lida:Date.now()});$("cvAT").value="";toast("Resposta enviada ✓");if(!FB.on)renderAdmin()}
+   catch(err){console.error(err);toast("Não foi possível enviar ("+(err.code||err.message)+").")}finally{b.disabled=false}};return}
+ el.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{CV.aberta=b.dataset.cv;renderAdmin()})}
+/* envio da loja para a caixa de correio de vários clientes (promoções, Natal…) */
+async function cvEnviarVarios(txt,cls,tipo){const com=cls.filter(c=>c.cid),sem=cls.length-com.length;
+ if(!com.length)return toast("Nenhum destes clientes tem a app com caixa de correio. Envie pelo WhatsApp.");
+ confirmBox(`Enviar a mensagem para a caixa de correio da app de ${com.length} cliente${com.length>1?"s":""}?${sem?` (${sem} ainda não têm a app: para esses use o WhatsApp.)`:""}`,async()=>{
+  let ok=0,er=0;toast("A enviar…");for(const c of com){try{await cvEnviar(c.cid,{de:"loja",tipo,txt:trocaVars(txt,c),por:"Loja"},{});ok++}catch(e){console.error(e);er++}}
+  toast(`📬 Enviada a ${ok} cliente${ok!==1?"s":""}${er?` · ${er} falharam`:""}.`);renderAdmin()})}
 /* ================= CAIXA (funcionários) ================= */
 const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim().replace(/\s+/g," ");
 const uname=f=>{const w=String(f.nome||"").trim().split(/\s+/);return w.length>1?w[0]+" "+w[w.length-1]:w[0]};
@@ -1219,7 +1345,7 @@ function renderAdmin(){
  if(ST){T={stock:"Stock / Produtos",cats:"Categorias",armazem:"Armazém (entradas e saídas)",perfil:"O meu perfil"};if(!T[admTab])admTab="stock"}
  if(!ST)procCad();
  el.innerHTML=`<div class="who"><h2 style="margin:0">${ST?"Stock":"Administração"}</h2><button id="adOut">Sair</button></div>
- <div class="adwrap"><nav class="adside" id="adTabs" aria-label="Menu da administração">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" ${k===admTab?'aria-current="page"':""} class="${k===admTab?"on":""}${k==="msgs"&&msgsNovas().length?" novo":""}${k==="stock"&&stockBaixo().length?" novo":""}${k==="pedidos"&&pedPend().length?" novo":""}"><span class="ic" aria-hidden="true">${ADICO[k]||"•"}</span><span class="tx">${v}</span>${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}${k==="clientes"&&anivBreve().length?" 🎂":""}${k==="msgs"&&msgsNovas().length?`<span class="bdg">${msgsNovas().length}</span>`:""}${k==="stock"&&stockBaixo().length?`<span class="bdg" title="Produtos no stock mínimo ou abaixo">${stockBaixo().length}</span>`:""}${k==="pedidos"&&pedPend().length?`<span class="bdg" title="Pedidos à espera de confirmação">${pedPend().length}</span>`:""}</button>`).join("")}</nav><div class="admain">${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}${ST?"":anivAlerta()}<div id="adBody"></div></div></div>`;
+ <div class="adwrap"><nav class="adside" id="adTabs" aria-label="Menu da administração">${Object.entries(T).map(([k,v])=>`<button data-a="${k}" ${k===admTab?'aria-current="page"':""} class="${k===admTab?"on":""}${k==="msgs"&&(msgsNovas().length+cvPorLerAdm().length)?" novo":""}${k==="stock"&&stockBaixo().length?" novo":""}${k==="pedidos"&&pedPend().length?" novo":""}"><span class="ic" aria-hidden="true">${ADICO[k]||"•"}</span><span class="tx">${v}</span>${k==="anul"&&D.anul.length?` (${D.anul.length})`:""}${k==="clientes"&&anivBreve().length?" 🎂":""}${k==="msgs"&&(msgsNovas().length+cvPorLerAdm().length)?`<span class="bdg">${msgsNovas().length+cvPorLerAdm().length}</span>`:""}${k==="stock"&&stockBaixo().length?`<span class="bdg" title="Produtos no stock mínimo ou abaixo">${stockBaixo().length}</span>`:""}${k==="pedidos"&&pedPend().length?`<span class="bdg" title="Pedidos à espera de confirmação">${pedPend().length}</span>`:""}</button>`).join("")}</nav><div class="admain">${FB.on&&READY.prods&&!D.prods.length?'<div class="panel"><b>A base de dados online ainda está vazia.</b> <span class="note">Vá a Loja › “Enviar dados deste aparelho para o Firebase” para carregar os produtos e colaboradores.</span></div>':""}${ST?"":anivAlerta()}<div id="adBody"></div></div></div>`;
  $("adOut").onclick=()=>{adm=false;if(FB.on)FB.f.signOut(FB.auth);renderAdmin()};
  $("adTabs").onclick=e=>{const b=e.target.closest("button");if(b){admTab=b.dataset.a;renderAdmin()}};
  const body=$("adBody");body.onclick=null;
@@ -1985,7 +2111,8 @@ function bindPedidos(el,onde){const ach=id=>D.pedidos.find(p=>(p._id||p.id)===id
  el.onclick=e=>{const f=e.target.closest("[data-pf]");if(f){pedFiltro=f.dataset.pf;onde==="caixa"?renderCaixa():renderAdmin();return}
   const b=e.target.closest("[data-pc],[data-pr],[data-pd]");if(!b)return;const p=ach(b.dataset.pc||b.dataset.pr||b.dataset.pd);if(!p)return;
   if(b.dataset.pd)return confirmBox("Apagar este pedido? O comprovativo continua guardado.",()=>{D.pedidos=D.pedidos.filter(x=>x!==p);save();renderAdmin()});
-  if(b.dataset.pr)return motivoBox("Recusar o pedido",`<p><b>${esc(p.nome)}</b> · ${kz(p.total)}</p>`,m=>{Object.assign(p,{estado:"recusado",motivo:m,confPor:cxU?cxU.nome:"Caixa",confTs:Date.now()});save();renderCaixa();toast("Pedido recusado.")});
+  if(b.dataset.pr)return motivoBox("Recusar o pedido",`<p><b>${esc(p.nome)}</b> · ${kz(p.total)}</p>`,m=>{Object.assign(p,{estado:"recusado",motivo:m,confPor:cxU?cxU.nome:"Caixa",confTs:Date.now()});save();renderCaixa();
+   setTimeout(()=>enviarCliente({titulo:"Avisar o cliente",nome:p.nome,cid:p.cid,tel:p.tel,tipo:"recusa",por:cxU?cxU.nome:"Caixa",fechar:"Não avisar",txt:`Olá ${String(p.nome||"").split(" ")[0]}! Não conseguimos confirmar o seu pedido nº ${String(p._id||p.id||"").slice(-6).toUpperCase()} (${kz(p.total)}).\nMotivo: ${m}\n\nFale connosco aqui para resolvermos. Obrigada! 💛`}),350)});
   pedConfirmar(p)}}
 function pedConfirmar(p){
  if(!cxU){cxTab="caixa";renderCaixa();return toast("Entre no caixa com o seu nome para confirmar o pedido.")}
@@ -2003,10 +2130,23 @@ function pedConfirmar(p){
   const v={n,ts,caixa:s.id,func:cxU.nome,mec:cxU.mec,itens:p.itens.map(i=>({...i})),total:p.total,pag,anulada:false,pedido:p._id||p.id,ref:ref||"Pedido online"};
   if(p.comps&&p.comps.length)v.comps=p.comps.slice();const t=normTel(p.tel);if(t){v.cliTel=t;const c=cliByTel(p.tel);v.cliNome=c?cliNome(c):p.nome}
   D.vendas.unshift(v);Object.assign(p,{estado:"confirmado",venda:n,confPor:cxU.nome,confTs:ts});save();closeModal();renderCaixa();if(!v.cliTel&&normTel(p.tel).length>=9)v.cliTel=normTel(p.tel);
-  modal(`<h3>✅ Venda nº ${n} confirmada</h3><p>${esc(p.nome)} · <b>${kz(p.total)}</b></p><p class="note">A venda entrou na caixa nº ${s.id}, o stock foi atualizado e o comprovativo ficou guardado.</p>
-  ${normTel(p.tel).length>=9?`<p><a class="wa" href="${esc(waLink(p.tel,`Olá ${String(p.nome||"").split(" ")[0]}! A Natula-ec confirmou o seu pagamento de ${kz(p.total)}. O seu pedido (venda nº ${n}) está confirmado. Obrigada pela preferência! 💛`))}" target="_blank" rel="noopener">Avisar o cliente no WhatsApp</a></p>`:""}<p><button class="pri" data-close>Fechar</button></p>`)}}
+  enviarCliente({titulo:`✅ Venda nº ${n} confirmada`,cabec:`<p>${esc(p.nome)} · <b>${kz(p.total)}</b></p><p class="note">A venda entrou na caixa nº ${s.id}, o stock foi atualizado e o comprovativo ficou guardado. Avise o cliente:</p>`,
+   nome:p.nome,cid:p.cid,tel:p.tel,tipo:"pagamento",por:cxU.nome,fechar:"Fechar",linhas:10,
+   txt:`Olá ${String(p.nome||"").split(" ")[0]}! ✅ A Natula-ec confirmou o seu pagamento de ${kz(p.total)}. O seu pedido está confirmado.\n\n${reciboTxt(v)}`,
+   extra:`<p><button type="button" data-rec="${n}">🧾 Ver / imprimir o recibo</button></p>`})}}
+/* a loja escolhe por onde vai a mensagem: caixa de correio da app ou WhatsApp */
+function enviarCliente(o){const temApp=!!o.cid,temWa=normTel(o.tel).length>=9;
+ modal(`<h3>${o.titulo}</h3>${o.cabec||""}<label for="ecT">Mensagem</label><textarea id="ecT" rows="${o.linhas||8}">${esc(o.txt)}</textarea>${o.extra||""}
+ <p class="note">${temApp?"Escolha por onde quer enviar:":"Este cliente ainda não abriu a app com caixa de correio: envie pelo WhatsApp."}</p>
+ <p class="row"><button data-close>${o.fechar||"Cancelar"}</button>${temApp?'<button class="pri" id="ecApp">📬 Caixa de correio da app</button>':""}${temWa?'<a class="wa" id="ecWa" href="#" target="_blank" rel="noopener">WhatsApp</a>':""}</p>`);
+ const u=()=>{if($("ecWa"))$("ecWa").href=waLink(o.tel,$("ecT").value)};u();$("ecT").oninput=u;if(o.bind)o.bind();
+ if($("ecWa"))$("ecWa").onclick=()=>{o.feito&&o.feito("whatsapp",$("ecT").value);setTimeout(closeModal,400)};
+ if($("ecApp"))$("ecApp").onclick=async()=>{const b=$("ecApp"),t=$("ecT").value.trim();if(!t)return toast("Escreva a mensagem.");b.disabled=true;b.textContent="A enviar…";
+  try{await cvEnviar(o.cid,{de:"loja",tipo:o.tipo||"",txt:t,por:o.por||"Loja"},{});o.feito&&o.feito("app",t);closeModal();toast("📬 Enviada para a caixa de correio de "+(o.nome||"cliente")+".")}
+  catch(err){console.error(err);b.disabled=false;b.textContent="📬 Caixa de correio da app";toast("Não foi possível enviar ("+(err.code||err.message)+").")}}}
 function aAdmPedidos(el){el.innerHTML=pedidosHTML("admin");bindPedidos(el,"admin")}
 function aMsgs(el){
+ if(CV.aberta){el.innerHTML=cvPainelAdm();el.onclick=null;cvBindAdm(el);return}
  const v=msgVisto(),l=msgsReais(),nv=l.filter(m=>(m.ts||0)>v).length;
  el.innerHTML=`<div class="panel"><div class="who"><h3 style="margin:0">Mensagens dos clientes${nv?` <span class="bdg">${nv} nova${nv>1?"s":""}</span>`:""}</h3>${window.Notification&&Notification.permission==="default"?'<button id="ntMsg">🔔 Avisar-me neste computador</button>':""}</div>
  ${l.length?D.msgs.map((m,i)=>String(m.msg||"").startsWith("#CADASTRO")?"":`<div class="${(m.ts||0)>v?"msgn":""}" style="border-bottom:1px solid var(--line);padding:10px 0;margin-top:8px">${(m.ts||0)>v?'<span class="tag no">Nova</span> ':""}<b>${esc(m.nome)}</b> · ${esc(m.tel)} <span class="note">· ${dt(m.ts)}</span><p style="margin:4px 0;white-space:pre-line">${esc(m.msg)}</p>
@@ -2014,6 +2154,7 @@ function aMsgs(el){
  const mx=Math.max(v,...l.map(m=>m.ts||0));if(mx>v){try{localStorage.setItem(MVK,String(mx))}catch(e){}msgsAntes=0;document.title=document.title.replace(/^\(\d+\) /,"");const t=$("adTabs")&&$("adTabs").querySelector('[data-a="msgs"]');if(t){t.classList.remove("novo");const b=t.querySelector(".bdg");if(b)b.remove()}}
  if($("ntMsg"))$("ntMsg").onclick=()=>Notification.requestPermission().then(()=>aMsgs(el));
  el.onclick=e=>{const b=e.target.closest("[data-i]");if(b){D.msgs.splice(+b.dataset.i,1);save();renderAdmin()}};
+ el.insertAdjacentHTML("afterbegin",cvPainelAdm());cvBindAdm(el);
 }
 /* ================= MÚSICA DA LOJA (app do cliente) =================
    Músicas próprias da Natula-ec, tocadas pelo próprio aparelho (Web Audio, sem ficheiros),
@@ -2170,13 +2311,14 @@ function aLoja(el){
  <label for="lM">Morada</label><input id="lM" value="${esc(D.loja.morada)}">
  <label for="lW">WhatsApp que recebe os pedidos (pode pôr vários, separados por vírgula)</label><input id="lW" value="${esc(whatsPedidos().join(", "))}">
  <label for="lWm">WhatsApp da loja para enviar mensagens aos clientes</label><input id="lWm" inputmode="numeric" value="${esc(whatsMsg())}">
+ <label for="lBv">Mensagem de boas-vindas na caixa de correio da app (<b>{nome}</b> = nome do cliente; <b>{bemvindo}</b> = Bem-vinda / Bem-vindo)</label><textarea id="lBv" rows="5" placeholder="Deixe vazio para usar a mensagem da Natula-ec">${esc(D.loja.boasVindas||"")}</textarea>
  <label for="lPg">Dados para pagamento (aparecem ao cliente quando escolhe transferência)</label><textarea id="lPg" rows="3" placeholder="Ex.: IBAN AO06 0000 0000 0000 0000 0000 0 · Titular: Natula-ec · Express: 9xx xxx xxx">${esc(D.loja.pagInfo||"")}</textarea>
  
  <p class="row"><button class="pri">Guardar</button>${FB.on?"":'<button type="button" class="dang" id="lR">Repor dados de exemplo</button>'}</p>
  <p class="note">${FB.on?"Ligado ao Firebase: os dados são os mesmos em todos os aparelhos. A senha de administrador muda-se em O meu perfil.":"Modo local: os dados ficam só neste navegador."}</p></form>
  ${FB.on?`<div class="panel" style="max-width:560px"><h3>Enviar dados deste aparelho</h3><p class="note">Copia para o Firebase os produtos, colaboradores e registos guardados neste navegador (por exemplo, os de antes da ligação). Os que já existem online não são apagados.</p><p><button id="lUp">Enviar dados deste aparelho para o Firebase</button></p></div>`:""}`;
  $("fL").onsubmit=e=>{e.preventDefault();const ws=$("lW").value.split(/[,;/\s]+/).map(waNum).filter(Boolean);if(!ws.length)return toast("Escreva pelo menos um número de WhatsApp para os pedidos.");
-  Object.assign(D.loja,{nif:$("lN").value.trim(),tel:$("lT").value,mail:$("lE").value,morada:$("lM").value,whats:[...new Set(ws)].join(","),whatsMsg:waNum($("lWm").value)||WA_MSG_DEF,pagInfo:$("lPg").value.trim().slice(0,500)});save();renderAdmin();toast("Dados guardados.")};
+  Object.assign(D.loja,{nif:$("lN").value.trim(),tel:$("lT").value,mail:$("lE").value,morada:$("lM").value,whats:[...new Set(ws)].join(","),whatsMsg:waNum($("lWm").value)||WA_MSG_DEF,pagInfo:$("lPg").value.trim().slice(0,500),boasVindas:$("lBv").value.trim().slice(0,1500)});save();renderAdmin();toast("Dados guardados.")};
  if(FB.on){$("lUp").onclick=()=>confirmBox("Enviar para o Firebase os dados guardados neste aparelho? Nada do que já está online é apagado.",()=>{
   let n=0;for(const k in COLS){const ids=new Set(D[k].map(r=>r._id)),pids=new Set(D.prods.map(p=>p.id));
    for(const r0 of (LOCAL[k]||[])){const r=JSON.parse(JSON.stringify(r0));if(!r._id)r._id=k==="prods"?"p"+r.id:newId();
@@ -2408,7 +2550,7 @@ const gTrat=()=>CLI&&CLI.sexo==="F"?"Sra.":CLI&&CLI.sexo==="M"?"Sr.":"";
 const gTipo=()=>CLI&&CLI.sexo==="F"?"M":"F";
 function gNome(){const g=gCfg();return gTipo()==="F"?g.nomeF:g.nomeM}
 function gestorMontar(){if(!gPegaT)gPegaT=setInterval(gCiclo,30000);
- let w=$("gestor");const g=gCfg(),on=MODE===""&&g.on&&CLI&&$("splash").classList.contains("hid")&&VIEW!=="cadastro";
+ let w=$("gestor");const g=gCfg(),on=MODE===""&&g.on&&CLI&&$("splash").classList.contains("hid")&&VIEW!=="cadastro"&&VIEW!=="correio";
  if(!on){if(w)w.classList.add("hid");return}
  if(!w){w=document.createElement("div");w.id="gestor";w.innerHTML=`<div class="gbub hid" id="gBub" role="status"><button class="gx" id="gX" aria-label="Fechar a mensagem">×</button><div id="gTxt"></div></div><div class="gbody"><button class="gcur" id="gCur" type="button"><span class="gl" aria-hidden="true">💡</span><span class="gtx">Quer saber de novidades?</span><span class="gtx2">Novidades?</span></button><div class="gthink hid" id="gThink" aria-live="polite"><div id="gThinkT"></div><i class="d1"></i><i class="d2"></i></div><button class="gchar" id="gChar" aria-label="Gestor(a) de compras"></button><div class="gcartw" id="gCartW">${CART_SVG}<div class="gitems" id="gItems"></div><span class="gnum" id="gNum"></span></div></div>`;document.body.appendChild(w);
   $("gX").onclick=e=>{e.stopPropagation();$("gBub").classList.add("hid");w.classList.add("mini");GST.mini=true};
@@ -2434,6 +2576,20 @@ function gEscrever(el,html){clearInterval(gEscT);el.innerHTML=html;
  if(!nos.length)return;el.classList.add("typing");let i=0,j=0;const passo=3;
  gEscT=setInterval(()=>{for(let k=0;k<passo;k++){if(i>=nos.length){clearInterval(gEscT);el.classList.remove("typing");return}
   const [no,t]=nos[i];j++;no.nodeValue=t.slice(0,j);if(j>=t.length){i++;j=0}}},14)}
+/* o gestor avisa quando há mensagens novas na caixa de correio */
+const gCorreioTxt=n=>`📬 ${gTrat()} ${esc(CLI.nome)}, tem ${n>1?n+" mensagens novas":"uma mensagem nova"} na sua <b>caixa de correio</b>! <button class="glink" data-gmail="1">Abrir a caixa de correio ›</button>`;
+function gCorreio(){if(!CLI||MODE!==""||VIEW==="correio")return false;const n=cvPorLerCli();if(!n)return false;const w=$("gestor");
+ if(!w||w.classList.contains("hid")||!$("gBub"))return false;w.classList.add("ola");setTimeout(()=>w.classList.remove("ola"),3200);gDizer(gCorreioTxt(n),12000);return true}
+document.addEventListener("click",e=>{if(e.target.closest("[data-gmail]")){e.preventDefault();show("correio")}});
+/* mensagens por ler abrem logo no ecrã (boas-vindas dos clientes novos e mensagens da loja) */
+function cvPopup(){if(MODE!==""||!CLI||VIEW==="correio"||VIEW==="cadastro"||!$("splash").classList.contains("hid")||!$("modal").classList.contains("hid"))return false;
+ const v=cvVistoCli(),l=cvMsgsCli().filter(m=>m.de==="loja"&&(m.ts||0)>v);if(!l.length)return false;const ult=l.slice(-3),bv=l.length===1&&l[0].tipo==="boasvindas";
+ if(MUS.toca)try{musPausar()}catch(e){}
+ modal(`<h3>${bv?"👋 Bem-vind"+(CLI.sexo==="F"?"a":CLI.sexo==="M"?"o":"o(a)")+" à Natula-ec!":"📬 "+(l.length>1?`Tem ${l.length} mensagens novas da Natula-ec`:"Tem uma mensagem da Natula-ec")}</h3>
+ <div class="cvfio" style="max-height:52vh">${l.length>3?`<p class="note" style="margin:0">… e mais ${l.length-3} na sua caixa de correio.</p>`:""}${ult.map(m=>cvBolha(m,"cliente")).join("")}</div>
+ <p class="row" style="margin-top:12px"><button id="cvpRes">${bv?"📬 Abrir a caixa de correio":"✍️ Responder"}</button><button class="pri" data-close>${bv?"Começar a ver a loja":"OK, obrigad"+(CLI.sexo==="M"?"o":"a")}</button></p>`);
+ const mx=Math.max(...l.map(m=>m.ts||0));try{localStorage.setItem(CVK,String(mx))}catch(e){}CV.antesCli=cvPorLerCli();cvBadgeCli();
+ $("cvpRes").onclick=()=>{closeModal();show("correio");setTimeout(()=>{const t=$("cvT");if(t&&!bv)t.focus()},200)};return true}
 function gDizer(html,tempo){const b=$("gBub");if(!b)return;gEscrever($("gTxt"),html);b.classList.remove("hid");$("gestor").classList.remove("mini");clearTimeout(GST.t);if(tempo)GST.t=setTimeout(()=>gMensagens(false),tempo)}
 function gOla(){const w=$("gestor");if(!w)return;
  if(!CLI.sexo){gDizer(`Olá, <b>${esc(CLI.nome)}</b>! 👋 Para o(a) atender melhor: prefere ser tratado como <button class="glink" data-gsx="M">Sr.</button> ou <button class="glink" data-gsx="F">Sra.</button>?`);return}
@@ -2444,6 +2600,7 @@ function gMensagens(forcar){
  const dest=D.prods.filter(p=>p.destaque&&p.stock>0).sort((a,b)=>(b.destTs||0)-(a.destTs||0)),cats=[...new Set(dest.map(p=>p.cat))];
  cats.forEach(c=>{const p=dest.find(x=>x.cat===c);lista.push(`${trat}, temos <b>novidades</b> na categoria <b>${esc(c)}</b>! ⭐ <button class="glink" data-gv="${p.id}">Clique aqui para ver ›</button>`)});
  D.prods.filter(p=>promoAtiva(p)&&p.stock>0).forEach(p=>lista.push(`🔥 <b>Promoção!</b> ${esc(p.nome)} com <b>${promoPct(p)}% de desconto</b>: agora <b>${kz(pr(p))}</b> <s>${kz(p.preco)}</s>. <button class="glink" data-gv="${p.id}">Ver o produto ›</button>`));
+ try{const nm=cvPorLerCli();if(nm)lista.unshift(gCorreioTxt(nm))}catch(e){}
  GST.msgs=lista;GST.i=0;
  if(!lista.length){if(forcar)gDizer(`${trat}, estou aqui para ajudar. 😊 Escolha uma categoria à esquerda e toque em <b>Adicionar ao carrinho</b>: eu apanho os produtos!`,6000);else{$("gBub").classList.add("hid")}return}
  let vistos=[];try{vistos=JSON.parse(sessionStorage.getItem("natulaGVisto")||"[]")}catch(e){}
@@ -2601,6 +2758,7 @@ function procCad(){
   if(t.startsWith("PEDIDO PELO SITE")){const c=D.clientes.find(x=>x.tel&&x.tel===normTel(m.tel));if(!c)continue;c.pedidos=c.pedidos||[];
    if(c.pedidos.some(p=>p.ts===m.ts))continue;const l=(t.match(/Total: *([^\n*]*)/)||[])[1]||"";c.pedidos.push({ts:m.ts,total:+l.replace(/\D/g,"")||0});ch=true}}
  if(ch)save();
+ try{cvLigarClientes()}catch(e){}
 }
 function proxAniv(nasc){
  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(nasc||"");if(!m)return null;
@@ -2637,7 +2795,10 @@ function parabens(c,auto){if(!c)return;const a=proxAniv(c.nasc),M=parabModelos()
  <label for="pbT">Mensagem pessoal (pode alterar)</label><textarea id="pbT" rows="10">${esc(parabTxt(c))}</textarea>
  <label class="chk"><input type="checkbox" id="pbG"><span>Guardar este texto como o meu modelo de aniversário (o nome é trocado sozinho)</span></label>
  ${AVISO_ENVIO}
- <p class="row"><button data-close>${auto?"Mais tarde":"Cancelar"}</button><a class="wa" id="pbGo" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a></p>`);
+ <p class="row"><button data-close>${auto?"Mais tarde":"Cancelar"}</button>${c.cid?'<button class="pri" id="pbApp">📬 Caixa de correio da app</button>':""}<a class="wa" id="pbGo" href="#" target="_blank" rel="noopener">WhatsApp</a></p>${c.cid?"":'<p class="note">Este cliente ainda não abriu a app com caixa de correio: envie pelo WhatsApp.</p>'}`);
+ if($("pbApp"))$("pbApp").onclick=async()=>{const bt=$("pbApp");bt.disabled=true;try{await cvEnviar(c.cid,{de:"loja",tipo:"aniversario",txt:$("pbT").value,por:"Loja"},{});
+  if($("pbG").checked)D.loja.msgAniv=semLinkParab($("pbT").value).split(c.nome).join("{nome}");if(a)c.parabens=a.data.getFullYear();save();closeModal();renderAdmin();toast("🎂 Parabéns enviados para a caixa de correio de "+c.nome+".")}
+  catch(err){console.error(err);bt.disabled=false;toast("Não foi possível enviar ("+(err.code||err.message)+").")}};
  const upd=()=>{$("pbGo").href=waLink(c.tel,$("pbT").value)};upd();$("pbT").oninput=upd;$("pbM").onchange=e=>{$("pbT").value=parabTxt(c,e.target.value);upd()};
  $("pbGo").onclick=()=>{if($("pbG").checked)D.loja.msgAniv=semLinkParab($("pbT").value).split(c.nome).join("{nome}");if(a)c.parabens=a.data.getFullYear();save();setTimeout(()=>{closeModal();renderAdmin();toast("Parabéns enviados a "+c.nome+".")},400)}}
 /* automação: às 12h (ou quando a Administração abrir depois das 12h) lembra e prepara os parabéns de cada aniversariante */
@@ -2720,8 +2881,8 @@ function aClientes(el){
  <label>Quem recebe</label><div class="chips" id="mgModo"><button type="button" data-m="todos" class="${mgModo==="todos"?"on":""}">Todos os clientes (${dest.length})</button><button type="button" data-m="escolher" class="${mgModo==="escolher"?"on":""}">Escolher os clientes</button></div>
  ${mgModo==="escolher"?(dest.length?`<p class="row" style="margin:10px 0 4px"><button type="button" id="mgAll">Selecionar todos</button><button type="button" id="mgNone">Limpar</button><span class="note" id="mgCnt">${[...mgSel].filter(id=>dest.some(c=>c.id===id)).length} selecionado(s)</span></p>
  <div class="doclist" id="mgL">${dest.map(c=>`<label class="doci chk" style="margin:0"><input type="checkbox" data-sel="${esc(c.id)}" ${mgSel.has(c.id)?"checked":""}><span class="t"><b>${esc(cliNome(c))}</b><span>+${esc(c.tel)}</span></span></label>`).join("")}</div>`:""):""}
- ${dest.length?`<p class="row" style="margin-top:12px"><button class="pri" id="mgGo">📤 Enviar mensagem</button><button id="mgCp">Copiar mensagem</button><button id="mgNr">Copiar números</button></p>`:'<p class="note">Nenhum cliente aceitou receber mensagens ainda.</p>'}
- <p class="note">Antes de começar aparece sempre um aviso. Depois, o programa mostra um cliente de cada vez: toque no botão verde, envie no WhatsApp e volte para o próximo. Se for interrompida, continua de onde parou.</p></div>`;
+ ${dest.length?`<p class="row" style="margin-top:12px"><button class="pri" id="mgApp">📬 Enviar para a caixa de correio da app</button><button class="wa" id="mgGo">Enviar pelo WhatsApp</button><button id="mgCp">Copiar mensagem</button><button id="mgNr">Copiar números</button></p>`:'<p class="note">Nenhum cliente aceitou receber mensagens ainda.</p>'}
+ <p class="note">📬 <b>Caixa de correio da app</b>: chega logo a todos os clientes que têm a app (${dest.filter(c=>c.cid).length} de ${dest.length}). <b>WhatsApp</b>: antes de começar aparece sempre um aviso; depois, o programa mostra um cliente de cada vez: toque no botão verde, envie no WhatsApp e volte para o próximo. Se for interrompida, continua de onde parou.</p></div>`;
  const qi=$("clQ");qi.oninput=()=>{cliQ=qi.value;aClientes(el);const n=$("clQ");n.focus();n.setSelectionRange(cliQ.length,cliQ.length)};
  $("clNovo").onclick=()=>cliForm();
  if($("ntOn"))$("ntOn").onclick=()=>Notification.requestPermission().then(r=>{toast(r==="granted"?"Avisos ativados.":"Os avisos não foram autorizados.");aClientes(el)});
@@ -2733,6 +2894,7 @@ function aClientes(el){
  if($("mgAll"))$("mgAll").onclick=()=>{dest.forEach(c=>mgSel.add(c.id));aClientes(el)};
  if($("mgNone"))$("mgNone").onclick=()=>{mgSel.clear();aClientes(el)};
  if($("mgGo"))$("mgGo").onclick=()=>filaComecar(msgTxt,(mgModo==="todos"?dest:dest.filter(c=>mgSel.has(c.id))).map(c=>c.id));
+ if($("mgApp"))$("mgApp").onclick=()=>{if(!msgTxt.trim())return toast("Escreva a mensagem.");cvEnviarVarios(msgTxt,mgModo==="todos"?dest:dest.filter(c=>mgSel.has(c.id)),"promo")};
  if($("fqC"))$("fqC").onclick=filaPasso;
  if($("fqX"))$("fqX").onclick=()=>confirmBox("Cancelar o envio que ficou por terminar?",()=>{filaGravar(null);renderAdmin()});
  const cp=(t,ok)=>{(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(ok)).catch(()=>modal(`<h3>Copiar</h3><textarea rows="8" readonly>${esc(t)}</textarea><p><button data-close>Fechar</button></p>`))};
@@ -2740,8 +2902,7 @@ function aClientes(el){
  if($("mgNr"))$("mgNr").onclick=()=>cp((mgModo==="todos"?dest:dest.filter(c=>mgSel.has(c.id))).map(c=>"+"+c.tel).join("\n"),"Números copiados.");
  el.onclick=e=>{const b=e.target.closest("[data-pb],[data-pm],[data-ce],[data-cd]");if(!b)return;const id=b.dataset.pb||b.dataset.pm||b.dataset.ce||b.dataset.cd,c=D.clientes.find(x=>x.id===id);if(!c)return;
   if(b.dataset.pb)parabens(c);
-  if(b.dataset.pm){modal(`<h3>Mensagem para ${esc(cliNome(c))}</h3><label for="pmT">Mensagem</label><textarea id="pmT" rows="6">Olá ${esc(c.nome)}!\n</textarea><p class="row"><button data-close>Cancelar</button><a class="wa" id="pmGo" href="#" target="_blank" rel="noopener">Abrir WhatsApp e enviar</a></p>`);
-   const u=()=>{$("pmGo").href=waLink(c.tel,$("pmT").value)};u();$("pmT").oninput=u;$("pmGo").onclick=()=>setTimeout(closeModal,300)}
+  if(b.dataset.pm)enviarCliente({titulo:"Mensagem para "+esc(cliNome(c)),nome:c.nome,cid:c.cid,tel:c.tel,linhas:6,txt:`Olá ${c.nome}!\n`});
   if(b.dataset.ce)cliForm(c);
   if(b.dataset.cd)confirmBox(`Apagar o cliente ${cliNome(c)}? As vendas ficam no histórico.`,()=>{D.clientes=D.clientes.filter(x=>x!==c);save();renderAdmin();toast("Cliente apagado.")})};
 }
