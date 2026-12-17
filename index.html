@@ -1042,10 +1042,13 @@ const cvLoc=cid=>{D.conv=D.conv||[];return D.conv.find(x=>x.cid===cid)};
 const cvMid=ts=>ts.toString(36)+Math.random().toString(36).slice(2,7);
 async function cvMeta(cid,meta){if(FB.on){const {doc,setDoc}=FB.f;await setDoc(doc(FB.db,"conversas",cid),meta,{merge:true});return}
  let c=cvLoc(cid);if(!c){c={cid,msgs:[]};D.conv.push(c)}Object.assign(c,meta);save();cvLocalMudou()}
+async function cvReserva(m,meta){if(!FB.on||m.de!=="cliente")throw new Error("sem-reserva");const {doc,setDoc}=FB.f;
+ await setDoc(doc(FB.db,"mensagens",newId()),{ts:Date.now(),nome:String((meta&&meta.nome)||(CLI?CLI.nome+" "+CLI.sobrenome:"Cliente")).slice(0,110),tel:String((meta&&meta.tel)||(CLI?CLI.tel:"")).slice(0,30),msg:String(m.txt||"").slice(0,1900)})}
 async function cvEnviar(cid,m,meta){if(!cid)throw new Error("Este cliente ainda não tem a app.");m={...m,ts:Date.now()};m.txt=String(m.txt||"").slice(0,2000);
  const resumo={...(meta||{}),ts:m.ts,ult:m.de,txt:m.txt.replace(/\s+/g," ").slice(0,140)};
  if(FB.on){const {doc,setDoc}=FB.f;const o={...m};if(!o.comps)delete o.comps;if(!o.tipo)delete o.tipo;if(!o.por)delete o.por;
-  await setDoc(doc(FB.db,"conversas",cid,"msgs",cvMid(m.ts)),o);await setDoc(doc(FB.db,"conversas",cid),resumo,{merge:true});return}
+  try{await setDoc(doc(FB.db,"conversas",cid,"msgs",cvMid(m.ts)),o)}catch(err){if(err&&err.code==="permission-denied"&&m.de==="cliente"){await cvReserva(m,meta);return "reserva"}throw err}
+  await setDoc(doc(FB.db,"conversas",cid),resumo,{merge:true}).catch(e=>console.error("correio",e));return}
  let c=cvLoc(cid);if(!c){c={cid,criado:m.ts,msgs:[]};D.conv.push(c)}c.msgs.push({id:cvMid(m.ts),...m});Object.assign(c,resumo);save();cvLocalMudou()}
 function cvLocalMudou(quieto){if(FB.on)return;CV.lista=(D.conv||[]).map(c=>({...c,_id:c.cid})).sort((a,b)=>(b.ts||0)-(a.ts||0));(D.conv||[]).forEach(c=>{CV.msgs[c.cid]=c.msgs.slice()});cvChegou(quieto)}
 /* liga ao Firebase (ou ao modo local) conforme o aparelho */
@@ -1094,8 +1097,8 @@ $("fCv").onsubmit=async e=>{e.preventDefault();if(!CLI)return;const t=$("cvT").v
  const bt=$("cvGo");bt.disabled=true;bt.textContent="A enviar…";
  try{let comps=[];if(f){const ds=await docPreparar(f,"Comprovativo");for(const d of ds)await compGuardar({...d,origem:"mensagem",ref:cvMeu()});comps=ds.map(d=>d.id)}
   const m={de:"cliente",txt:t||"📎 Envio o comprovativo de pagamento."};if(comps.length){m.comps=comps;m.tipo="comprovativo"}
-  await cvEnviar(cvMeu(),m,{nome:(CLI.nome+" "+CLI.sobrenome).slice(0,110),tel:String(CLI.tel).slice(0,30)});
-  $("cvT").value="";$("cvF").value="";$("cvFN").textContent="";if(!FB.on)renderCorreio();toast("Mensagem enviada à loja ✓")}
+  const rs=await cvEnviar(cvMeu(),m,{nome:(CLI.nome+" "+CLI.sobrenome).slice(0,110),tel:String(CLI.tel).slice(0,30)});
+  $("cvT").value="";$("cvF").value="";$("cvFN").textContent="";if(!FB.on)renderCorreio();toast(rs==="reserva"?"Mensagem enviada à loja ✓ (a resposta pode chegar por WhatsApp)":"Mensagem enviada à loja ✓")}
  catch(err){console.error(err);toast("Não foi possível enviar ("+(err.code||err.message)+"). Verifique a internet.")}
  finally{bt.disabled=false;bt.textContent="Enviar"}};
 $("cvF").onchange=e=>{const f=e.target.files[0];$("cvFN").textContent=f?"📎 "+f.name:""};
