@@ -2157,6 +2157,7 @@ function aMusica(el){const c=musCfg(),L=c.lista||[];
 function aLoja(el){
  el.innerHTML=`<form class="panel" id="fL" style="max-width:560px"><h3>Dados da loja</h3>
  <label for="lT">Telefone / WhatsApp</label><input id="lT" value="${esc(D.loja.tel)}"><label for="lE">Email</label><input id="lE" value="${esc(D.loja.mail)}">
+ <label for="lN">NIF da loja (aparece nos recibos)</label><input id="lN" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="Ex.: 5000123456" value="${esc(D.loja.nif||"")}">
  <label for="lM">Morada</label><input id="lM" value="${esc(D.loja.morada)}">
  <label for="lW">WhatsApp que recebe os pedidos (pode pôr vários, separados por vírgula)</label><input id="lW" value="${esc(whatsPedidos().join(", "))}">
  <label for="lWm">WhatsApp da loja para enviar mensagens aos clientes</label><input id="lWm" inputmode="numeric" value="${esc(whatsMsg())}">
@@ -2166,7 +2167,7 @@ function aLoja(el){
  <p class="note">${FB.on?"Ligado ao Firebase: os dados são os mesmos em todos os aparelhos. A senha de administrador muda-se em O meu perfil.":"Modo local: os dados ficam só neste navegador."}</p></form>
  ${FB.on?`<div class="panel" style="max-width:560px"><h3>Enviar dados deste aparelho</h3><p class="note">Copia para o Firebase os produtos, colaboradores e registos guardados neste navegador (por exemplo, os de antes da ligação). Os que já existem online não são apagados.</p><p><button id="lUp">Enviar dados deste aparelho para o Firebase</button></p></div>`:""}`;
  $("fL").onsubmit=e=>{e.preventDefault();const ws=$("lW").value.split(/[,;/\s]+/).map(waNum).filter(Boolean);if(!ws.length)return toast("Escreva pelo menos um número de WhatsApp para os pedidos.");
-  Object.assign(D.loja,{tel:$("lT").value,mail:$("lE").value,morada:$("lM").value,whats:[...new Set(ws)].join(","),whatsMsg:waNum($("lWm").value)||WA_MSG_DEF,pagInfo:$("lPg").value.trim().slice(0,500)});save();renderAdmin();toast("Dados guardados.")};
+  Object.assign(D.loja,{nif:$("lN").value.trim(),tel:$("lT").value,mail:$("lE").value,morada:$("lM").value,whats:[...new Set(ws)].join(","),whatsMsg:waNum($("lWm").value)||WA_MSG_DEF,pagInfo:$("lPg").value.trim().slice(0,500)});save();renderAdmin();toast("Dados guardados.")};
  if(FB.on){$("lUp").onclick=()=>confirmBox("Enviar para o Firebase os dados guardados neste aparelho? Nada do que já está online é apagado.",()=>{
   let n=0;for(const k in COLS){const ids=new Set(D[k].map(r=>r._id)),pids=new Set(D.prods.map(p=>p.id));
    for(const r0 of (LOCAL[k]||[])){const r=JSON.parse(JSON.stringify(r0));if(!r._id)r._id=k==="prods"?"p"+r.id:newId();
