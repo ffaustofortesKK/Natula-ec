@@ -577,6 +577,20 @@ button.sm{min-height:0;padding:5px 10px;font-size:13px}
 .prog{height:8px;border-radius:6px;background:rgba(0,0,0,.08);overflow:hidden;margin:10px 0 0}.prog.hid{display:none}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d6b25e,#a8822f);transition:width .3s}
 /* janelas por cima do gestor de compras */
 #modal{z-index:70}
+/* recibo de venda */
+.rcbBox{max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px}
+.rcb{font-family:"Courier New",ui-monospace,monospace;color:#111;max-width:360px;margin:0 auto;padding:12px 10px;font-size:13px;line-height:1.35}
+.rcbH{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;border-bottom:1px dashed #555;padding-bottom:8px}
+.rcbN{font-family:Georgia,serif;font-size:22px;letter-spacing:.04em}
+.rcbT{text-align:center;font-weight:bold;margin:8px 0 4px;font-size:14px}
+.rcbI{display:flex;flex-direction:column;gap:1px;font-size:12px;border-bottom:1px dashed #555;padding-bottom:6px}
+.rcb table.rcbL{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}
+.rcb table.rcbL th,.rcb table.rcbL td{padding:3px 2px;border:0;border-bottom:1px dotted #bbb;text-align:left;background:none;color:#111}
+.rcb table.rcbL .n{text-align:right;white-space:nowrap;padding-left:8px}
+.rcbS{display:flex;flex-direction:column;gap:2px;border-top:1px dashed #555;padding-top:6px}.rcbS>span{display:flex;justify-content:space-between;gap:10px}
+.rcbTot{font-weight:bold;font-size:16px;border-top:1px solid #111;border-bottom:1px solid #111;padding:4px 0;margin:2px 0}
+.rcbF{text-align:center;margin:10px 0 4px}.rcbX{text-align:center;font-size:10px;color:#555;margin:6px 0 0}
+@media print{#printArea .rcb{max-width:80mm;font-size:12px}}
 </style>
 <section id="splash" class="hid">
   <div class="emb"><div class="mono" aria-hidden="true">N-ec</div>
@@ -1084,7 +1098,7 @@ function renderCaixa(){
  <p class="note">Excluir ou anular pede sempre uma justificação, que fica registada.</p></div></div>
  <div class="panel"><h3>Vendas desta caixa</h3>${tbl("stack",["Nº","Hora","Itens","Pagamento","#Total","Estado"],
   st.vs.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${hm(v.ts)}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${pagTxt(v)}</td><td class="n">${kz(v.total)}</td>
-  <td>${v.anulada?'<span class="tag no">Anulada</span>':`<button class="dang" data-av="${v.n}">Anular venda</button>`}</td></tr>`),"Ainda não há vendas nesta caixa.")}</div>`;
+  <td><span class="row"><button data-rec="${v.n}">🧾 Recibo</button>${v.anulada?'<span class="tag no">Anulada</span>':`<button class="dang" data-av="${v.n}">Anular venda</button>`}</span></td></tr>`),"Ainda não há vendas nesta caixa.")}</div>`;
  bindTabs();
  $("cxOut").onclick=()=>{cxU=null;cart=[];cxCat=null;cq="";renderCaixa()};
  const qi=$("cxQ");qi.oninput=()=>{cq=qi.value;renderCaixa();const n=$("cxQ");n.focus();n.setSelectionRange(cq.length,cq.length)};
@@ -1115,6 +1129,28 @@ function excluirItem(s,i){
   i.qtd-=q;if(i.qtd<=0)cart=cart.filter(x=>x!==i);save();toast("Exclusão registada.");renderCaixa()},
   `<label for="exQ">Quantidade a excluir</label><input id="exQ" type="number" min="1" max="${i.qtd}" value="${i.qtd}">`);
 }
+/* ---------- recibo de venda (imprimir, guardar em PDF ou enviar ao cliente) ---------- */
+const MORADA_DEF="Rotunda do Camama, por trás do Arreiou que está junto do viaduto, Luanda";
+function reciboHTML(v){const L=D.loja,iva=+(L.iva??14)||0,base=iva?v.total/(1+iva/100):v.total;
+ return `<div class="rcb"><div class="rcbH"><b class="rcbN">Natula-ec</b><span>${esc(L.morada||MORADA_DEF)}</span><span>Tel.: ${esc(L.tel||"")}${L.nif?" · NIF: "+esc(L.nif):""}</span></div>
+ <div class="rcbT">RECIBO DE VENDA Nº ${v.n}${v.anulada?" · ANULADA":""}</div>
+ <div class="rcbI"><span>${dt(v.ts)}</span><span>Caixa nº ${esc(v.caixa)} · Atendido por: ${esc(v.func)}</span>${v.cliNome||v.cliTel?`<span>Cliente: ${esc(v.cliNome||"")}${v.cliTel?" · +"+esc(v.cliTel):""}</span>`:""}</div>
+ <table class="rcbL"><thead><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Preço</th><th class="n">Total</th></tr></thead>
+ <tbody>${v.itens.map(i=>`<tr><td>${esc(i.nome)}</td><td class="n">${i.qtd}</td><td class="n">${kz(i.preco)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}</tbody></table>
+ <div class="rcbS">${iva?`<span><span>Valor sem IVA</span><span>${kz(Math.round(base))}</span></span><span><span>IVA (${iva}%)</span><span>${kz(Math.round(v.total-base))}</span></span>`:""}<span class="rcbTot"><span>TOTAL</span><span>${kz(v.total)}</span></span>
+ <span><span>Pagamento</span><span>${esc(v.pag)}</span></span>${v.ref?`<span><span>Referência</span><span>${esc(v.ref)}</span></span>`:""}</div>
+ <p class="rcbF">Obrigado pela sua preferência! 💛<br>Trocas só com este recibo e com a etiqueta do produto.</p>
+ <p class="rcbX">Documento interno de venda. Não substitui a fatura emitida por software certificado pela AGT.</p></div>`}
+const reciboTxt=v=>`*Natula-ec* · Recibo de venda nº ${v.n}\n${dt(v.ts)}\n\n${v.itens.map(i=>`• ${i.qtd}× ${i.nome} = ${kz(i.qtd*i.preco)}`).join("\n")}\n\n*Total: ${kz(v.total)}*\nPagamento: ${v.pag}${v.ref?" (ref. "+v.ref+")":""}\nAtendido por: ${v.func}\n\nObrigado pela sua preferência! 💛`;
+function reciboVer(v,nova){if(!v)return;
+ modal(`<h3>${nova?"✅ Venda concluída":"Recibo de venda"}</h3><div class="rcbBox">${reciboHTML(v)}</div>
+ ${nova?'<p class="note">Stock atualizado automaticamente.</p>':""}
+ <label for="rcTel">Enviar o recibo ao cliente pelo WhatsApp</label><div class="row"><input id="rcTel" inputmode="tel" placeholder="Telefone do cliente" value="${esc(v.cliTel?"+"+v.cliTel:"")}" style="flex:1"><a class="wa" id="rcWa" href="#" target="_blank" rel="noopener">Enviar</a></div>
+ <p class="row" style="margin-top:12px"><button id="rcPr">🖨️ Imprimir / guardar PDF</button><button class="pri" data-close>${nova?"Nova venda":"Fechar"}</button></p>`);
+ const upd=()=>{const t=normTel($("rcTel").value);$("rcWa").href=t.length>=9?waLink($("rcTel").value,reciboTxt(v)):"#"};upd();$("rcTel").oninput=upd;
+ $("rcWa").onclick=e=>{if(normTel($("rcTel").value).length<9){e.preventDefault();toast("Escreva o telefone do cliente.");$("rcTel").focus()}};
+ $("rcPr").onclick=()=>imprimir(reciboHTML(v))}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rec]");if(!b)return;e.preventDefault();reciboVer(D.vendas.find(v=>String(v.n)===b.dataset.rec))});
 function finalizar(s,tot){
  for(const i of cart){const p=D.prods.find(x=>x.id===i.id);if(!p||p.stock<i.qtd)return toast("Stock insuficiente: "+i.nome)}
  const pag=$("cxPag").value,ref=PAGREF[pag]?$("cxRef").value.trim():"";
@@ -1127,8 +1163,7 @@ function finalizar(s,tot){
  const cf=PAGREF[pag]?cxCompF:null;cxCompF=null;
  D.vendas.unshift(v);save();cart=[];cxCli="";cxRef="";cxPagV="Dinheiro";renderCaixa();
  if(cf)docPreparar(cf,"Comprovativo").then(async ds=>{for(const d of ds)await compGuardar({...d,origem:"caixa",ref:"venda "+n});v.comps=ds.map(d=>d.id);save();toast("📎 Comprovativo guardado na venda nº "+n+".")}).catch(err=>{console.error(err);toast("Atenção: o comprovativo não foi guardado ("+(err.message||err.code)+").")});
- modal(`<h3>Recibo nº ${n}</h3><p class="note">${dt(ts)} · ${esc(v.func)} · ${esc(pag)}${ref?" (ref. "+esc(ref)+")":""} · Caixa nº ${s.id}${v.cliNome?" · Cliente: "+esc(v.cliNome):""}</p><table>${v.itens.map(i=>`<tr><td>${i.qtd}× ${esc(i.nome)}</td><td class="n">${kz(i.qtd*i.preco)}</td></tr>`).join("")}
- <tr><th>Total</th><th class="n">${kz(v.total)}</th></tr></table><p class="note">Stock atualizado automaticamente.</p><p><button class="pri" data-close>Nova venda</button></p>`);
+ reciboVer(v,true);
 }
 function anularVenda(s,v){
  if(!v||v.anulada)return;
@@ -1275,7 +1310,7 @@ function aBal(el){
 function aVendas(el){
  el.innerHTML=`<div class="panel"><h3>Todas as vendas</h3>${tbl("stack",["Nº","Data","Funcionário","Caixa","Itens","Pagamento","#Total","Estado"],
   D.vendas.map(v=>`<tr class="${v.anulada?"void":""}"><td>${v.n}</td><td>${dt(v.ts)}</td><td>${esc(v.func)}</td><td>${v.caixa}</td><td>${v.itens.map(i=>esc(i.qtd+"× "+i.nome)).join(", ")}</td><td>${pagTxt(v)}</td><td class="n">${kz(v.total)}</td>
-  <td>${v.anulada?`<span class="tag no">Anulada ${hm(v.anulTs)}</span><br><span class="cat">${esc(v.motivo)}</span>`:'<span class="tag">Válida</span>'}</td></tr>`),"Ainda não há vendas.")}</div>`;
+  <td>${v.anulada?`<span class="tag no">Anulada ${hm(v.anulTs)}</span><br><span class="cat">${esc(v.motivo)}</span>`:'<span class="tag">Válida</span>'}<br><button class="sm" data-rec="${v.n}">🧾 Recibo</button></td></tr>`),"Ainda não há vendas.")}</div>`;
 }
 function reporExcl(p){const i=D.excl.indexOf(p);if(i<0)return;D.excl.splice(i,1);delete p.exclTs;delete p.motivo;D.prods.push(p);save();toast("Produto reposto no catálogo.");renderAdmin()}
 function aAnul(el){
@@ -1967,7 +2002,7 @@ function pedConfirmar(p){
   p.itens.forEach(i=>{const q=D.prods.find(x=>x.id===i.id);q.stock-=i.qtd;D.movs.unshift({ts,tipo:"Saída",prod:q.nome,qtd:i.qtd,motivo:"Venda nº "+n+" (pedido online)",por:cxU.nome})});
   const v={n,ts,caixa:s.id,func:cxU.nome,mec:cxU.mec,itens:p.itens.map(i=>({...i})),total:p.total,pag,anulada:false,pedido:p._id||p.id,ref:ref||"Pedido online"};
   if(p.comps&&p.comps.length)v.comps=p.comps.slice();const t=normTel(p.tel);if(t){v.cliTel=t;const c=cliByTel(p.tel);v.cliNome=c?cliNome(c):p.nome}
-  D.vendas.unshift(v);Object.assign(p,{estado:"confirmado",venda:n,confPor:cxU.nome,confTs:ts});save();closeModal();renderCaixa();
+  D.vendas.unshift(v);Object.assign(p,{estado:"confirmado",venda:n,confPor:cxU.nome,confTs:ts});save();closeModal();renderCaixa();if(!v.cliTel&&normTel(p.tel).length>=9)v.cliTel=normTel(p.tel);
   modal(`<h3>✅ Venda nº ${n} confirmada</h3><p>${esc(p.nome)} · <b>${kz(p.total)}</b></p><p class="note">A venda entrou na caixa nº ${s.id}, o stock foi atualizado e o comprovativo ficou guardado.</p>
   ${normTel(p.tel).length>=9?`<p><a class="wa" href="${esc(waLink(p.tel,`Olá ${String(p.nome||"").split(" ")[0]}! A Natula-ec confirmou o seu pagamento de ${kz(p.total)}. O seu pedido (venda nº ${n}) está confirmado. Obrigada pela preferência! 💛`))}" target="_blank" rel="noopener">Avisar o cliente no WhatsApp</a></p>`:""}<p><button class="pri" data-close>Fechar</button></p>`)}}
 function aAdmPedidos(el){el.innerHTML=pedidosHTML("admin");bindPedidos(el,"admin")}
